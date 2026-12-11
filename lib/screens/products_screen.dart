@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/product_category.dart';
 import '../services/api_service.dart';
+import '../utils/box_volume.dart';
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -77,6 +78,17 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final lengthCtrl  = TextEditingController(text: product?.boxLengthCm?.toString() ?? '');
     final widthCtrl   = TextEditingController(text: product?.boxWidthCm?.toString() ?? '');
     final heightCtrl  = TextEditingController(text: product?.boxHeightCm?.toString() ?? '');
+    final volumeCtrl  = TextEditingController(
+        text: boxVolumeM3(
+                    product?.boxLengthCm,
+                    product?.boxWidthCm,
+                    product?.boxHeightCm)
+                ?.toStringAsFixed(3) ??
+            '');
+    void syncVolume() {
+      final v = boxVolumeM3(lengthCtrl.text, widthCtrl.text, heightCtrl.text);
+      volumeCtrl.text = v == null ? '' : v.toStringAsFixed(3);
+    }
     final boxNettoCtrl   = TextEditingController(text: product?.boxNettoKg?.toString() ?? '');
     final boxBruttoCtrl  = TextEditingController(text: product?.boxBruttoKg?.toString() ?? '');
     final compositionCtrl = TextEditingController(text: product?.compositionText ?? '');
@@ -155,12 +167,20 @@ class _ProductsScreenState extends State<ProductsScreen> {
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[700]))),
                     const SizedBox(height: 8),
                     Row(children: [
-                      Expanded(child: _field(lengthCtrl, 'Uzunligi (sm)', keyboardType: TextInputType.number)),
+                      Expanded(child: _field(lengthCtrl, 'Uzunligi (sm)',
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setS(syncVolume))),
                       const SizedBox(width: 8),
-                      Expanded(child: _field(widthCtrl, 'Kengligi (sm)', keyboardType: TextInputType.number)),
+                      Expanded(child: _field(widthCtrl, 'Kengligi (sm)',
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setS(syncVolume))),
                       const SizedBox(width: 8),
-                      Expanded(child: _field(heightCtrl, 'Balandligi (sm)', keyboardType: TextInputType.number)),
+                      Expanded(child: _field(heightCtrl, 'Balandligi (sm)',
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setS(syncVolume))),
                     ]),
+                    const SizedBox(height: 12),
+                    _field(volumeCtrl, 'Hajm (m3)', readOnly: true),
                     const SizedBox(height: 12),
                     Row(children: [
                       Expanded(child: _field(boxNettoCtrl, 'Netto (kg)', keyboardType: TextInputType.number)),
@@ -214,6 +234,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       'box_length_cm': lengthCtrl.text.isEmpty ? null : double.tryParse(lengthCtrl.text),
                       'box_width_cm': widthCtrl.text.isEmpty ? null : double.tryParse(widthCtrl.text),
                       'box_height_cm': heightCtrl.text.isEmpty ? null : double.tryParse(heightCtrl.text),
+                      'box_volume_m3': boxVolumeM3(
+                          lengthCtrl.text, widthCtrl.text, heightCtrl.text),
                       'box_netto_kg': boxNettoCtrl.text.isEmpty ? null : double.tryParse(boxNettoCtrl.text),
                       'box_brutto_kg': boxBruttoCtrl.text.isEmpty ? null : double.tryParse(boxBruttoCtrl.text),
                       'composition_text': compositionCtrl.text.trim().isEmpty ? null : compositionCtrl.text.trim(),
@@ -246,16 +268,23 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Widget _field(TextEditingController ctrl, String label,
-      {TextInputType? keyboardType, String? Function(String?)? validator}) {
+      {TextInputType? keyboardType,
+      String? Function(String?)? validator,
+      bool readOnly = false,
+      ValueChanged<String>? onChanged}) {
     return TextFormField(
       controller: ctrl,
       keyboardType: keyboardType,
       validator: validator,
+      readOnly: readOnly,
+      onChanged: onChanged,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         isDense: true,
+        filled: readOnly,
+        fillColor: readOnly ? Colors.grey[100] : null,
       ),
     );
   }

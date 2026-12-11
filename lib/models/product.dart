@@ -89,6 +89,7 @@ class Product {
     'box_length_cm': boxLengthCm,
     'box_width_cm': boxWidthCm,
     'box_height_cm': boxHeightCm,
+    'box_volume_m3': boxVolumeM3,
     'box_netto_kg': boxNettoKg,
     'box_brutto_kg': boxBruttoKg,
     'composition_text': compositionText,

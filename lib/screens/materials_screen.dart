@@ -432,6 +432,12 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     }
   }
 
+  void _msg(String text, {bool err = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(text), backgroundColor: err ? Colors.red : Colors.green));
+  }
+
   List<Map<String, dynamic>> get _groupedExpenses {
     final Map<int, Map<String, dynamic>> grouped = {};
     for (final e in _expenses) {
@@ -564,6 +570,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                   'active_from': dateCtrl.text.trim().isEmpty ? null : dateCtrl.text.trim(),
                 });
                 if (ctx.mounted) Navigator.pop(ctx);
+                if (!mounted) return;
+                await _load();
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Biriktirildi'), backgroundColor: Colors.green));
@@ -579,6 +587,26 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
         ],
       ),
     ));
+  }
+
+  Future<void> _editProductLink(Map<String, dynamic> link, double grams) async {
+    try {
+      await _api.updateProductMaterial(link['id'] as int, grams);
+      _msg('Gramm yangilandi');
+      await _load();
+    } catch (e) {
+      _msg('Xato: $e', err: true);
+    }
+  }
+
+  Future<void> _deleteProductLink(Map<String, dynamic> link) async {
+    try {
+      await _api.deleteProductMaterial(link['id'] as int);
+      _msg('Biriktirish olib tashlandi');
+      await _load();
+    } catch (e) {
+      _msg('Xato: $e', err: true);
+    }
   }
 
 
@@ -631,7 +659,11 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: _linkedProducts
-                  .map((p) => LinkedProductCard(product: p))
+                  .map((p) => LinkedProductCard(
+                        product: p,
+                        onEdit: (grams) => _editProductLink(p, grams),
+                        onDelete: () => _deleteProductLink(p),
+                      ))
                   .toList(),
             ),
           ),

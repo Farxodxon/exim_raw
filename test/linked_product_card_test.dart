@@ -44,4 +44,82 @@ void main() {
     expect(nameWidget.maxLines, isNull);
     expect(nameWidget.overflow, isNot(TextOverflow.ellipsis));
   });
+
+  testWidgets('tahrirlash dialogi grammni callback orqali qaytaradi',
+      (WidgetTester tester) async {
+    double? editedGrams;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LinkedProductCard(
+            product: {
+              'product_barcode': 'BARCODE-EDIT',
+              'product_name': 'Tahrirlanadigan mahsulot',
+              'grams_per_unit': 2.5,
+              'is_active': true,
+              'active_from': '2026-03-01',
+            },
+            onEdit: (grams) async {
+              editedGrams = grams;
+            },
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Tahrirlash'));
+    await tester.pumpAndSettle();
+    expect(find.text('Grammni tahrirlash'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), '0');
+    await tester.tap(find.text('Saqlash'));
+    await tester.pumpAndSettle();
+    expect(find.text('Musbat son kiriting'), findsOneWidget);
+    expect(editedGrams, isNull);
+
+    await tester.enterText(find.byType(TextFormField), '12.5');
+    await tester.tap(find.text('Saqlash'));
+    await tester.pumpAndSettle();
+
+    expect(editedGrams, 12.5);
+    expect(find.text('Grammni tahrirlash'), findsNothing);
+  });
+
+  testWidgets("o'chirish callbacki faqat tasdiqlanganda chaqiriladi",
+      (WidgetTester tester) async {
+    var deleted = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LinkedProductCard(
+            product: {
+              'product_barcode': 'BARCODE-DELETE',
+              'product_name': "O'chiriladigan mahsulot",
+              'grams_per_unit': 3,
+              'is_active': true,
+              'active_from': null,
+            },
+            onDelete: () async {
+              deleted++;
+            },
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip("O'chirish"));
+    await tester.pumpAndSettle();
+    expect(find.text('Biriktirish olib tashlansinmi?'), findsOneWidget);
+
+    await tester.tap(find.text('Bekor'));
+    await tester.pumpAndSettle();
+    expect(deleted, 0);
+
+    await tester.tap(find.byTooltip("O'chirish"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("O'chirish"));
+    await tester.pumpAndSettle();
+
+    expect(deleted, 1);
+  });
 }
