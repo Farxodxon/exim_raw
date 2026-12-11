@@ -5,8 +5,15 @@ import 'package:csv/csv.dart';
 
 class OrderLine {
   final String barcode;
+  final String name;
   final int quantity;
-  OrderLine({required this.barcode, required this.quantity});
+  OrderLine({required this.barcode, this.name = '', required this.quantity});
+}
+
+class OrderParseResult {
+  final List<OrderLine> lines;
+  final List<int> skippedRows;
+  const OrderParseResult({required this.lines, required this.skippedRows});
 }
 
 class ExcelService {
@@ -27,6 +34,11 @@ class ExcelService {
   }
 
   static Future<List<OrderLine>> readOrderLinesFromExcel(File file) async {
+    final result = await readOrderLinesFromExcelDetailed(file);
+    return result.lines;
+  }
+
+  static Future<OrderParseResult> readOrderLinesFromExcelDetailed(File file) async {
     final bytes = await file.readAsBytes();
     final excelFile = excel.Excel.decodeBytes(bytes);
 
@@ -35,9 +47,13 @@ class ExcelService {
         excelFile.tables.values.first;
 
     final List<OrderLine> lines = [];
+    final List<int> skippedRows = [];
     final Set<String> seen = {};
+    final rows = sheet.rows;
 
-    for (var row in sheet.rows) {
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      final rowNumber = i + 1;
       String? barcode;
       int quantity = 0;
 
@@ -67,21 +83,32 @@ class ExcelService {
 
       if (barcode != null && !seen.contains(barcode)) {
         seen.add(barcode);
-        lines.add(OrderLine(barcode: barcode, quantity: quantity));
+        lines.add(OrderLine(
+            barcode: barcode, name: _cellText(row, 1), quantity: quantity));
+      } else if (barcode != null || _isNumberedRow(row)) {
+        // Raqamli № qatori yoki takroriy shtrix kod jimgina tashlab ketiladi.
+        skippedRows.add(rowNumber);
       }
     }
 
-    return lines;
+    return OrderParseResult(lines: lines, skippedRows: skippedRows);
   }
 
   static Future<List<OrderLine>> readOrderLinesFromCSV(File file) async {
+    final result = await readOrderLinesFromCSVDetailed(file);
+    return result.lines;
+  }
+
+  static Future<OrderParseResult> readOrderLinesFromCSVDetailed(File file) async {
     final input = await file.readAsString();
     final csv = CsvCodec();
     final rows = csv.decoder.convert(input);
     final List<OrderLine> lines = [];
+    final List<int> skippedRows = [];
     final Set<String> seen = {};
 
-    for (var row in rows) {
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
       String? barcode;
       int quantity = 0;
 
@@ -102,24 +129,54 @@ class ExcelService {
 
       if (barcode != null && !seen.contains(barcode)) {
         seen.add(barcode);
-        lines.add(OrderLine(barcode: barcode, quantity: quantity));
+        lines.add(OrderLine(
+            barcode: barcode, name: _csvCell(row, 1), quantity: quantity));
+      } else if (barcode != null || _isNumberedCsvRow(row)) {
+        skippedRows.add(i + 1);
       }
     }
-    return lines;
+    return OrderParseResult(lines: lines, skippedRows: skippedRows);
   }
 
   static Future<List<OrderLine>> readOrderLines(File file) async {
+    final result = await readOrderLinesDetailed(file);
+    return result.lines;
+  }
+
+  static Future<OrderParseResult> readOrderLinesDetailed(File file) async {
     final extension = file.path.split('.').last.toLowerCase();
     if (extension == 'csv') {
-      return readOrderLinesFromCSV(file);
+      return readOrderLinesFromCSVDetailed(file);
     }
     try {
-      return await readOrderLinesFromExcel(file);
+      return await readOrderLinesFromExcelDetailed(file);
     } catch (e) {
-      return await readOrderLinesFromCSV(file);
+      return await readOrderLinesFromCSVDetailed(file);
     }
   }
 
+
+  static String _cellText(List<excel.Data?> row, int index) {
+    if (row.length <= index) return '';
+    return row[index]?.value?.toString().trim() ?? '';
+  }
+
+  static bool _isNumberedRow(List<excel.Data?> row) {
+    if (row.isEmpty) return false;
+    final value = row[0]?.value?.toString().trim() ?? '';
+    return RegExp(r'^[0-9]+$').hasMatch(value);
+  }
+
+  static String _csvCell(List<dynamic> row, int index) {
+    if (row.length <= index) return '';
+    return row[index]?.toString().trim() ?? '';
+  }
+
+  static bool _isNumberedCsvRow(List<dynamic> row) {
+    if (row.isEmpty) return false;
+    final value = row[0]?.toString().trim() ?? '';
+    return RegExp(r'^[0-9]+$').hasMatch(value);
+  }
 
   /// Avval to'g'ridan-to'g'ri raqamli qiymatni o'qishga harakat qiladi.
   /// Agar formula bo'lsa (masalan "=E2*G2"), kerakli ustunlarni ko'paytirib hisoblaydi.

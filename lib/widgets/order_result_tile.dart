@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+
+class OrderResultTile extends StatelessWidget {
+  final Map<String, dynamic> item;
+  final VoidCallback? onAddNewProduct;
+  final VoidCallback? onFixExistingProduct;
+
+  const OrderResultTile({
+    super.key,
+    required this.item,
+    this.onAddNewProduct,
+    this.onFixExistingProduct,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final found = item['found'] == true;
+    final product = item['product'];
+    final productName =
+        product is Map ? (product['name']?.toString() ?? '') : '';
+    final quantity = item['quantity'] is num
+        ? (item['quantity'] as num).toInt()
+        : 0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 5),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+            color: found
+                ? Colors.green.withValues(alpha: 0.3)
+                : Colors.red.withValues(alpha: 0.3)),
+      ),
+      child: Column(children: [
+        ListTile(
+          dense: true,
+          leading: Icon(found ? Icons.check_circle : Icons.cancel,
+              color: found ? Colors.green : Colors.red, size: 22),
+          title: Text(item['barcode'],
+              style:
+                  const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+          subtitle: Text(
+            found ? productName : 'Topilmadi',
+            style: TextStyle(
+                fontSize: 11,
+                color: found ? Colors.black54 : Colors.red),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(found ? 'OK' : '—',
+                  style: TextStyle(
+                      color: found ? Colors.green : Colors.red,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12)),
+              if (quantity > 0)
+                Text('$quantity dona',
+                    style: const TextStyle(
+                        fontSize: 10, color: Colors.blueGrey)),
+            ],
+          ),
+        ),
+        if (!found &&
+            (onAddNewProduct != null || onFixExistingProduct != null))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.end,
+              children: [
+                if (onAddNewProduct != null)
+                  OutlinedButton.icon(
+                    onPressed: onAddNewProduct,
+                    icon: const Icon(Icons.add, size: 16),
+                    label: const Text("Yangi mahsulot qo'shish",
+                        style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.green.shade700,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                if (onFixExistingProduct != null)
+                  OutlinedButton.icon(
+                    onPressed: onFixExistingProduct,
+                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    label: const Text('Mavjud mahsulotni tuzatish',
+                        style: TextStyle(fontSize: 12)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.blue.shade700,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ]),
+    );
+  }
+}

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import '../models/order.dart';
 import '../models/partner.dart';
+import '../models/product.dart';
+import '../models/product_category.dart';
 import '../services/excel_service.dart';
 import '../services/api_service.dart';
+import '../widgets/order_result_tile.dart';
+import '../widgets/product_form_dialog.dart';
 
 class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key});
@@ -17,6 +21,9 @@ class _OrderScreenState extends State<OrderScreen> {
   String _status = 'Excel fayl tanlang';
   List<Map<String, dynamic>> _results = [];
   List<Map<String, dynamic>> _expenseResults = [];
+  List<OrderLine> _orderLines = [];
+  List<int> _skippedRows = [];
+  List<ProductCategory>? _categories;
   OrderModel? _currentOrder;
   String? _orderExpenseDate;
 
@@ -211,12 +218,19 @@ class _OrderScreenState extends State<OrderScreen> {
       _status = "Fayl o'qilmoqda...";
       _results = [];
       _expenseResults = [];
+      _orderLines = [];
+      _skippedRows = [];
     });
 
     try {
-      final orderLines = await ExcelService.readOrderLines(file);
+      final parsed = await ExcelService.readOrderLinesDetailed(file);
+      final orderLines = parsed.lines;
       final barcodes = orderLines.map((l) => l.barcode).toList();
-      setState(() => _status = "${barcodes.length} ta shtrix kod...");
+      setState(() {
+        _orderLines = orderLines;
+        _skippedRows = parsed.skippedRows;
+        _status = "${barcodes.length} ta shtrix kod...";
+      });
 
       final response = await _api.checkBarcodes(barcodes);
       final results = List<Map<String, dynamic>>.from(response['results']);
@@ -259,6 +273,206 @@ class _OrderScreenState extends State<OrderScreen> {
     }
   }
 
+  Future<void> _recheckBarcodes() async {
+    if (_orderLines.isEmpty) return;
+    setState(() => _isLoading = true);
+    try {
+      final barcodes = _orderLines.map((l) => l.barcode).toList();
+      final response = await _api.checkBarcodes(barcodes);
+      final results = List<Map<String, dynamic>>.from(response['results']);
+      final qtyMap = {for (var l in _orderLines) l.barcode: l.quantity};
+      for (var r in results) {
+        r['quantity'] = qtyMap[r['barcode']] ?? 0;
+      }
+      if (!mounted) return;
+      setState(() {
+        _results = results;
+        _status = 'Topildi: ${response['found']} | Topilmadi: ${response['not_found']}';
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _status = 'Xatolik: $e';
+      });
+      _showMsg('Xato: $e', isError: true);
+    }
+  }
+
+  Future<List<ProductCategory>?> _ensureCategories() async {
+    if (_categories != null) return _categories;
+    try {
+      final categories = await _api.getCategoryTree();
+      _categories = categories;
+      return categories;
+    } catch (e) {
+      _showMsg('Toifalarni yuklashda xato: $e', isError: true);
+      return null;
+    }
+  }
+
+  String _excelName(String? barcode) {
+    for (final line in _orderLines) {
+      if (line.barcode == barcode) return line.name;
+    }
+    return '';
+  }
+
+  Future<void> _addNewProduct(Map<String, dynamic> item) async {
+    final categories = await _ensureCategories();
+    if (categories == null || !mounted) return;
+    final barcode = item['barcode']?.toString() ?? '';
+    final qtyRaw = item['quantity'];
+    final quantity = qtyRaw is num
+        ? qtyRaw.toInt()
+        : int.tryParse(qtyRaw?.toString() ?? '') ?? 0;
+    final saved = await showProductFormDialog(
+      context,
+      api: _api,
+      categories: categories,
+      initialBarcode: barcode,
+      initialName: _excelName(barcode),
+      orderQuantity: quantity,
+    );
+    if (saved == true) {
+      _showMsg("Mahsulot qo'shildi");
+      await _recheckBarcodes();
+    }
+  }
+
+  Future<void> _fixExistingProduct(Map<String, dynamic> item) async {
+    final barcode = item['barcode']?.toString() ?? '';
+    final product = await _showProductSearchDialog(_excelName(barcode));
+    if (product == null || !mounted) return;
+    final categories = await _ensureCategories();
+    if (categories == null || !mounted) return;
+    final saved = await showProductFormDialog(
+      context,
+      api: _api,
+      categories: categories,
+      product: product,
+      warnOnBarcodeChange: true,
+    );
+    if (saved == true) {
+      _showMsg('Mahsulot yangilandi');
+      await _recheckBarcodes();
+    }
+  }
+
+  Future<Product?> _showProductSearchDialog(String initialQuery) async {
+    final searchCtrl = TextEditingController(text: initialQuery);
+    List<Product> results = [];
+    bool loading = false;
+    String? error;
+    bool dialogClosed = false;
+
+    Future<void> search(StateSetter setS) async {
+      setS(() {
+        loading = true;
+        error = null;
+      });
+      try {
+        final list = await _api.getProducts(search: searchCtrl.text.trim());
+        if (dialogClosed) return;
+        setS(() {
+          results = list;
+          loading = false;
+        });
+      } catch (e) {
+        if (dialogClosed) return;
+        setS(() {
+          loading = false;
+          error = 'Xato: $e';
+        });
+      }
+    }
+
+    if (initialQuery.trim().isNotEmpty) {
+      try {
+        results = await _api.getProducts(search: initialQuery.trim());
+      } catch (e) {
+        error = 'Xato: $e';
+      }
+    }
+    if (!mounted) return null;
+
+    try {
+      return await showDialog<Product>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setS) => AlertDialog(
+            title: const Text('Mavjud mahsulotni tuzatish',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            content: SizedBox(
+              width: 560,
+              height: 420,
+              child: Column(children: [
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: searchCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Nom yoki shtrix kod',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onSubmitted: (_) => search(setS),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: _primary,
+                        foregroundColor: Colors.white),
+                    onPressed: loading ? null : () => search(setS),
+                    child: const Text('Qidirish'),
+                  ),
+                ]),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : error != null
+                          ? Center(child: Text(error!))
+                          : results.isEmpty
+                              ? Center(
+                                  child: Text(searchCtrl.text.trim().isEmpty
+                                      ? 'Nom yoki shtrix kod kiriting'
+                                      : 'Mahsulot topilmadi'))
+                              : ListView.separated(
+                                  itemCount: results.length,
+                                  separatorBuilder: (_, _) =>
+                                      const Divider(height: 1),
+                                  itemBuilder: (_, i) {
+                                    final p = results[i];
+                                    return ListTile(
+                                      dense: true,
+                                      title: Text(p.name),
+                                      subtitle:
+                                          Text('Shtrix kod: ${p.barcode}'),
+                                      trailing:
+                                          const Icon(Icons.chevron_right),
+                                      onTap: () => Navigator.pop(ctx, p),
+                                    );
+                                  },
+                                ),
+                ),
+              ]),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Bekor')),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      dialogClosed = true;
+    }
+  }
+
   void _showMsg(String msg, {bool isError = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -284,6 +498,8 @@ class _OrderScreenState extends State<OrderScreen> {
                 _currentOrder = null;
                 _results = [];
                 _expenseResults = [];
+                _orderLines = [];
+                _skippedRows = [];
                 _orderExpenseDate = null;
                 _status = 'Excel fayl tanlang';
               }),
@@ -359,6 +575,27 @@ class _OrderScreenState extends State<OrderScreen> {
           child: Text(_status, style: TextStyle(fontSize: 13, color: Colors.grey[700])),
         ),
         const SizedBox(height: 4),
+        if (_skippedRows.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.amber.shade50,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.amber.shade300),
+            ),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.warning_amber_rounded,
+                  color: Colors.amber.shade800, size: 18),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  "${_skippedRows.length} ta qator o'qilmadi (qatorlar: ${_skippedRows.join(', ')})",
+                  style: TextStyle(fontSize: 12, color: Colors.amber.shade900),
+                ),
+              ),
+            ]),
+          ),
         if (_expenseResults.isNotEmpty)
           Container(
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -401,39 +638,10 @@ class _OrderScreenState extends State<OrderScreen> {
               itemCount: _results.length,
               itemBuilder: (ctx, i) {
                 final item = _results[i];
-                final found = item['found'] as bool;
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                        color: found ? Colors.green.withValues(alpha: 0.3) : Colors.red.withValues(alpha: 0.3)),
-                  ),
-                  child: ListTile(
-                    dense: true,
-                    leading: Icon(found ? Icons.check_circle : Icons.cancel,
-                        color: found ? Colors.green : Colors.red, size: 22),
-                    title: Text(item['barcode'],
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                    subtitle: Text(
-                      found ? (item['product']['name'] ?? '') : 'Topilmadi',
-                      style: TextStyle(fontSize: 11, color: found ? Colors.black54 : Colors.red),
-                      maxLines: 2, overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(found ? 'OK' : '—',
-                            style: TextStyle(color: found ? Colors.green : Colors.red,
-                                fontWeight: FontWeight.bold, fontSize: 12)),
-                        if ((item['quantity'] ?? 0) > 0)
-                          Text('${item['quantity']} dona',
-                              style: const TextStyle(fontSize: 10, color: Colors.blueGrey)),
-                      ],
-                    ),
-                  ),
+                return OrderResultTile(
+                  item: item,
+                  onAddNewProduct: () => _addNewProduct(item),
+                  onFixExistingProduct: () => _fixExistingProduct(item),
                 );
               },
             ),
