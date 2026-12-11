@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../models/product.dart';
 import '../widgets/linked_product_card.dart';
+import '../utils/material_income.dart';
 
 String _fmtDate(dynamic value) {
   final s = value?.toString().trim() ?? '';
@@ -98,17 +99,28 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     ));
   }
 
-  void _addIncomeDialog() {
+  void _addIncomeDialog([Map<String, dynamic>? income]) {
     if (_materials.isEmpty) { _msg("Avval siryo qo'shing", err: true); return; }
-    int? selectedMat = _materials.first['id'] as int;
-    final nettoCtrl = TextEditingController();
-    final bruttoCtrl = TextEditingController();
-    final docCtrl = TextEditingController();
-    final dateCtrl = TextEditingController(text: DateTime.now().toString().substring(0, 10));
+    final editing = income != null;
+    final materialIds = _materials.map((m) => m['id'] as int).toSet();
+    final incomeMatId = int.tryParse(income?['raw_material_id']?.toString() ?? '');
+    int? selectedMat = editing && incomeMatId != null && materialIds.contains(incomeMatId)
+        ? incomeMatId
+        : _materials.first['id'] as int;
+    final nettoCtrl = TextEditingController(text: income?['netto_kg']?.toString() ?? '');
+    final bruttoCtrl = TextEditingController(text: income?['brutto_kg']?.toString() ?? '');
+    final docCtrl = TextEditingController(text: income?['doc_number']?.toString() ?? '');
+    final permitCtrl = TextEditingController(text: income?['permit_number']?.toString() ?? '');
+    final incomeDate = income?['income_date']?.toString() ?? '';
+    final dateCtrl = TextEditingController(
+        text: incomeDate.length >= 10
+            ? incomeDate.substring(0, 10)
+            : DateTime.now().toString().substring(0, 10));
     final formKey = GlobalKey<FormState>();
     showDialog(context: context, builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
-        title: const Text('Siryo kirim', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(editing ? 'Kirimni tahrirlash' : 'Siryo kirim',
+            style: const TextStyle(fontWeight: FontWeight.bold)),
         content: SizedBox(width: 400, child: Form(key: formKey, child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButtonFormField<int>(
@@ -118,14 +130,14 @@ class _MaterialsScreenState extends State<MaterialsScreen>
               items: _materials.map((m) => DropdownMenuItem<int>(
                 value: m['id'] as int,
                 child: Text('${m['name']} (${m['code'] ?? ''})', overflow: TextOverflow.ellipsis))).toList(),
-              onChanged: (v) => setS(() => selectedMat = v),
+              onChanged: editing ? null : (v) => setS(() => selectedMat = v),
             ),
             const SizedBox(height: 12),
             Row(children: [
               Expanded(child: TextFormField(controller: nettoCtrl,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'Netto (kg) *', border: OutlineInputBorder(), isDense: true),
-                validator: (v) => v == null || v.isEmpty ? 'Majburiy' : null)),
+                validator: (v) => parsePositiveKg(v) == null ? 'Musbat son kiriting' : null)),
               const SizedBox(width: 10),
               Expanded(child: TextFormField(controller: bruttoCtrl,
                 keyboardType: TextInputType.number,
@@ -133,8 +145,11 @@ class _MaterialsScreenState extends State<MaterialsScreen>
             ]),
             const SizedBox(height: 12),
             TextFormField(controller: docCtrl, decoration: const InputDecoration(
-              labelText: 'Hujjat raqami *', border: OutlineInputBorder(), isDense: true),
-              validator: (v) => v == null || v.isEmpty ? 'Majburiy' : null),
+              labelText: 'Deklaratsiya raqami *', border: OutlineInputBorder(), isDense: true),
+              validator: (v) => v == null || v.trim().isEmpty ? 'Majburiy' : null),
+            const SizedBox(height: 12),
+            TextFormField(controller: permitCtrl, decoration: const InputDecoration(
+              labelText: 'Ruxsatnoma raqami', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 12),
             TextFormField(controller: dateCtrl, decoration: const InputDecoration(
               labelText: 'Sana', border: OutlineInputBorder(), isDense: true)),
@@ -147,16 +162,25 @@ class _MaterialsScreenState extends State<MaterialsScreen>
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               try {
-                await _api.createMaterialIncome({
+                final payload = {
                   'raw_material_id': selectedMat,
-                  'netto_kg': double.parse(nettoCtrl.text),
-                  'brutto_kg': bruttoCtrl.text.isEmpty ? null : double.parse(bruttoCtrl.text),
+                  'netto_kg': parsePositiveKg(nettoCtrl.text),
+                  'brutto_kg': bruttoCtrl.text.trim().isEmpty
+                      ? null
+                      : double.tryParse(bruttoCtrl.text.trim()),
                   'doc_number': docCtrl.text.trim(),
+                  'permit_number': permitCtrl.text.trim(),
                   'income_date': dateCtrl.text.trim(),
-                });
+                };
+                if (editing) {
+                  await _api.updateMaterialIncome(
+                      int.parse(income['id'].toString()), payload);
+                } else {
+                  await _api.createMaterialIncome(payload);
+                }
                 if (ctx.mounted) Navigator.pop(ctx);
                 _loadAll();
-                _msg("Kirim qo'shildi");
+                _msg(editing ? "Kirim yangilandi" : "Kirim qo'shildi");
               } catch (e) { _msg('Xato: $e', err: true); }
             },
             child: const Text('Saqlash')),
@@ -361,19 +385,28 @@ class _MaterialsScreenState extends State<MaterialsScreen>
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Netto: ${inc['netto_kg']} kg  |  Brutto: ${inc['brutto_kg'] ?? '-'} kg',
                     style: const TextStyle(fontSize: 12)),
-                Text('Hujjat: ${inc['doc_number']}  |  ${_fmtDate(inc['income_date'])}',
+                Text('Deklaratsiya: ${inc['doc_number']}  |  Ruxsatnoma: ${inc['permit_number'] ?? '-'}',
+                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                Text('Sana: ${_fmtDate(inc['income_date'])}',
                     style: const TextStyle(fontSize: 11, color: Colors.grey)),
               ]),
               isThreeLine: true,
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                onPressed: () async {
-                  try {
-                    await _api.deleteMaterialIncome(inc['id'] as int);
-                    _loadAll();
-                  } catch (e) { _msg('Xato: $e', err: true); }
-                },
-              ),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(
+                  tooltip: 'Tahrirlash',
+                  icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+                  onPressed: () => _addIncomeDialog(inc),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  onPressed: () async {
+                    try {
+                      await _api.deleteMaterialIncome(inc['id'] as int);
+                      _loadAll();
+                    } catch (e) { _msg('Xato: $e', err: true); }
+                  },
+                ),
+              ]),
             ),
           );
         },

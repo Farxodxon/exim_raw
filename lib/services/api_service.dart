@@ -306,6 +306,17 @@ class ApiService {
     throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
   }
 
+  Future<Map<String, dynamic>> updateMaterialIncome(
+      int id, Map<String, dynamic> data) async {
+    final res = await _send(
+      'PUT',
+      Uri.parse('$baseUrl/api/material-incomes/$id'),
+      body: data,
+    );
+    if (res.statusCode == 200) return jsonDecode(res.body);
+    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+  }
+
   Future<void> deleteMaterialIncome(int id) async {
     final res = await _send(
       'DELETE',
