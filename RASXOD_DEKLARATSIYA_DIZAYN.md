@@ -2,13 +2,15 @@
 
 **Holat:** faqat dizayn hujjati. Kod o‘zgartirilmagan, migratsiya ishga tushirilmagan, jonli bazaga ulanilmagan, commit/push qilinmagan.
 
-**Sana:** 2026-12-11
+**Sana:** 2026-12-12 (qaror sanasi: 2026-12-11)
 
 **Repolar:**
 - Frontend: `C:\dev\exim_raw` (qisqacha **FE**)
 - Backend: `C:\dev\exim-raw-backend` (qisqacha **BE**)
 
 **Maqsad:** Har bir rasxod qatorini u ishlatgan aniq kirim (deklaratsiya) lotiga bog‘lash; FIFO tartibida taqsimlash; kirim yetmasa hech narsa yozmaslik va aniq kamomad ro‘yxatini qaytarish; Siryolar va buyurtma hujjatlarida deklaratsiya qoldig‘i hamda chiqim tafsilotini ko‘rsatish.
+
+**Asosiy qaror (2026-12-11):** Variant B tanlandi; `material_income_products` modeli o‘rniga **ruxsatnoma modeli** (`customs_permits`, `permit_materials`, `permit_products`, `material_incomes.permit_id`) ishlatiladi. Batafsil: 2A.
 
 **Qamrovdan tashqari:** kod yozish, migratsiyani bajarish, Neon’ga ulanish, eski ma’lumotlarni haqiqiy backfill qilish, commit/push. Bu hujjat keyingi amalga oshirish bosqichi uchun spetsifikatsiya.
 
@@ -23,7 +25,7 @@ Hozir `material_expenses` jadvalida rasxod qaysi deklaratsiyadan olinganini ko�
 - kirim yetmasa ham qatorlar yozilib qoladi;
 - dalolatnoma ekranida deklaratsiya qo‘lda, eng yangi kirimdan tanlanadi (`FE/lib/screens/dalolatnoma_screen.dart:64-69`), bu FIFO qoidasiga zid.
 
-Taklif: `material_expense_allocations` bog‘lovchi jadvali, `BIGINT` milligramm aniqligidagi miqdor, sof FIFO funksiyasi, har hisoblash uchun alohida `Connection`da `runTx` + `SELECT ... FOR UPDATE`, kamomadda `409` va to‘liq rollback, hamda deklaratsiya qoldig‘i/chiqim tafsiloti endpointlari.
+Taklif: `material_expense_allocations` bog‘lovchi jadvali, `BIGINT` milligramm aniqligidagi miqdor, sof FIFO funksiyasi, har hisoblash uchun alohida `Connection`da `runTx` + `SELECT ... FOR UPDATE`, kamomadda `409` va to‘liq rollback, hamda deklaratsiya qoldig‘i/chiqim tafsiloti endpointlari. **Qaror:** deklaratsiya ruxsatnoma modeli (`customs_permits`, `permit_materials`, `permit_products`, `material_incomes.permit_id`) asos qilib olinadi; batafsil — 2A.
 
 ---
 
@@ -39,6 +41,8 @@ Taklif: `material_expense_allocations` bog‘lovchi jadvali, `BIGINT` milligramm
 | `material_expenses` | `id`, `raw_material_id`, `order_id`, `product_barcode`, `quantity_kg`, `created_at` | `BE/lib/server.dart:1091-1100` |
 | `orders` | `id`, `order_number`, `partner_id`, `certification_number`, `order_date`, `created_at` | `BE/lib/server.dart:730-737` |
 | `order_items` | `id`, `order_id`, `barcode`, `product_name`, `quantity`, `price_usd`, `found` | `BE/lib/server.dart:740-748` |
+
+**Maqsad modeli (2A.2):** yuqoridagi jadval — bugungi holat. Qaror bo‘yicha `customs_permits`, `permit_materials`, `permit_products` qo‘shiladi va `material_incomes.permit_id` ustuni paydo bo‘ladi. Hozirgi runtime sxemada bu jadvallar/ustun yo‘q; 016 migratsiyasi yaratadi.
 
 Muhim kuzatuvlar:
 
@@ -92,6 +96,7 @@ Kamchiliklar:
 ### 1.4 Jonli ma’lumot haqida (tekshirilmagan)
 
 - Avvalgi tekshiruvda `GET /api/material-incomes` 51 yozuv qaytargan va barchasida `permit_number` `null` bo‘lgan. Bu hujjat yozilayotganda qayta tekshirilmadi — **TAXMIN**, branch’da tasdiqlanishi kerak.
+- 016 qo‘llangach shu 51 kirimning barchasida `permit_id` null bo‘ladi. Yangi allocator ularni qabul qilmaydi; 2A.6 dagi qo‘lda biriktirish 2A.9 dagi 16 → 17 qadamlaridan oldin tugashi shart.
 - Foydalanuvchi bergan eski hajm: **59 buyurtma / 18 520 rasxod qatori**. Mustaqil tekshirilmagan — **TAXMIN**. Backfill rejasi shu raqamga asoslangan, lekin dry-run haqiqiy sonlarni chiqaradi.
 
 ### 1.5 Hozirgi ulanish va tranzaksiya imkoniyati
@@ -108,7 +113,7 @@ Kamchiliklar:
 
 | # | Qoida | Izoh |
 |---|---|---|
-| R1 | Har bir kirim loti — `material_incomes.id`; uning identifikatsiyasi `doc_number` + `permit_number` + `netto_kg` + `income_date` | `doc_number` yagona bo‘lishi shart emas; bog‘lanish har doim `id` orqali |
+| R1 | Har bir kirim loti — `material_incomes.id`; uning identifikatsiyasi `doc_number` + `permit_id` + `netto_kg` + `income_date` | `doc_number` yagona bo‘lishi shart emas; bog‘lanish har doim `id` orqali; `permit_number` faqat ko‘rsatish uchun |
 | R2 | Rasxod ehtiyoji = buyurtma qatori miqdori × `grams_per_unit` | Mahsulot topilmagan (`found=false`) yoki miqdor 0 bo‘lsa, ehtiyoj yo‘q |
 | R3 | FIFO: eng eski `income_date`li kirimdan boshlanadi | Tartib: `income_date ASC, created_at ASC, id ASC`; `income_date` null lotlar FIFO’ga kirmaydi |
 | R4 | Faqat `income_date <= buyurtma sanasi` bo‘lgan kirimlar ishlatiladi | Buyurtma sanasi — `orders.order_date`, null bo‘lsa `orders.created_at`; ikkalasi null bo‘lsa hisoblash 400 `ORDER_DATE_MISSING` bilan to‘xtaydi |
@@ -118,6 +123,9 @@ Kamchiliklar:
 | R8 | Qayta hisoblash eski rasxod va allocation’larni birga o‘chiradi | Bitta tranzaksiyada; keyin yangi to‘liq to‘plam yoziladi |
 | R9 | Miqdorlar butun milligrammda hisoblanadi | DB’da `BIGINT quantity_mg`; UI’da kg (3 yoki 6 xona) |
 | R10 | Har bir allocation qatori qaysi buyurtma/mahsulot rasxodiga tegishli ekanini biladi | `expense_id` orqali |
+| R11 | Kirim loti ruxsatnomaga biriktirilgan bo‘lishi shart | `material_incomes.permit_id IS NOT NULL`; null lot yangi allocatorga kirmaydi (`PERMIT_NOT_ASSIGNED`) |
+| R12 | Ruxsatnoma buyurtma sanasida amal qilishi va mahsulotga biriktirilgan bo‘lishi shart | `customs_permits.valid_until >= order_date` (null bo‘lsa lot kirmaydi); `permit_products`da buyurtma barcode’i bor |
+| R13 | Limit oshishi **bloklamaydi**, faqat ogohlantiradi | `permit_materials` bir xil `raw_material_id` qatorlari jamlanadi; `PERMIT_LIMIT_EXCEEDED` warning |
 
 ### 2.2 Nega alohida jadval?
 
@@ -126,6 +134,8 @@ Bitta `material_expenses` qatori bir nechta kirimdan olinishi mumkin. Agar `mate
 ```
 material_expenses 1 ─── N material_expense_allocations N ─── 1 material_incomes
 ```
+
+Bu jadval faqat **rasxod → kirim loti** bog‘lanishini saqlaydi. Ruxsatnoma modeli boshqa o‘qda ishlaydi: `material_incomes.permit_id` → `customs_permits`, `permit_materials` va `permit_products`. Ikkalasini bitta jadvalga aralashtirmaslik kerak: allocation tarixiy sarfni, permit esa kirimning huquqiy/limit manbasini bildiradi.
 
 ### 2.3 Yangi jadval
 
@@ -293,120 +303,325 @@ COMMIT;
 - Agar jonli bazada `expense_date` allaqachon `TIMESTAMP` bo‘lsa, `ADD COLUMN IF NOT EXISTS DATE` hech narsa qilmaydi; kod date sifatida ishlatishda davom etadi. Bu holat branch’da `information_schema.columns` orqali tekshiriladi — **TAXMIN**.
 - `material_expense_allocations.material_income_id` uchun `ON DELETE RESTRICT` ataylab: tarixi bor deklaratsiyani tasodifan o‘chirish mumkin bo‘lmasin. Buning oqibati — xom ashyo/deklaratsiya o‘chirish endpointlari 409 qaytarishi kerak (4.5-bo‘lim).
 
+**016_customs_permits.sql:** 2A.2 dagi jadvallar va `material_incomes.permit_id` ustuni. 015dan keyin qo‘llanadi. 016 dan keyin barcha mavjud kirimlarda `permit_id` null bo‘ladi; 51 tasini qo‘lda biriktirish 2A.6 va 2A.9, 16-qadam. 016 `public.orders`ga 015 kabi bog‘liq emas, lekin `raw_materials` va `material_incomes` mavjud bo‘lishi shart.
+
 ### 2.5 Runtime `CREATE TABLE`dan voz kechish
 
 Hozir `/api/setup-materials` (`BE/lib/server.dart:1047-1109`) jadvallarni runtime’da yaratadi. Uning prodda qachon va necha marta chaqirilgani aniq emas — **TAXMIN**. Bu dizayn bilan:
 
-1. Sxema manbasi — `migrations/015_...sql`.
+1. Sxema manbasi — `migrations/015_...sql` va `migrations/016_customs_permits.sql`.
 2. `/api/setup-materials` keyingi bosqichda DDL qilmaydi; 410 yoki “migratsiya ishlatilsin” javobini qaytaradi.
 3. Server boot’idagi boshqa `ALTER TABLE`/`CREATE TABLE` chaqiruvlari ham asta-sekin migratsiyalarga ko‘chiriladi (bu vazifa doirasida faqat siryo jadvallari).
-4. Yangi muhitni ko‘tarish tartibi: legacy setup → `migrations/001..015` → server.
+4. Yangi muhitni ko‘tarish tartibi: legacy setup → `migrations/001..016` → server.
 
 Bu “runtime DDL” muammosini takrorlamaslik uchun muhim: hozirgi `setup-materials` idempotent bo‘lsa ham, sxema versiyalari va audit izi yo‘q.
 
 ---
 
-## 2A. Qaror o‘zgaruvchisi: deklaratsiyani mahsulotga biriktirish (Variant A / Variant B)
+## 2A. Qaror: ruxsatnoma modeli (Variant B tanlandi)
 
-**Holat:** tanlanmagan. Quyidagi ikkala variant ham “yakuniy” emas; hech biri hujjatning boshqa qismlarida yakuniy qoida sifatida qabul qilinmaydi. Tanlovni Albert/biznes qiladi. Tanlovgacha implementatsiya 015 va Variant A ga tayangan holda boshlanishi mumkin, lekin B tanlansa 2A.2 dagi qo‘shimcha qadamlar majburiy.
+**Holat:** Variant B tanlandi. `material_income_products` modeli rad etildi; uning o‘rniga **customs permit** modeli ishlatiladi. Quyidagi sxema va qoidalar yakuniy qaror hisoblanadi. Bu qaror 2026-12-11 da qabul qilindi; implementatsiya bosqichlari 2A.9 va 7.1 da.
 
-### 2A.1 Variant A — xom ashyo bo‘yicha FIFO (hozirgi)
+### 2A.1 Model qisqacha
 
-- Har bir `material_incomes` loti faqat `raw_material_id` bo‘yicha guruhlanadi.
-- FIFO: `income_date ASC, created_at ASC, id ASC`; cutoff `income_date <= buyurtma sanasi`.
-- Bitta lot bir nechta mahsulot ehtiyojiga bo‘linishi mumkin; bog‘lanish `material_expense_allocations.expense_id` orqali.
-- `permit_number` faqat ko‘rsatiladi; tanlovga ta’sir qilmaydi.
-- Jadval: qo‘shimcha jadval yo‘q; 2.3 dagi `material_expense_allocations` yetarli.
-- SQL (3.2): lotlar `WHERE i.raw_material_id = $1 AND i.income_date IS NOT NULL AND i.income_date <= $2::date ORDER BY i.id ASC FOR UPDATE` bilan qulflanadi; FIFO tartibi Dartda.
-- Allocator: 3.1–3.4 mantiqan o‘zgarishsiz (3.4 dagi alohida ulanish bundan mustasno).
-- UI: Siryolar’da lot qoldiqlari; buyurtma rasxodida deklaratsiya raqamlari. Mahsulot–lot biriktirish ekrani yo‘q.
-- Testlar: T1–T18 (3.8); FIFO, cutoff, rollback, null sanalar, parallel hisoblash.
+- `customs_permits` — ruxsatnoma sarlavhasi: raqam, sana, amal qilish muddati, shartnomalar, izoh.
+- `permit_materials` — ruxsatnoma qatorlari: nom, TNVED, limit (`net_kg`), qiymat, `import`/`local` bo‘limi va ixtiyoriy `raw_material_id`.
+- `permit_products` — ruxsatnoma qaysi mahsulot barcode’lariga ishlatilishi mumkinligi.
+- `material_incomes.permit_id` — har bir kirim loti bitta ruxsatnomaga bog‘lanadi. Mavjud `material_incomes.permit_number TEXT` ko‘rsatish/legacy uchun qoladi; kanonik manba — `customs_permits.permit_number`.
+- `material_expense_allocations` sxemasi o‘zgarmaydi; allocation baribir kirim lotiga (`material_income_id`) bog‘lanadi.
 
-### 2A.2 Variant B — kirim aniq mahsulotlarga biriktiriladi
+**Muhim:** `material_incomes.permit_id` null bo‘lgan lot yangi allocator tomonidan **qabul qilinmaydi**. Shu sababli 51 eski kirimni ruxsatnomaga biriktirish (2A.6) allocatorni yoqishdan oldin tugashi shart.
 
-- Yangi jadval `material_income_products` lotni bir yoki bir nechta `product_barcode`ga bog‘laydi.
-- Allocator faqat shu mahsulot uchun biriktirilgan lotlarni ko‘radi: `EXISTS (...)`.
-- Bir lot bir nechta mahsulotga biriktirilishi mumkin (M:N); umumiy allocation baribir `netto_kg`dan oshmaydi.
-- Biriktirilmagan lot hech qaysi mahsulotga ishlatilmaydi; u “unmapped” ro‘yxatiga tushadi.
-- `permit_number` baribir FIFO tanloviga ta’sir qilmaydi; faqat ko‘rsatiladi.
-
-**Jadval:**
+### 2A.2 Yangi jadvallar — `016_customs_permits.sql`
 
 ```sql
-CREATE TABLE IF NOT EXISTS material_income_products (
-  id                  SERIAL PRIMARY KEY,
-  material_income_id  INTEGER NOT NULL
-                        REFERENCES material_incomes(id) ON DELETE CASCADE,
-  product_barcode     VARCHAR(20) NOT NULL,
-  created_at          TIMESTAMP NOT NULL DEFAULT NOW(),
-  UNIQUE (material_income_id, product_barcode)
+BEGIN;
+SET LOCAL search_path TO public;
+
+CREATE TABLE IF NOT EXISTS customs_permits (
+  id              SERIAL PRIMARY KEY,
+  permit_number   TEXT NOT NULL UNIQUE,
+  permit_date     DATE,
+  valid_until     DATE,
+  contract_ids    TEXT[] NOT NULL DEFAULT '{}',
+  notes           TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_mip_product_income
-  ON material_income_products(product_barcode, material_income_id);
+CREATE TABLE IF NOT EXISTS permit_materials (
+  id               SERIAL PRIMARY KEY,
+  permit_id        INTEGER NOT NULL
+                     REFERENCES customs_permits(id) ON DELETE CASCADE,
+  line_no          INTEGER NOT NULL,
+  name             TEXT NOT NULL,
+  tnved            VARCHAR(20),
+  net_kg           DECIMAL(15,3) NOT NULL CHECK (net_kg >= 0),
+  value_usd        DECIMAL(15,2),
+  section          VARCHAR(10) NOT NULL CHECK (section IN ('import', 'local')),
+  raw_material_id  INTEGER REFERENCES raw_materials(id) ON DELETE SET NULL,
+  UNIQUE (permit_id, line_no)
+);
+
+CREATE TABLE IF NOT EXISTS permit_products (
+  permit_id        INTEGER NOT NULL
+                     REFERENCES customs_permits(id) ON DELETE CASCADE,
+  product_barcode  VARCHAR(20) NOT NULL,
+  PRIMARY KEY (permit_id, product_barcode)
+);
+
+ALTER TABLE material_incomes
+  ADD COLUMN IF NOT EXISTS permit_id INTEGER
+    REFERENCES customs_permits(id) ON DELETE RESTRICT;
+
+CREATE INDEX IF NOT EXISTS idx_permit_materials_material
+  ON permit_materials(permit_id, raw_material_id);
+
+CREATE INDEX IF NOT EXISTS idx_permit_products_barcode
+  ON permit_products(product_barcode, permit_id);
+
+CREATE INDEX IF NOT EXISTS idx_material_incomes_permit
+  ON material_incomes(permit_id, raw_material_id, income_date);
+
+COMMIT;
 ```
 
-**Allocator o‘zgarishi:**
+**Izohlar:**
 
-1. Ehtiyoj endi `(product_barcode, raw_material_id)` kesimida yig‘iladi; `materialTotals` o‘rniga `productMaterialTotals`.
-2. Har bir juftlik uchun lotlar:
+- `material_income_products` jadvali yaratilmaydi; mahsulot–ruxsatnoma bog‘lanishi `permit_products` orqali amalga oshiriladi.
+- `permit_materials.net_kg` — ruxsatnoma bo‘yicha **limit**; haqiqiy kirim miqdori `material_incomes.netto_kg`da.
+- `permit_materials.raw_material_id` null bo‘lishi mumkin: ruxsatnoma qatori hali katalog materialiga bog‘lanmagan. Bunday qator limit nazoratida alohida ko‘rsatiladi (2A.4).
+- `contract_ids` — tashqi shartnoma identifikatorlari. Bu repoda `contracts` jadvali topilmadi (backend audit), shuning uchun FK qo‘yilmaydi — **TAXMIN**.
+- `permit_products.product_barcode`ga `products` FK qo‘yilmaydi; mavjud `product_materials` ham shunday (`BE/lib/server.dart:1080-1088`). Barcode API’da validatsiya qilinadi — **TAXMIN**.
+- `material_incomes.permit_number` olib tashlanmaydi: eski ma’lumot va ko‘rsatish uchun qoladi. Yangi yozuvlarda kanonik `permit_number` `customs_permits`dan olinadi.
+- 016 `015_material_expense_allocations.sql`dan keyin qo‘llanadi; `public.orders`ga bog‘liq emas, lekin `raw_materials` va `material_incomes` jadvallari mavjud bo‘lishi shart. Yangi muhit tartibi: legacy setup → `001..016`.
+
+### 2A.3 Allocator qoidasi
+
+Ruxsatnoma modelida lot quyidagi shartlarning **hammasiga** mos bo‘lsa ishlatiladi:
+
+1. `i.raw_material_id = M` — buyurtma ehtiyojining materiali.
+2. `i.permit_id IS NOT NULL` — kirim ruxsatnomaga biriktirilgan.
+3. `i.income_date IS NOT NULL AND i.income_date <= orderDate`.
+4. `p.valid_until >= orderDate` — ruxsatnoma buyurtma sanasida amal qiladi.
+5. `EXISTS (permit_products pp WHERE pp.permit_id = i.permit_id AND pp.product_barcode = <buyurtma mahsuloti>)` — ruxsatnoma shu mahsulotga biriktirilgan.
+
+Mos lotlar ichida tartib: `income_date ASC, created_at ASC, id ASC` (FIFO). Qulflash esa 3.6 dagi global tartibda, `id ASC`.
+
 ```sql
+-- Bitta (material, mahsulot) juftligi uchun mos lotlarni qulflash
 SELECT i.id
 FROM material_incomes i
+JOIN customs_permits p ON p.id = i.permit_id
 WHERE i.raw_material_id = $1
+  AND i.permit_id IS NOT NULL
   AND i.income_date IS NOT NULL
   AND i.income_date <= $2::date
+  AND p.valid_until >= $2::date
   AND EXISTS (
-    SELECT 1 FROM material_income_products mip
-    WHERE mip.material_income_id = i.id
-      AND mip.product_barcode = $3
+    SELECT 1
+    FROM permit_products pp
+    WHERE pp.permit_id = p.id
+      AND pp.product_barcode = $3
   )
 ORDER BY i.id ASC
-FOR UPDATE;
+FOR UPDATE OF i;
 ```
-3. Qulfdan keyin qoldiqlar o‘qiladi va Dartda FIFO (`income_date, created_at, id`) saralanadi. Bir nechta `(barcode, material)` juftligi bo‘lsa, qulflash bitta so‘rovda `ORDER BY i.id ASC` bilan bajariladi (3.6 bilan bir xil global tartib).
-4. `allocateFifo`ga `productBarcode` yoki oldindan filtrlangan lotlar beriladi; lot boshqa mahsulotga sarflanmaydi.
-5. Kamomad sabablari: `NO_MAPPED_INCOME` (mahsulotga biriktirilgan lot yo‘q), `INSUFFICIENT_BALANCE`, `INCOME_DATE_NULL`.
-6. `material_expense_allocations` sxemasi o‘zgarmaydi; eligibility alohida jadvalda.
 
-**Muhim:** B da lotlar `material_incomes` bo‘yicha umumiy qoldiqni saqlaydi. Bir lot A va B mahsulotiga biriktirilgan bo‘lsa, A sarflagan mg B uchun ham kamayadi. Shu sababli qoldiq har doim `material_expense_allocations` yig‘indisidan hisoblanadi, `material_income_products`dan emas.
+Qulflangandan keyin qoldiqlar o‘qiladi; `permit_number` va `valid_until` javobga qo‘shiladi:
 
-**UI farqi:**
-- Kirim kartasida “Mahsulotlar” multi-select; tanlangan barcodelar `material_income_products`ga yoziladi.
-- Biriktirilmagan kirimlar uchun qizil banner: “Mahsulotga biriktirilmagan: N”.
-- Buyurtma kamomadida `NO_MAPPED_INCOME` alohida ko‘rsatiladi.
-- Siryolar’dagi lot qoldig‘i o‘zgarmaydi; faqat “kim ishlatishi mumkin” filtri qo‘shiladi.
+```sql
+SELECT
+  i.id,
+  i.doc_number,
+  i.permit_id,
+  COALESCE(p.permit_number, i.permit_number) AS permit_number,
+  p.valid_until,
+  i.income_date,
+  (i.netto_kg * 1000000)::bigint AS netto_mg,
+  COALESCE((
+    SELECT SUM(a.quantity_mg)
+    FROM material_expense_allocations a
+    WHERE a.material_income_id = i.id
+  ), 0)::bigint AS allocated_mg
+FROM material_incomes i
+JOIN customs_permits p ON p.id = i.permit_id
+WHERE i.raw_material_id = $1
+  AND i.permit_id IS NOT NULL
+  AND i.income_date IS NOT NULL
+  AND i.income_date <= $2::date
+  AND p.valid_until >= $2::date
+  AND EXISTS (
+    SELECT 1
+    FROM permit_products pp
+    WHERE pp.permit_id = p.id
+      AND pp.product_barcode = $3
+  )
+ORDER BY i.income_date ASC, i.created_at ASC, i.id ASC;
+```
 
-**API (B tanlansa):**
-- `GET /api/material-incomes/<id>/products` — biriktirilgan barcodelar.
-- `PUT /api/material-incomes/<id>/products` — `{ "product_barcodes": [...] }`; to‘liq almashtiradi.
-- Agar biriktirish olib tashlanayotgan lotda shu mahsulot uchun allocation mavjud bo‘lsa — `409 INCOME_PRODUCT_HAS_ALLOCATIONS`.
-- Yangi kirimda kamida bitta mahsulot talab qilinishi mumkin; legacy kirimlar uchun mapping yo‘qligi ruxsat va “unmapped” belgisi. Bu biznes qoidasi — **TAXMIN**.
-- `product_barcode` uchun `products` jadvaliga FK qo‘yilmaydi (mavjud `product_materials` ham shunday); barcode API’da validatsiya qilinadi. Bu sxema tekshiruvi — **TAXMIN**.
+**Bir lot bir nechta mahsulotga:** `permit_products` bir ruxsatnomani bir nechta mahsulotga bog‘lashi mumkin. Bitta lot A va B mahsulotiga mos bo‘lsa, A sarflagan mg B uchun ham kamayadi. Shu sababli allocator bitta umumiy `remainingByLot` xaritasini yuritadi; har bir juftlik shu xaritadan oladi. Juftliklar tartibi `(raw_material_id, product_barcode)` bo‘yicha deterministik. Bu ustuvorlik biznes tomonidan boshqacha belgilanishi mumkin — **TAXMIN**.
 
-**Testlar (B):**
+**`permit_date`:** yuqoridagi shartlarda faqat `valid_until` ishlatiladi (talab shu). `permit_date` hozircha ko‘rsatish uchun; agar u ham cutoff bo‘lishi kerak bo‘lsa, bu ochiq savol — **TAXMIN**.
+
+### 2A.4 Limit nazorati
+
+- Limit — `permit_materials.net_kg`; sarf — shu ruxsatnomaga bog‘langan `material_incomes.netto_kg`.
+- Bir ruxsatnomadagi bir xil `raw_material_id`li qatorlar **jamlanadi**: `SUM(permit_materials.net_kg) GROUP BY raw_material_id`; `section` (`import`/`local`) bo‘yicha alohida bo‘linmaydi.
+- Kirim jami limitdan oshsa — **ogohlantirish**, bloklama yo‘q. Kirim saqlanadi; javobda `warnings` qaytadi.
+- `raw_material_id` null qatorlar avtomatik jamlanmaydi; UI “map qilinmagan ruxsatnoma qatori” deb ko‘rsatadi. Bu qatorlar bo‘yicha limit nazorati to‘liq emas — **TAXMIN**.
+
+```sql
+WITH limits AS (
+  SELECT raw_material_id, SUM(net_kg) AS limit_kg
+  FROM permit_materials
+  WHERE permit_id = $1
+    AND raw_material_id IS NOT NULL
+  GROUP BY raw_material_id
+),
+used AS (
+  SELECT raw_material_id, SUM(netto_kg) AS income_kg
+  FROM material_incomes
+  WHERE permit_id = $1
+    AND raw_material_id IS NOT NULL
+  GROUP BY raw_material_id
+)
+SELECT
+  l.raw_material_id,
+  l.limit_kg,
+  COALESCE(u.income_kg, 0) AS income_kg,
+  COALESCE(u.income_kg, 0) - l.limit_kg AS over_kg
+FROM limits l
+LEFT JOIN used u USING (raw_material_id)
+WHERE COALESCE(u.income_kg, 0) > l.limit_kg;
+```
+
+Javobdagi ogohlantirish:
+
+```json
+{
+  "code": "PERMIT_LIMIT_EXCEEDED",
+  "permit_id": 7,
+  "permit_number": "RC20260002161",
+  "raw_material_id": 13,
+  "material_name": "Purox S",
+  "limit_kg": 630.000,
+  "income_kg": 631.000,
+  "over_kg": 1.000
+}
+```
+
+Bu ogohlantirish `POST/PUT /api/material-incomes` javobida va ruxsatnoma limit ekranida ko‘rinadi. `calculate-expenses` ham mavjud ogohlantirishlarni `permit_limit_warnings` maydonida qaytaradi; hisoblashni bloklamaydi.
+
+### 2A.5 Deklaratsiya qatorini ruxsatnoma qatoriga moslash
+
+TNVED noyob emas: bir xil TNVED bir nechta `permit_materials` qatorida uchrashi mumkin. Shuning uchun **avtomatik yozish yo‘q**; tizim taklif beradi, foydalanuvchi tasdiqlaydi.
+
+**API (taklif):**
+
+- `POST /api/customs-permits/<id>/suggest-lines` — declaration qatorlari (`name`, `tnved`, `net_kg`, ixtiyoriy `doc_number`) yuboriladi; javobda mos `permit_materials` qatorlari va `remaining_kg` qaytadi.
+- Taklif tartibi: aniq TNVED + normallashtirilgan nom; aniq TNVED; nom bo‘yicha; qolgan barcha qatorlar.
+- Har bir taklifda `line_no`, `name`, `tnved`, `raw_material_id`, `limit_kg`, `used_kg`, `remaining_kg`, `match_reason` bo‘ladi.
+- Foydalanuvchi tasdiqlagach, kirim `permit_id` bilan saqlanadi; tanlangan qatorning `raw_material_id`si kirim materialiga mos bo‘lishi kerak. Mos kelmasa UI qatorni qayta tanlashni yoki `permit_materials.raw_material_id`ni tuzatishni taklif qiladi — bu tekshiruv **TAXMIN**, biznes tasdiqlashi kerak.
+- Bir nechta nomzod bo‘lsa, UI hammasini ko‘rsatadi; “eng yaxshi”ni jimgina tanlash taqiqlanadi.
+- Nomzod topilmasa — qo‘lda tanlash yoki `permit_materials.raw_material_id`ni katalogga bog‘lash.
+
+**Saqlash:** alohida `permit_material_id` ustuni hozircha kiritilmaydi; limit `permit_id + raw_material_id` kesimida jamlanadi. Agar kelajakda qator darajasidagi audit kerak bo‘lsa, `material_incomes.permit_material_id` nullable ustuni qo‘shiladi — **TAXMIN**.
+
+### 2A.6 O‘tish: eski 51 kirimni biriktirish
+
+1. 016 qo‘llangach barcha mavjud `material_incomes.permit_id` null bo‘ladi; eski `permit_number` matni ham ko‘p holatda null (1.4 audit).
+2. Yangi allocator `permit_id IS NULL` lotni qabul qilmaydi (`PERMIT_NOT_ASSIGNED`).
+3. `PermitMappingScreen` 51 kirimni ko‘rsatadi: sana, deklaratsiya raqami, material, kg, eski `permit_number`. Foydalanuvchi ruxsatnoma va qatorni tanlaydi, `raw_material_id`ni tasdiqlaydi.
+4. API: `GET /api/material-incomes/unmapped-permit` va `PUT /api/material-incomes/<id>/permit`.
+5. Progress `0/51` ko‘rinadi. **17-qadam (allocatorni yoqish) faqat 51/51 biriktirilgach bajariladi (2A.9: 16 → 17 gate).** Agar biror kirimni biriktirishning iloji bo‘lmasa, biznes yozma istisno ro‘yxatini berishi kerak; aks holda switch bloklanadi — **TAXMIN**.
+6. 016dan keyin yaratilgan yangi kirimlarda `permit_id` majburiy; faqat legacy qatorlar vaqtincha null bo‘lishi mumkin.
+7. Biriktirish paytida limit oshsa ham faqat ogohlantirish; bloklama yo‘q.
+
+### 2A.7 UI
+
+**Ruxsatnomalar ekrani (yangi):**
+
+- Ro‘yxat: `permit_number`, `permit_date`, `valid_until`, qatorlar soni, mahsulotlar soni, limit oshganmi.
+- Qo‘shish/tahrirlash: sarlavha maydonlari + `permit_materials` qatorlari jadvali (`line_no`, `name`, `tnved`, `net_kg`, `value_usd`, `section`, `raw_material_id`) + `permit_products` multi-select + `contract_ids` + `notes`.
+- Limit/sarflangan/qoldiq: har material bo‘yicha `limit_kg`, `income_kg`, `remaining_kg`; oshgan qatorlar sariq.
+- O‘chirish: bog‘langan `material_incomes` bo‘lsa 409.
+
+**Kirim dialogi (`FE/lib/screens/materials_screen.dart:102-190`):**
+
+- Mavjud `Deklaratsiya raqami`, `Ruxsatnoma`, `Sana` maydonlariga qo‘shimcha `permit_id` tanlash.
+- Ruxsatnoma tanlangach, TNVED/nom bo‘yicha qator taklifi; foydalanuvchi tasdiqlaydi.
+- Limit/sarflangan/qoldiq darhol ko‘rsatiladi; limit oshsa sariq ogohlantirish, saqlash bloklanmaydi.
+- `permit_id` bo‘sh bo‘lsa, yangi kirim saqlanmaydi (legacy mapping bundan mustasno).
+
+**Boshqa ekranlar:**
+
+- `PermitDetailScreen` — limit/sarflangan/qoldiq, bog‘langan kirimlar, mahsulotlar.
+- `PermitMappingScreen` — 51 legacy kirim; progress va “keyingisini biriktirish”.
+- Kamomad dialogida ruxsatnoma raqami ustuni (5.5).
+- Siryolar ro‘yxatida `permit_id` yo‘q kirimlar uchun “Ruxsatnoma biriktirilmagan: N” banneri.
+
+### 2A.8 Misol ma’lumotlar va testlar
+
+**Misol ruxsatnoma:**
+
+| Maydon | Qiymat |
+|---|---|
+| `permit_number` | `RC20260002161` |
+| `permit_date` | `2026-06-10` |
+| `valid_until` | `2027-06-09` |
+| `contract_ids` | misolda berilmagan; testda `'{}'` |
+| `notes` | misolda berilmagan |
+
+**Misol deklaratsiyasi:** `26003/24.06.2026/0052666` (`material_incomes.doc_number`).
+
+| `line_no` | `name` | `tnved` | `net_kg` (limit) | Kirim, kg | Qoldiq, kg | `section` | Ogohlantirish |
+|---|---|---|---|---|---|---|---|
+| 1 | Nouracid | `3823120000` | 4320 | 1700 | 2620 | `import` | yo‘q |
+| 2 | Purox S | `2916310000` | 630 | 625 | 5 | `import` | yo‘q |
+| 3 | zaytun moyi | `1509900000` | 120 | 120 | 0 | `import` | yo‘q |
+
+`permit_date`/`valid_until` UI formatida: `10.06.2026 – 09.06.2027`. `raw_material_id` qiymatlari mavjud `raw_materials` katalogidan olinadi; misolda aniq ID berilmagan. `permit_products`ga test buyurtmasining barcodelari qo‘shiladi; aniq barcode misolda berilmagan — **TAXMIN**. PT10 fixture’ida `income_date=2026-06-24` (deklaratsiya sanasi) va `order_date=2026-06-24` ishlatiladi; buyurtma sanasi misolda berilmagan — **TAXMIN**. Haqiqiy ombor qabul sanasi 2A.10/Q13 ochiq savoli.
+
+**Testlar (PT1–PT10; 1.2 dagi P1–P10 kamchiliklar bilan aralashtirmaslik uchun):**
 
 | # | Senariy | Kutilgan natija |
 |---|---|---|
-| B1 | Lot faqat A mahsulotiga biriktirilgan; B talab qiladi | B uchun `NO_MAPPED_INCOME`; lot sarflanmaydi |
-| B2 | Lot A va B ga biriktirilgan; A 60 kg, B 40 kg | Ikkala allocation yig‘indisi 100 kg; qoldiq manfiy emas |
-| B3 | Lot biriktirilmagan | FIFO’ga kirmaydi; “unmapped” ro‘yxatida |
-| B4 | Allocation bor lotdan mahsulot biriktirishni olib tashlash | 409; allocation saqlanadi |
-| B5 | Ikki parallel hisoblash bir lotdan | `FOR UPDATE` navbat; overspend yo‘q |
-| B6 | Legacy unmapped qatorlar | Backfill dry-run’da ro‘yxat; silent fallback yo‘q |
-| B7 | Bir lotga bir xil barcode ikki marta | `UNIQUE` rad etadi |
+| PT1 | Ruxsatnoma faqat A mahsulotiga biriktirilgan; B talab qiladi | B uchun `PERMIT_NOT_MAPPED_TO_PRODUCT`; lot sarflanmaydi |
+| PT2 | Ruxsatnoma A va B ga biriktirilgan; A 60 kg, B 40 kg, umumiy lot 100 kg | Ikkala allocation yig‘indisi 100 kg; qoldiq manfiy emas |
+| PT3 | `valid_until < order_date` yoki `valid_until` null | Lot FIFO’ga kirmaydi; kamomad sababi `PERMIT_EXPIRED` |
+| PT4 | `income_date > order_date` | Lot kirmaydi; `INCOME_AFTER_ORDER_DATE` |
+| PT5 | `permit_id IS NULL` | Lot kirmaydi; `PERMIT_NOT_ASSIGNED` |
+| PT6 | Kirim limitdan oshadi (Purox 625 + 6 = 631 > 630) | Kirim saqlanadi; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi; 409 yo‘q |
+| PT7 | Bitta ruxsatnomada bir xil `raw_material_id`li ikki qator (300 + 330) | Limit 630 jamlanadi; 631 da ogohlantirish |
+| PT8 | Bir xil TNVED ikki qatorda | Taklif ikkalasi; avtomatik tanlanmaydi; foydalanuvchi tasdiqlaydi |
+| PT9 | Ikki parallel hisoblash bir lotdan | `FOR UPDATE` navbat; overspend yo‘q; deadlock yo‘q |
+| PT10 | Yuqoridagi RC20260002161 misoli | 1700/4320, 625/630, 120/120; qoldiq 2620/5/0; ogohlantirish yo‘q |
 
-**B tanlansa qo‘shiladigan 4–5 qadam (7.1 ga):**
+**Qo‘shimcha:** PT6 va PT7 da ogohlantirish HTTP 200/201 bilan qaytadi; `warnings` bo‘sh bo‘lmasa UI sariq banner ko‘rsatadi. PT10 da deklaratsiya sanasi (`income_date=2026-06-24`) faqat test fixture; haqiqiy qabul sanasi 2A.10/Q13 ochiq savoli.
 
-| # | Qadam | Fayl(lar) | Natija |
-|---|---|---|---|
-| 14 | `016_material_income_products.sql` | `BE/migrations/016_material_income_products.sql` | Jadval/indexlar; branch’da test |
-| 15 | Mapping API + validatsiya | `BE/lib/server.dart` | GET/PUT; 409 qoidalari |
-| 16 | Allocator B | `BE/lib/services/fifo_allocator.dart`, `BE/lib/server.dart` | `(product_barcode, raw_material_id)` FIFO; `NO_MAPPED_INCOME` |
-| 17 | UI mapping | `FE/lib/screens/materials_screen.dart`, `FE/lib/screens/income_usage_screen.dart` | Multi-select; unmapped banner |
-| 18 | Mapping backfill + testlar | `BE/tool/backfill_expense_allocations.dart`, testlar | B1–B7; legacy ro‘yxati |
+### 2A.9 Qadamlar 14–18 (yakuniy tartib)
 
-**Tanlov qoidasi:** 2A.1 va 2A.2 dan biri tanlanmaguncha 7.2dagi B talabi majburiy emas; 015 va 3.x bo‘limlari Variant A bo‘yicha yozilgan. B tanlansa, 3.3/3.4/3.6 va 6.2/6.5 mos ravishda yangilanadi.
+> **Gate:** 16-qadam (51/51 mapping) tugamaguncha 17-qadam (permit-aware allocator) yoqilmaydi; 17 tugamaguncha 18 (allocation backfill) boshlanmaydi. Yangi allocator `permit_id IS NULL` kirimni qabul qilmaydi, shuning uchun legacy mapping — texnik old shart, keyinga qoldiriladigan ish emas.
+
+| # | Qadam | Fayl(lar) | Natija / tekshiruv | Keyingi qadam uchun gate |
+|---|---|---|---|---|
+| 14 | `016_customs_permits.sql` | `BE/migrations/016_customs_permits.sql` | `customs_permits`, `permit_materials`, `permit_products`, `material_incomes.permit_id`; `permit_number` UNIQUE; branch’da qo‘llanadi; `SELECT COUNT(*) FROM material_incomes WHERE permit_id IS NULL` = 51 (legacy; 1.4 bo‘yicha **TAXMIN**) | 15 va 16 dan oldin bajarilgan bo‘lishi shart |
+| 15 | Ruxsatnoma CRUD API + UI | `BE/lib/server.dart`, `FE/lib/screens/customs_permits_screen.dart`, `FE/lib/screens/permit_detail_screen.dart` | Qo‘shish/tahrirlash (qatorlar bilan), mahsulotlar, `contract_ids`, limit/sarflangan/qoldiq; `PERMIT_NUMBER_EXISTS` 409; RC20260002161 misoli kiritiladi | 16 dan oldin kamida bitta ruxsatnoma va uning qatorlari tayyor bo‘lishi kerak |
+| 16 | Legacy 51 kirimni biriktirish + deklaratsiya qatorini moslash | `BE/lib/server.dart`, `FE/lib/screens/permit_mapping_screen.dart`, `FE/lib/screens/materials_screen.dart` | 51/51 `permit_id`; `GET /api/material-incomes/unmapped-permit`; `PUT /api/material-incomes/<id>/permit`; TNVED/nom taklifi + foydalanuvchi tasdig‘i; silent auto yo‘q; `permit_id IS NULL` = 0 | **17 uchun qat’iy gate** |
+| 17 | Permit-aware allocator + `calculate-expenses` | `BE/lib/services/fifo_allocator.dart`, `BE/lib/server.dart` | `raw_material_id = M`, `permit_id` bor, `income_date <= order_date`, `valid_until >= order_date`, `permit_products` mosligi; FIFO; kamomadda `permit_number`; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi; yangi kirimlarda `permit_id` majburiy | 18 dan oldin; switch 16-qadamdan keyin |
+| 18 | Testlar + allocation backfill | `BE/test/fifo_allocator_test.dart`, `BE/tool/backfill_expense_allocations.dart` | PT1–PT10, T1–T22; dry-run/apply; `legacy_unallocated`; 6.6 verification; 6.3 old sharti | Yakuniy |
+
+**Tartib qat’iy:** 14 → 15 → 16 → 17 → 18. 15 va 16 parallel tayyorlanishi mumkin, lekin 17 dan oldin ikkalasi ham tugashi shart. 2A.6 dagi 51/51 mapping 16-qadamning bir qismi; u tugamaguncha 17 yoqilmaydi.
+
+**7.1 dagi 1–13 bilan bog‘lanish:** 1 (015) 14 dan oldin; 2 (sof FIFO funksiyasi) 17 uchun tayyorlov; 3 (`calculate-expenses`ning yangi kontrakti) 17 ichida; 12 (backfill) 18 ichida; 4–11 va 13 qadamlar 15–17 bilan parallel tayyorlanishi mumkin, lekin 17 switch gate’iga bo‘ysunadi.
+
+### 2A.10 `income_date` — ochiq savol
+
+Hozir UI’da maydon “Sana” deb nomlangan (`FE/lib/screens/materials_screen.dart:155`), DB’da `income_date DATE DEFAULT CURRENT_DATE` (`BE/lib/server.dart:1072`), lekin uning ma’nosi hujjatlashtirilmagan. Ikki talqin bor:
+
+- **Tavsiya:** haqiqiy ombor qabul sanasi. FIFO va ruxsatnoma amal qilish muddati shu sanaga tayanishi kerak.
+- Muqobil: deklaratsiya/bojxona rasmiylashtirish sanasi. Kech qabul qilingan yuklarda FIFO va `valid_until` tekshiruvi noto‘g‘ri bo‘lishi mumkin.
+
+**Ochiq savol:** Q13 (7.3). Qaror qabul qilinmaguncha test fixture’da deklaratsiya sanasi ishlatiladi; bu **TAXMIN**. Tavsiya — haqiqiy ombor qabul sanasi; UI yorlig‘ini “Ombor qabul sanasi”ga o‘zgartirish keyingi qadamda ko‘rib chiqiladi.
 
 ---
 
@@ -420,8 +635,10 @@ FOR UPDATE;
 class IncomeLot {
   final int id;
   final String? docNumber;
-  final String? permitNumber;
+  final int permitId;
+  final String permitNumber;
   final DateTime incomeDate;
+  final DateTime? permitValidUntil;
   final int nettoMg;
   final int alreadyAllocatedMg;
   int get availableMg => nettoMg - alreadyAllocatedMg;
@@ -440,7 +657,7 @@ class FifoPlan {
 }
 
 /// Sof funksiya: DB, tarmoq, vaqtga bog'liq emas.
-/// Kirimlar oldindan FIFO tartibida beriladi.
+/// Kirimlar oldindan ruxsatnoma/mahsulot bo'yicha filtrlangan va FIFO tartibida beriladi.
 FifoPlan allocateFifo({
   required List<IncomeLot> lots,
   required int requiredMg,
@@ -473,20 +690,31 @@ Funktion **hech qanday I/O qilmaydi**, shuning uchun unit testlar oson va determ
 Dart’da `double` ishlatmaslik uchun konversiyani PostgreSQL’ning o‘zi qiladi:
 
 ```sql
--- 1) Lotlarni deterministik tartibda qulflash (deadlock oldini olish)
+-- 1) Bitta (material, mahsulot) uchun mos lotlarni id ASC tartibida qulflash
 SELECT i.id
 FROM material_incomes i
+JOIN customs_permits p ON p.id = i.permit_id
 WHERE i.raw_material_id = $1
+  AND i.permit_id IS NOT NULL
   AND i.income_date IS NOT NULL
   AND i.income_date <= $2::date
+  AND p.valid_until >= $2::date
+  AND EXISTS (
+    SELECT 1
+    FROM permit_products pp
+    WHERE pp.permit_id = p.id
+      AND pp.product_barcode = $3
+  )
 ORDER BY i.id ASC
-FOR UPDATE;
+FOR UPDATE OF i;
 
 -- 2) Qulflangan lotlarning qoldig'ini o'qish; FIFO saralash Dartda
 SELECT
   i.id,
   i.doc_number,
-  i.permit_number,
+  i.permit_id,
+  COALESCE(p.permit_number, i.permit_number) AS permit_number,
+  p.valid_until,
   i.income_date,
   (i.netto_kg * 1000000)::bigint AS netto_mg,
   COALESCE((
@@ -495,13 +723,24 @@ SELECT
     WHERE a.material_income_id = i.id
   ), 0)::bigint AS allocated_mg
 FROM material_incomes i
+JOIN customs_permits p ON p.id = i.permit_id
 WHERE i.raw_material_id = $1
+  AND i.permit_id IS NOT NULL
   AND i.income_date IS NOT NULL
   AND i.income_date <= $2::date
+  AND p.valid_until >= $2::date
+  AND EXISTS (
+    SELECT 1
+    FROM permit_products pp
+    WHERE pp.permit_id = p.id
+      AND pp.product_barcode = $3
+  )
 ORDER BY i.income_date ASC, i.created_at ASC, i.id ASC;
 ```
 
-**Qulf tartibi:** birinchi so‘rov lotlarni doim `id ASC` bo‘yicha qulflaydi; ikkinchi so‘rov faqat o‘qiydi va FIFO uchun `income_date, created_at, id` bo‘yicha saralaydi. `income_date IS NULL` lotlar hech qachon FIFO’ga kirmaydi. `FOR UPDATE` bilan correlated subquery ishlatilmaydi; qulf va o‘qish ajratilgani uchun PostgreSQL versiyasiga bog‘liq cheklov ham yo‘q.
+**Qulf tartibi:** birinchi so‘rov lotlarni doim `id ASC` bo‘yicha qulflaydi; ikkinchi so‘rov faqat o‘qiydi va FIFO uchun `income_date, created_at, id` bo‘yicha saralaydi. `permit_id IS NULL`, `income_date IS NULL` va `valid_until` null yoki `< order_date` lotlar FIFO’ga kirmaydi. `FOR UPDATE` bilan correlated subquery ishlatilmaydi; qulf va o‘qish ajratilgani uchun PostgreSQL versiyasiga bog‘liq cheklov ham yo‘q.
+
+**Bir lot — bir nechta mahsulot:** `permit_products` bir ruxsatnomani bir nechta mahsulotga bog‘lashi mumkin. 3.4 da lotlar bir marta o‘qiladi va umumiy `extraAllocatedMg` xaritasi orqali boshqariladi; shu sababli bir mahsulot sarflagani ikkinchisining qoldig‘ini ham kamaytiradi.
 
 `grams_per_unit` ham:
 
@@ -528,7 +767,7 @@ Bu yerda `qty` — butun dona, `mgPerUnit` — butun milligramm. Natija aniq.
 
 ### 3.3 Ehtiyojni yig‘ish
 
-Bitta buyurtmada bir xil xom ashyo bir nechta mahsulotda ishlatilishi mumkin. Shuning uchun avval **material kesimida jami ehtiyoj** hisoblanadi, keyin har bir mahsulot qatori uchun alohida rasxod yoziladi.
+Bitta buyurtmada bir xil xom ashyo bir nechta mahsulotda ishlatilishi mumkin. Ruxsatnoma modelida ehtiyoj **`(product_barcode, raw_material_id)` juftligi** kesimida yig‘iladi: har bir juftlik uchun ruxsatnoma va mahsulot mosligi alohida tekshiriladi. Keyin har bir mahsulot qatori uchun alohida rasxod yoziladi.
 
 SQL (bitta so‘rovda mahsulot va material kesimi):
 
@@ -555,7 +794,7 @@ WHERE pm.is_active = true
 ORDER BY oi.barcode, pm.raw_material_id;
 ```
 
-Eslatma: `order_items`da bir xil barcode bir nechta qatorda bo‘lsa, `SUM` bilan birlashtiriladi. Bu hozirgi `calculate-expenses`ning har qatorni alohida hisoblashidan farq qiladi, lekin aniqroq va deterministik. **TAXMIN:** eski ma’lumotlarda dublikat barcode bormi — dry-run tekshiradi.
+Eslatma: `order_items`da bir xil barcode bir nechta qatorda bo‘lsa, `SUM` bilan birlashtiriladi. Har bir qator `(barcode, raw_material_id)` juftligi; ruxsatnoma filtri 3.2/3.4 da qo‘llanadi. Bu hozirgi `calculate-expenses`ning har qatorni alohida hisoblashidan farq qiladi, lekin aniqroq va deterministik. **TAXMIN:** eski ma’lumotlarda dublikat barcode bormi — dry-run tekshiradi.
 
 ### 3.4 To‘liq algoritm (pseudocode)
 
@@ -574,60 +813,100 @@ calculate(orderId, expenseDate):
 
       expenseDate = body.expense_date ?? orderDate
 
-      needs = SELECT ... (3.3) -- mahsulot/material kesimi
-      materialTotals = aggregate needs by raw_material_id
+      needs = SELECT ... (3.3) -- (barcode, raw_material_id) juftliklari
+      pairs = aggregate needs by (raw_material_id, barcode)
+      materialIds = distinct pairs.raw_material_id
+      barcodes = distinct pairs.barcode
 
       shortages = []
       plans = {}
+      extraAllocatedMg = {}   -- pairlar orasida umumiy lot qoldig'i
 
-      materialIds = sorted(materialTotals.keys)
-      -- barcha kerakli lotlarni bitta so'rovda, global id ASC tartibida qulflash
-      lock ids = SELECT i.id FROM material_incomes i
+      -- 1) barcha mos lotlarni bitta so'rovda, global id ASC tartibida qulflash
+      lock ids = SELECT DISTINCT i.id
+                 FROM material_incomes i
+                 JOIN customs_permits p ON p.id = i.permit_id
                  WHERE i.raw_material_id = ANY(materialIds)
+                   AND i.permit_id IS NOT NULL
                    AND i.income_date IS NOT NULL
                    AND i.income_date <= orderDate
+                   AND p.valid_until >= orderDate
+                   AND EXISTS (
+                     SELECT 1 FROM permit_products pp
+                     WHERE pp.permit_id = p.id
+                       AND pp.product_barcode = ANY(barcodes)
+                   )
                  ORDER BY i.id ASC
-                 FOR UPDATE
+                 FOR UPDATE OF i
 
-      -- qulflardan keyin eski qatorlarni o'chirish (tartib: orders -> incomes -> expenses)
+      -- 2) qulflardan keyin eski qatorlarni o'chirish (tartib: orders -> incomes -> expenses)
       DELETE allocations for this order's expenses
       DELETE material_expenses WHERE order_id = orderId
 
-      for materialId in materialIds:
-        lots = SELECT ... (3.2) -- qulfdan keyin, FIFO tartibida
-        plan = allocateFifo(lots, materialTotals[materialId].requiredMg)
+      -- 3) qulflangan lotlarni bir marta o'qish; har lotda mos barcodelar ro'yxati
+      lotsByMaterial = SELECT
+          i.id, i.doc_number, i.permit_id,
+          p.permit_number, p.valid_until, i.income_date,
+          (i.netto_kg * 1000000)::bigint AS netto_mg,
+          DB_ALLOCATED_MG(i.id) AS allocated_mg,
+          array_agg(pp.product_barcode) AS eligible_barcodes
+        FROM material_incomes i
+        JOIN customs_permits p ON p.id = i.permit_id
+        JOIN permit_products pp ON pp.permit_id = p.id
+        WHERE i.raw_material_id = ANY(materialIds)
+          AND i.permit_id IS NOT NULL
+          AND i.income_date IS NOT NULL
+          AND i.income_date <= orderDate
+          AND p.valid_until >= orderDate
+          AND pp.product_barcode = ANY(barcodes)
+        GROUP BY i.id, p.id
+        ORDER BY i.income_date ASC, i.created_at ASC, i.id ASC
+
+      -- 4) har bir juftlik uchun FIFO; lot qoldig'i umumiy xaritada
+      for pair in pairs sorted by (raw_material_id, barcode):
+        eligibleLots = lotsByMaterial[pair.materialId]
+          .where(lot.eligible_barcodes contains pair.barcode)
+          .map(lot => lot.withAlreadyAllocated(
+              lot.allocated_mg + extraAllocatedMg[lot.id]))
+          .sorted by (income_date, created_at, id)
+
+        plan = allocateFifo(eligibleLots, pair.requiredMg)
         if not plan.isComplete:
           shortages.add({
-            materialId, materialName,
+            raw_material_id, materialName, product_barcode,
             requiredMg, availableMg, missingMg,
-            eligibleLots: lots with available > 0,
+            permit_numbers: distinct eligibleLots.permitNumber,
+            eligibleLots: eligibleLots with available > 0,
             reason: ...
           })
         else:
-          plans[materialId] = plan
+          plans[pair] = plan
+          for chunk in plan.chunks:
+            extraAllocatedMg[chunk.incomeId] += chunk.takenMg
 
       if shortages.isNotEmpty:
         THROW InsufficientMaterial(shortages) -- runTx rollback
 
-      queues = plans -> per-material queue of chunks
-      for need in needs sorted by (raw_material_id, barcode):
-        expenseId = INSERT material_expenses (... quantity_kg = mg/1e6 ...)
-                      RETURNING id
-        remaining = need.requiredMg
-        while remaining > 0:
-          chunk = queues[materialId].take(remaining)
+      -- 5) reja bo'yicha yozish; har juftlik o'z expense qatorini oladi
+      for pair in pairs sorted by (raw_material_id, barcode):
+        expenseId = INSERT material_expenses
+                      (order_id, raw_material_id, product_barcode,
+                       quantity_kg = pair.requiredMg/1e6)
+                    RETURNING id
+        for chunk in plans[pair].chunks:
           INSERT material_expense_allocations
             (expense_id, material_income_id, quantity_mg)
-          remaining -= chunk.takenMg
 
-      return {expense_records, allocation_records, total_allocated_kg}
+      warnings = checkPermitLimits(permitIds in plans)  -- bloklamaydi
+      return {expense_records, allocation_records, total_allocated_kg,
+              permit_limit_warnings: warnings}
   finally:
     conn.close()
 ```
 
 Amaliy eslatma: request body tranzaksiya boshlanishidan oldin bir marta o‘qiladi; `runTx` ichida `request.readAsString()` chaqirilmaydi.
 
-Muhim nuqta: **kamomad aniqlanganda hech qanday `INSERT` qilinmaydi.** Hamma materiallar uchun reja tuzilib, kamomadlar to‘liq yig‘ilgach, agar kamomad bo‘lsa tranzaksiya throw bilan rollback bo‘ladi. Eski rasxodlar ham, allocation’lar ham o‘z holida qoladi.
+Muhim nuqta: **kamomad aniqlanganda hech qanday `INSERT` qilinmaydi.** Hamma juftliklar uchun reja tuzilib, kamomadlar to‘liq yig‘ilgach, agar kamomad bo‘lsa tranzaksiya throw bilan rollback bo‘ladi. Eski rasxodlar ham, allocation’lar ham o‘z holida qoladi. Ruxsatnoma limiti oshgan bo‘lsa ham bu bloklovchi xato emas: `permit_limit_warnings` qaytadi va yozuv saqlanadi.
 
 ### 3.5 `calculate-expenses`ning yangi kontrakti
 
@@ -662,7 +941,8 @@ Muvaffaqiyatli javob (200):
   "message": "Rasxod hisoblandi",
   "expense_records": 12,
   "allocation_records": 18,
-  "total_allocated_kg": 123.456
+  "total_allocated_kg": 123.456,
+  "permit_limit_warnings": []
 }
 ```
 
@@ -676,15 +956,19 @@ Kamomad (409):
     {
       "raw_material_id": 5,
       "material_name": "Limon efir moyi",
+      "product_barcode": "2000000001",
       "required_kg": 12.345,
       "available_kg": 10.000,
       "missing_kg": 2.345,
       "reason": "INSUFFICIENT_BALANCE",
+      "permit_numbers": ["RC20260002161"],
       "eligible_incomes": [
         {
           "id": 41,
           "doc_number": "DEK-2025-001",
-          "permit_number": null,
+          "permit_id": 7,
+          "permit_number": "RC20260002161",
+          "valid_until": "2027-06-09",
           "income_date": "2025-01-10",
           "available_kg": 10.000
         }
@@ -696,10 +980,14 @@ Kamomad (409):
 
 `reason` qiymatlari:
 - `NO_INCOME` — material bo‘yicha umuman kirim yo‘q;
+- `PERMIT_NOT_ASSIGNED` — kirim bor, lekin `permit_id` null; yangi allocator qabul qilmaydi;
+- `PERMIT_NOT_MAPPED_TO_PRODUCT` — ruxsatnoma bu mahsulotga biriktirilmagan (`permit_products`);
+- `PERMIT_EXPIRED` — `valid_until` null yoki `valid_until < order_date`;
 - `INCOME_AFTER_ORDER_DATE` — kirim bor, lekin hammasi buyurtma sanasidan keyin;
 - `INCOME_DATE_NULL` — kirim bor, lekin `income_date` yo‘q; FIFO’ga kirmaydi;
-- `NO_MAPPED_INCOME` — Variant B da mahsulotga biriktirilgan lot yo‘q;
 - `INSUFFICIENT_BALANCE` — mos kirimlar bor, lekin qoldiq yetmaydi.
+
+Kamomad xabarida har bir mos kirimning `permit_number`i va `permit_numbers` ro‘yxati bo‘ladi; foydalanuvchi qaysi ruxsatnoma yetishmayotganini darhol ko‘radi.
 
 Bu javob UI’da aniq jadval ko‘rinishida chiqariladi (5.5).
 
@@ -750,11 +1038,12 @@ try {
 **Qulf tartibi (deadlock oldini olish):**
 
 1. **Buyurtma qulfi:** tranzaksiya boshida `SELECT ... FROM orders WHERE id=$1 FOR UPDATE`. Bir buyurtma uchun ikki parallel qayta hisoblash navbatga tushadi.
-2. **Kirim qatorlari qulfi:** barcha kerakli `material_incomes` qatorlari **bitta so‘rovda** `WHERE i.raw_material_id = ANY($1)` va `ORDER BY i.id ASC` bilan `FOR UPDATE` qilinadi. Bu qulf tartibi FIFO saralashidan (`income_date, created_at, id`) mustaqil; FIFO faqat qulflangandan keyin Dartda saralanadi.
+2. **Kirim qatorlari qulfi:** barcha kerakli `material_incomes` qatorlari **bitta so‘rovda** `WHERE i.raw_material_id = ANY($1) AND i.permit_id IS NOT NULL` va `ORDER BY i.id ASC` bilan `FOR UPDATE` qilinadi; qulfdan oldin `customs_permits` va `permit_products` bo‘yicha moslik tekshiriladi. Bu qulf tartibi FIFO saralashidan (`income_date, created_at, id`) mustaqil; FIFO faqat qulflangandan keyin Dartda saralanadi.
 3. **Global tartib:** `orders` → `material_incomes` (`id ASC`) → `material_expenses` (`id ASC`). Eski `material_expenses` qatorlari faqat kirim qulflaridan keyin o‘chiriladi (3.4). Barcha hisoblashlar shu tartibda qulflaydi, shuning uchun ikki parallel hisoblash bir xil kirim qatorlarida uchrashsa, biri ikkinchisini kutadi; deadlock tsikli hosil bo‘lmaydi.
 4. **Bir vaqtda ikki hisoblash:** ikki xil buyurtma bir xil kirimdan foydalansa, ular `material_incomes` qatorlarida navbatlashadi; qoldiq ikki marta sarflanmaydi. Bir buyurtma uchun ikki hisoblash `orders` qatorida navbatlashadi.
 5. **`income_date` null:** bunday lotlar qulflanmaydi va FIFO’ga kirmaydi; ular hech qanday allocation olmaydi.
 6. **Backfill bilan to‘qnashuv:** backfill global advisory lock oladi va maintenance oynasida bajariladi (6-bo‘lim). Oddiy `calculate-expenses` bilan bir vaqtda ishlamasligi kerak.
+7. **Ruxsatnoma ma’lumotnomasi:** `customs_permits`/`permit_products` allocation paytida o‘zgarsa, reja eskirishi mumkin. 4.5 qoidalari allocation bor ruxsatnoma mappingini o‘zgartirishni 409 bilan bloklaydi; agar parallel tahrir qo‘llansa, `FOR SHARE` bilan qulflash kerak — **TAXMIN**.
 
 ### 3.7 Qayta hisoblash (recalculate)
 
@@ -776,7 +1065,7 @@ Natija idempotent: bir xil ma’lumot va bir xil sana bilan qayta hisoblash bir 
 | T4 | Eski kirim 100 kg, lekin `income_date > order_date`; yangi mos kirim 100 kg | Faqat mos kirim ishlatiladi |
 | T5 | Birinchi kirim to‘liq sarflangan (qoldiq 0), ikkinchisi 50 kg; ehtiyoj 30 kg | Birinchi lot o‘tkazib yuboriladi, ikkinchidan 30 kg |
 | T6 | Ikki material: biri yetarli, biri yetmaydi | Butun tranzaksiya rollback; ikkala material uchun ham yozuv yo‘q |
-| T7 | Bir material ikki mahsulotda: 30 kg + 40 kg | Jami 70 kg material kesimida tekshiriladi; har mahsulotga alohida expense |
+| T7 | Bir material ikki mahsulotda: 30 kg + 40 kg | Har juftlik alohida; umumiy lot qoldig‘i 70 kg dan oshmaydi; har mahsulotga alohida expense |
 | T8 | 12 345 dona × 0,123 g | 1 518 435 mg (1.518435 kg), yaxlitlashsiz |
 | T9 | Ikki kirim bir xil `income_date` | `created_at`, keyin `id` bo‘yicha barqaror tartib |
 | T10 | Qayta hisoblash (bir xil ma’lumot) | Eski allocation’lar o‘chiriladi, yangilari bir xil; dublikat yo‘q |
@@ -788,6 +1077,10 @@ Natija idempotent: bir xil ma’lumot va bir xil sana bilan qayta hisoblash bir 
 | T16 | `orders.order_date` null, `created_at` bor | `created_at` cutoff sifatida ishlatiladi |
 | T17 | `orders.order_date` va `created_at` ikkalasi null | 400 `ORDER_DATE_MISSING`; hech narsa yozilmaydi |
 | T18 | Bir nechta `income_date` null kirim | FIFO’ga 0 ta kiradi; Siryolar’da aniq count ko‘rinadi |
+| T19 | `permit_id` null kirim | FIFO’ga kirmaydi; `PERMIT_NOT_ASSIGNED` |
+| T20 | Ruxsatnoma `valid_until < order_date` | Lot kirmaydi; `PERMIT_EXPIRED` |
+| T21 | Ruxsatnoma buyurtma mahsulotiga biriktirilmagan | Lot kirmaydi; `PERMIT_NOT_MAPPED_TO_PRODUCT` |
+| T22 | Kirim limitdan oshadi | Kirim saqlanadi; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi; 409 yo‘q |
 
 Testlar sof funksiya uchun `BE/test/fifo_allocator_test.dart`, API uchun `BE/tool/test_material_allocations_api.dart`da bo‘ladi.
 
@@ -800,10 +1093,16 @@ Testlar sof funksiya uchun `BE/test/fifo_allocator_test.dart`, API uchun `BE/too
 | `grams_per_unit <= 0` | Birikma hisobga olinmaydi; log/ogohlantirish |
 | `qty * mgPerUnit` `BIGINT` chegarasidan oshadi | 400 `INVALID_QUANTITY`; real ma’lumotda kutilmaydi, lekin guard qo‘yiladi |
 | `order_date` null | `created_at` ishlatiladi; ikkalasi null bo‘lsa 400 `ORDER_DATE_MISSING` |
-| Variant B: lot mahsulotga biriktirilmagan | FIFO’ga kirmaydi; `NO_MAPPED_INCOME` / “unmapped” ro‘yxati (2A.2) |
-| Variant B: allocation bor lotdan mahsulot biriktirishini olib tashlash | 409 `INCOME_PRODUCT_HAS_ALLOCATIONS`; mapping saqlanadi |
+| `permit_id` null (legacy yoki yangi) | FIFO’ga kirmaydi; `PERMIT_NOT_ASSIGNED`; 2A.6 mapping tugamaguncha yangi allocator yoqilmaydi |
+| Ruxsatnoma mahsulotga biriktirilmagan | FIFO’ga kirmaydi; `PERMIT_NOT_MAPPED_TO_PRODUCT`; `permit_products` to‘ldiriladi |
+| Ruxsatnoma muddati o‘tgan | `valid_until < order_date`; lot kirmaydi; `PERMIT_EXPIRED` |
+| `valid_until` null | Lot FIFO’ga kirmaydi; `PERMIT_EXPIRED` (“amal qilish muddati yo‘q”) sifatida ko‘rsatiladi; UI tuzatishga yo‘naltiradi |
+| Bir ruxsatnomada bir xil `raw_material_id`li bir nechta qator | Limit uchun `SUM(net_kg)` bilan jamlanadi; alohida qatorlar saqlanadi |
+| Limitdan oshish | Bloklanmaydi; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi |
+| Bir xil TNVEDli bir nechta ruxsatnoma qatori | Avtomatik tanlanmaydi; taklif + foydalanuvchi tasdig‘i (2A.5) |
+| Allocation bor lotdan `permit_id`ni olib tashlash | 409 `INCOME_PERMIT_HAS_ALLOCATIONS`; mapping saqlanadi |
 | Bir xil `doc_number`li ikki kirim | Bu normal; bog‘lanish `id` orqali, `doc_number` bo‘yicha emas |
-| `permit_number` null | Ruxsat; UI’da `-` ko‘rsatiladi |
+| `permit_number` matni va `permit_id` mos emas | Kanonik `customs_permits.permit_number` ko‘rsatiladi; `material_incomes.permit_number` legacy/display |
 | `doc_number` null | Lot `id` orqali ishlaydi; UI `-` ko‘rsatadi; yangi kirimlarda majburiy qilish tavsiya etiladi |
 | Buyurtma qatori dublikat barcode | `SUM(quantity)` bilan birlashtiriladi |
 | Mahsulot `found=false` | Ehtiyoj yo‘q |
@@ -838,7 +1137,9 @@ Javob:
       "material_name": "Limon efir moyi",
       "material_code": "LM-01",
       "doc_number": "DEK-2025-001",
-      "permit_number": null,
+      "permit_id": 7,
+      "permit_number": "RC20260002161",
+      "permit_valid_until": "2027-06-09",
       "income_date": "2025-01-10",
       "fifo_eligible": true,
       "netto_kg": 100.000,
@@ -852,12 +1153,15 @@ Javob:
   "meta": {
     "unallocated_expense_rows": 0,
     "unallocated_expense_kg": 0.0,
-    "null_income_date_count": 0
+    "null_income_date_count": 0,
+    "unmapped_permit_count": 0
   }
 }
 ```
 
-`meta.unallocated_expense_rows` — allocation’siz qolgan `material_expenses` qatorlari soni. Backfillgacha bu 18 520 bo‘lishi mumkin; backfilldan keyin ham legacy qatorlar qolishi mumkin, shuning uchun 0 shart emas. `meta.null_income_date_count` — `income_date` null kirimlar soni; Siryolar’da “Sanasi yo‘q kirimlar: N” banneri uchun ishlatiladi.
+`meta.unallocated_expense_rows` — allocation’siz qolgan `material_expenses` qatorlari soni. Backfillgacha bu 18 520 bo‘lishi mumkin; backfilldan keyin ham legacy qatorlar qolishi mumkin, shuning uchun 0 shart emas. `meta.null_income_date_count` — `income_date` null kirimlar soni; `meta.unmapped_permit_count` — `permit_id` null kirimlar soni. Siryolar’da “Sanasi yo‘q kirimlar: N” va “Ruxsatnoma biriktirilmagan: N” bannerlari uchun ishlatiladi.
+
+`fifo_eligible` — bazaviy ko‘rsatkich: `income_date`, `permit_id` va `valid_until` mavjudligi. Buyurtma/mahsulot mosligi (`permit_products`) har buyurtma uchun 3.2/3.4 da alohida tekshiriladi.
 
 SQL asosi:
 
@@ -868,18 +1172,21 @@ SELECT
   r.name,
   r.code,
   i.doc_number,
-  i.permit_number,
+  i.permit_id,
+  COALESCE(p.permit_number, i.permit_number) AS permit_number,
+  p.valid_until AS permit_valid_until,
   i.income_date,
-  (i.income_date IS NOT NULL) AS fifo_eligible,
+  (i.income_date IS NOT NULL AND i.permit_id IS NOT NULL AND p.valid_until IS NOT NULL) AS fifo_eligible,
   i.netto_kg,
   COALESCE(SUM(a.quantity_mg), 0) AS allocated_mg,
   (i.netto_kg * 1000000)::bigint AS netto_mg,
   (i.netto_kg * 1000000)::bigint - COALESCE(SUM(a.quantity_mg), 0) AS remaining_mg
 FROM material_incomes i
 JOIN raw_materials r ON r.id = i.raw_material_id
+LEFT JOIN customs_permits p ON p.id = i.permit_id
 LEFT JOIN material_expense_allocations a ON a.material_income_id = i.id
 WHERE ($1::int IS NULL OR i.raw_material_id = $1)
-GROUP BY i.id, r.id
+GROUP BY i.id, r.id, p.id
 ORDER BY r.name, i.income_date ASC, i.created_at ASC, i.id ASC;
 ```
 
@@ -897,10 +1204,105 @@ WHERE NOT EXISTS (
 );
 
 SELECT
-  COUNT(*) FILTER (WHERE i.income_date IS NULL) AS null_income_date_count
+  COUNT(*) FILTER (WHERE i.income_date IS NULL) AS null_income_date_count,
+  COUNT(*) FILTER (WHERE i.permit_id IS NULL) AS unmapped_permit_count
 FROM material_incomes i
 WHERE ($1::int IS NULL OR i.raw_material_id = $1);
 ```
+
+### 4.1A Ruxsatnomalar API va limit ko‘rinishi
+
+**Endpoints:**
+
+| Metod | Yo‘l | Vazifa |
+|---|---|---|
+| `GET` | `/api/customs-permits` | Ro‘yxat: raqam, sanalar, qatorlar/mahsulotlar soni, bog‘langan kirimlar, limit oshgan qatorlar |
+| `GET` | `/api/customs-permits/<id>` | Sarlavha + `permit_materials` + `permit_products` + hisoblangan limit/sarf/qoldiq |
+| `POST` | `/api/customs-permits` | Yaratish: sarlavha, qatorlar, mahsulot barcodelari bitta tranzaksiyada |
+| `PUT` | `/api/customs-permits/<id>` | Tahrirlash; 4.5 dagi bloklash qoidalari |
+| `DELETE` | `/api/customs-permits/<id>` | Bog‘langan kirim bo‘lsa 409 `PERMIT_HAS_INCOMES` |
+| `GET` | `/api/customs-permits/<id>/limits` | Har material bo‘yicha limit/sarflangan/qoldiq + map qilinmagan qatorlar |
+| `POST` | `/api/customs-permits/<id>/suggest-lines` | Deklaratsiya qatoriga mos `permit_materials` nomzodlari (2A.5) |
+
+**Yaratish/tahrirlash tanasi:**
+
+```json
+{
+  "permit_number": "RC20260002161",
+  "permit_date": "2026-06-10",
+  "valid_until": "2027-06-09",
+  "contract_ids": [],
+  "notes": null,
+  "materials": [
+    {
+      "line_no": 1,
+      "name": "Nouracid",
+      "tnved": "3823120000",
+      "net_kg": 4320,
+      "value_usd": null,
+      "section": "import",
+      "raw_material_id": 12
+    }
+  ],
+  "product_barcodes": ["2000000001"]
+}
+```
+
+**Limit javobi:**
+
+```json
+{
+  "permit_id": 7,
+  "permit_number": "RC20260002161",
+  "permit_date": "2026-06-10",
+  "valid_until": "2027-06-09",
+  "materials": [
+    {
+      "raw_material_id": 12,
+      "material_name": "Nouracid",
+      "line_nos": [1],
+      "limit_kg": 4320.000,
+      "income_kg": 1700.000,
+      "remaining_kg": 2620.000,
+      "over_kg": 0.000
+    },
+    {
+      "raw_material_id": 13,
+      "material_name": "Purox S",
+      "line_nos": [2],
+      "limit_kg": 630.000,
+      "income_kg": 625.000,
+      "remaining_kg": 5.000,
+      "over_kg": 0.000
+    },
+    {
+      "raw_material_id": 14,
+      "material_name": "zaytun moyi",
+      "line_nos": [3],
+      "limit_kg": 120.000,
+      "income_kg": 120.000,
+      "remaining_kg": 0.000,
+      "over_kg": 0.000
+    }
+  ],
+  "unmapped_lines": [
+    {"line_no": 4, "name": "TNVED bo‘yicha qator", "tnved": "0000000000", "net_kg": 10.000}
+  ],
+  "warnings": []
+}
+```
+
+**Hisoblash qoidasi:** limit `permit_materials`da bir xil `raw_material_id` bo‘yicha `SUM(net_kg)`; sarf shu ruxsatnomaga bog‘langan `material_incomes.netto_kg` bo‘yicha `SUM`. `raw_material_id` null qatorlar `unmapped_lines`ga chiqadi va limit jamiga kirmaydi (2A.4). `over_kg > 0` — ogohlantirish, 409 emas.
+
+**Validatsiya:**
+
+- `permit_number` bo‘sh emas va unikal;
+- `line_no` shu ruxsatnoma ichida unikal, musbat;
+- `section` — `import` yoki `local`;
+- `net_kg >= 0`; `value_usd` null yoki `>= 0`;
+- `raw_material_id` berilgan bo‘lsa, `raw_materials`da mavjud;
+- `product_barcodes` bo‘sh bo‘lishi mumkin, lekin bo‘sh bo‘lsa UI “ruxsatnoma hech qaysi mahsulotga ishlamaydi” deb ogohlantiradi;
+- `valid_until` null bo‘lsa ruxsatnoma lotlari allocatorga kirmaydi (3.9, Q14).
 
 ### 4.2 Deklaratsiya → buyurtma → mahsulot → miqdor
 
@@ -915,7 +1317,9 @@ Javob:
     "raw_material_id": 5,
     "material_name": "Limon efir moyi",
     "doc_number": "DEK-2025-001",
-    "permit_number": null,
+    "permit_id": 7,
+    "permit_number": "RC20260002161",
+    "permit_valid_until": "2027-06-09",
     "income_date": "2025-01-10",
     "netto_kg": 100.000,
     "allocated_kg": 40.000,
@@ -995,7 +1399,9 @@ Dart’da buyurtma bo‘yicha guruhlanadi. `product_qty` bir xil barcode uchun b
         {
           "material_income_id": 41,
           "doc_number": "DEK-2025-001",
-          "permit_number": null,
+          "permit_id": 7,
+          "permit_number": "RC20260002161",
+          "permit_valid_until": "2027-06-09",
           "income_date": "2025-01-10",
           "quantity_kg": 6.0
         }
@@ -1027,14 +1433,18 @@ Implementatsiya: avvalgi `expRes` so‘rovi o‘zgarishsiz qoladi (`BE/lib/serve
         {
           "material_income_id": 41,
           "doc_number": "DEK-2025-001",
-          "permit_number": null,
+          "permit_id": 7,
+          "permit_number": "RC20260002161",
+          "permit_valid_until": "2027-06-09",
           "income_date": "2025-01-10",
           "quantity_kg": 6.0
         },
         {
           "material_income_id": 42,
           "doc_number": "DEK-2025-002",
-          "permit_number": null,
+          "permit_id": 8,
+          "permit_number": "RC20260002162",
+          "permit_valid_until": "2027-06-09",
           "income_date": "2025-01-20",
           "quantity_kg": 4.0
         }
@@ -1052,11 +1462,16 @@ Yangi allocation’lar paydo bo‘lgach, mavjud endpointlar xavfli:
 
 | Endpoint | Hozir | Yangi qoida |
 |---|---|---|
-| `PUT /api/material-incomes/<id>` (`BE/lib/server.dart:1221-1278`) | Material umumiy `total_income >= total_expense`ni tekshiradi | Qo‘shimcha: shu kirimning `allocated_mg`idan kichik `netto_kg`ga ruxsat yo‘q; allocation bor bo‘lsa `income_date`ni o‘zgartirish taqiqlanadi (409); `raw_material_id` bu endpointda o‘zgarmaydi |
+| `PUT /api/material-incomes/<id>` (`BE/lib/server.dart:1221-1278`) | Material umumiy `total_income >= total_expense`ni tekshiradi | Qo‘shimcha: shu kirimning `allocated_mg`idan kichik `netto_kg`ga ruxsat yo‘q; allocation bor bo‘lsa `income_date` yoki `permit_id`ni o‘zgartirish taqiqlanadi (409 `INCOME_HAS_ALLOCATIONS` / `INCOME_PERMIT_HAS_ALLOCATIONS`); `raw_material_id` bu endpointda o‘zgarmaydi |
 | `DELETE /api/material-incomes/<id>` (`1280-1288`) | Hech narsa tekshirmaydi | Allocation bo‘lsa 409: “Avval shu deklaratsiyadan foydalangan rasxodlarni qayta hisoblang” |
 | `DELETE /api/raw-materials-catalog/<id>` (`1152-1160`) | Hech narsa tekshirmaydi | Allocation bo‘lsa 409; FK `RESTRICT` buni DB darajasida ham ta’minlaydi |
 | `PUT /api/product-materials/<id>` (`BE/lib/server.dart:1341-1369`) | Grammni o‘zgartiradi | Eski rasxodlarga ta’sir qilmaydi; keyingi qayta hisoblashda yangi gramm ishlatiladi. Bu 5.3da ko‘rsatiladi |
-| `PUT /api/material-incomes/<id>/products` (Variant B, yangi) | Mappingni to‘liq almashtiradi | Allocation mavjud mahsulotni olib tashlash 409 `INCOME_PRODUCT_HAS_ALLOCATIONS`; qolganlar yangilanadi |
+| `PUT /api/material-incomes/<id>/permit` (yangi) | — | Legacy kirimni ruxsatnomaga biriktiradi: `{ "permit_id": 7 }`. Allocation bor bo‘lsa 409 `INCOME_PERMIT_HAS_ALLOCATIONS`; `permit_id` faqat null bo‘lsa o‘rnatiladi (qayta biriktirish uchun avval qayta hisoblash) |
+| `POST /api/customs-permits` (yangi) | — | `permit_number` unikal emas bo‘lsa 409 `PERMIT_NUMBER_EXISTS`; qatorlar/mahsulotlar bitta tranzaksiyada |
+| `PUT /api/customs-permits/<id>` (yangi) | — | `valid_until` null qilinsa yoki mavjud allocation’lar buyurtma sanasidan oldin qisqartirilsa 409 `PERMIT_VALIDITY_HAS_ALLOCATIONS`; `permit_products`dan allocation ishlatgan barcode olib tashlansa 409 `PERMIT_PRODUCT_HAS_ALLOCATIONS`; `net_kg` pasaytirilsa faqat `PERMIT_LIMIT_EXCEEDED` ogohlantirishi |
+| `DELETE /api/customs-permits/<id>` (yangi) | — | Bog‘langan `material_incomes` bo‘lsa 409 `PERMIT_HAS_INCOMES`; FK `RESTRICT` DB darajasida ham bloklaydi |
+
+**Kirim saqlashda `permit_number`:** yangi kirimda `material_incomes.permit_number`ga qiymat yozilmaydi yoki `customs_permits.permit_number`dan avtomatik nusxalanadi; u faqat legacy/display. Kanonik qiymat har doim `permit_id` orqali olinadi. `permit_id`siz yangi kirim saqlash 400 `PERMIT_REQUIRED` (faqat 2A.6 legacy mapping endpointi bundan mustasno).
 
 Bu qoidalar “tarixiy rasxod qaysi deklaratsiyadan olingan” degan audit izini himoya qiladi.
 
@@ -1079,8 +1494,16 @@ Kodlar:
 - `ORDER_NOT_FOUND` (404)
 - `ORDER_DATE_MISSING` (400) — `order_date` va `created_at` ikkalasi null
 - `INVALID_QUANTITY` (400)
-- `INCOME_PRODUCT_HAS_ALLOCATIONS` (409, Variant B) — mavjud allocation’li mahsulot biriktirishini olib tashlash
-- `MIGRATION_REQUIRED` (503) — agar allocation jadvali topilmasa (server boot tekshiruvi)
+- `INCOME_PERMIT_HAS_ALLOCATIONS` (409) — allocation’li kirimning ruxsatnomasini o‘zgartirish
+- `PERMIT_HAS_INCOMES` (409) — bog‘langan kirimlari bor ruxsatnomani o‘chirish
+- `PERMIT_VALIDITY_HAS_ALLOCATIONS` (409) — mavjud allocation’larni qoplamaydigan `valid_until`
+- `PERMIT_PRODUCT_HAS_ALLOCATIONS` (409) — allocation ishlatgan mahsulot barcode’ini ruxsatnomadan olib tashlash
+- `PERMIT_NUMBER_EXISTS` (409) — `permit_number` unikal emas
+- `PERMIT_REQUIRED` (400) — yangi kirimda `permit_id` yo‘q
+- `PERMIT_LINE_NOT_MAPPED` (400) — tanlangan qatorning `raw_material_id`si katalogga bog‘lanmagan
+- `MIGRATION_REQUIRED` (503) — `material_expense_allocations` yoki permit jadvallari topilmasa (server boot tekshiruvi)
+
+Kamomad sabablari (`NO_INCOME`, `PERMIT_NOT_ASSIGNED`, `PERMIT_NOT_MAPPED_TO_PRODUCT`, `PERMIT_EXPIRED`, `INCOME_AFTER_ORDER_DATE`, `INCOME_DATE_NULL`, `INSUFFICIENT_BALANCE`) — 3.5 dagi `reason` qiymatlari; ular alohida HTTP kod emas, `INSUFFICIENT_MATERIAL` 409 ichida keladi.
 
 Frontend `ApiService`da `ApiException` klassi:
 
@@ -1109,16 +1532,20 @@ O‘zgarishlar:
 2. Har bir karta:
    ```
    Limon efir moyi
-   Deklaratsiya: DEK-2025-001 | Ruxsatnoma: -
-   Sana: 2025-01-10
+   Deklaratsiya: DEK-2025-001 | Ruxsatnoma: RC20260002161
+   Amal qiladi: 09.06.2027 gacha | Sana: 2025-01-10
    Qoldiq: 60.000 / 100.000 kg
    [████████░░░░░░] 60%
    ```
+   Ruxsatnoma raqami chip ko‘rinishida; bosilganda `PermitDetailScreen` ochiladi.
 3. `Qoldiq bor` filtri (Katalog’dagi `_stockOnly` kabi, `materials_screen.dart:260-285`).
 4. `meta.unallocated_expense_rows > 0` bo‘lsa, ro‘yxat tepasida sariq banner:
    > “Eski rasxodlarning bir qismi deklaratsiyalarga bog‘lanmagan. Qoldiq noto‘g‘ri ko‘rinishi mumkin. Backfill yakunlanmaguncha ehtiyot bo‘ling.”
-5. `meta.null_income_date_count > 0` bo‘lsa, alohida sariq banner: **“Sanasi yo‘q kirimlar: N”**. Banner bosilganda faqat `fifo_eligible=false` kartalar ko‘rsatiladi; bunday kirimlar FIFO’da ishtirok etmasligi matnda yoziladi.
-6. Kartaga bosilganda `IncomeUsageScreen` (yangi fayl) ochiladi: deklaratsiya bo‘yicha barcha buyurtmalar va mahsulotlar (4.2 endpointi).
+5. `meta.null_income_date_count > 0` bo‘lsa, alohida sariq banner: **“Sanasi yo‘q kirimlar: N”**. Banner bosilganda faqat `income_date IS NULL` kartalar ko‘rsatiladi; bunday kirimlar FIFO’da ishtirok etmasligi matnda yoziladi.
+6. `meta.unmapped_permit_count > 0` bo‘lsa, qizil banner: **“Ruxsatnoma biriktirilmagan: N”** va `PermitMappingScreen`ga o‘tish tugmasi. Banner matni: “Bu kirimlar yangi rasxod hisoblashda ishtirok etmaydi. Avval ruxsatnoma biriktirilishi kerak.”
+7. `permit_id` bor, lekin `permit_products` bo‘sh yoki mahsulot mosligi yo‘q kirimlar kartasida “Mahsulotga bog‘lanmagan ruxsatnoma” belgisi ko‘rsatiladi.
+8. `permit_id` bor, lekin `valid_until` null bo‘lsa, kartada “Amal qilish muddati yo‘q” belgisi va `PermitDetailScreen`ga havola ko‘rsatiladi; bunday kirim FIFO’da ishtirok etmaydi.
+9. Kartaga bosilganda `IncomeUsageScreen` (yangi fayl) ochiladi: deklaratsiya bo‘yicha barcha buyurtmalar va mahsulotlar (4.2 endpointi).
 
 ### 5.2 Material detail (Katalog > material)
 
@@ -1126,8 +1553,9 @@ O‘zgarishlar:
 
 Hozir `_groupedExpenses` buyurtma bo‘yicha kg jamlaydi (`474-492`). Yangi ko‘rinish:
 
-- **Deklaratsiyalar** bo‘limi: har kirim, qoldiq va progress.
-- **Chiqim tafsiloti** bo‘limi: buyurtma bo‘yicha guruh; har buyurtma ostida mahsulotlar va kg; har mahsulot yonida deklaratsiya raqami.
+- **Ruxsatnoma limitlari** bo‘limi: material bog‘langan har bir ruxsatnoma uchun `limit_kg / income_kg / remaining_kg`; `over_kg > 0` sariq. Manba — `GET /api/customs-permits/<id>/limits`, material bo‘yicha filtrlangan.
+- **Deklaratsiyalar** bo‘limi: har kirim, ruxsatnoma raqami, qoldiq va progress.
+- **Chiqim tafsiloti** bo‘limi: buyurtma bo‘yicha guruh; har buyurtma ostida mahsulotlar va kg; har mahsulot yonida deklaratsiya va ruxsatnoma raqami.
 - “Qayta hisoblash” tugmasi shu yerda emas, buyurtma tarixida qoladi.
 
 Ma’lumot manbai: `GET /api/material-incomes/balances?material_id=...` + `GET /api/material-incomes/<id>/usage` (yoki bitta jamlangan endpoint). Hozirgi `getMaterialExpenses` (`FE/lib/services/api_service.dart:403-409`) faqat expense beradi; uni allocation bilan boyitish kerak.
@@ -1138,13 +1566,13 @@ Ma’lumot manbai: `GET /api/material-incomes/balances?material_id=...` + `GET /
 
 1. `_ExpenseProductRow` (`expense_report_view.dart:190-265`) ostida:
    ```
-   Deklaratsiya: DEK-2025-001 — 6.000 kg
-                 DEK-2025-002 — 4.000 kg
+   DEK-2025-001 / RC20260002161 — 6.000 kg
+   DEK-2025-002 / RC20260002162 — 4.000 kg
    ```
-   Har biri chip yoki kichik qator.
-2. Material tile sarlavhasida `Deklaratsiyalar: 2 ta` va umumiy kg.
+   Har biri chip yoki kichik qator; ruxsatnoma chipi `PermitDetailScreen`ga olib boradi.
+2. Material tile sarlavhasida `Deklaratsiyalar: 2 ta | Ruxsatnomalar: 2 ta` va umumiy kg.
 3. `unallocated_kg > 0` bo‘lsa, qizil/sariq ikonka va “Eski rasxod — deklaratsiya bog‘lanmagan”.
-4. `showExpenseCalculationDialog` (`268-397`) 409 xatosini tutadi va kamomad jadvalini ko‘rsatadi (5.5).
+4. `showExpenseCalculationDialog` (`268-397`) 409 xatosini tutadi va kamomad jadvalini ko‘rsatadi (5.5). Javobdagi `permit_limit_warnings` bo‘sh bo‘lmasa, hisoblash muvaffaqiyatli bo‘lsa ham sariq banner ko‘rsatiladi; yozuv bloklanmaydi (2A.4).
 
 ### 5.4 Dalolatnoma va combined documents
 
@@ -1157,11 +1585,11 @@ Hozir:
 
 Yangi:
 1. `dalolatnoma-data` javobidagi `declarations` ishlatiladi; qo‘lda tanlash olib tashlanadi yoki faqat legacy holat uchun qoldiriladi.
-2. Bitta material bir nechta deklaratsiyadan olingan bo‘lsa, ikki ko‘rinish (bu 2A dagi Variant A/B emas):
-   - **Ko‘rinish 1 (tavsiya):** bitta material qatori, “Декларация №” katagida `DEK-001 (6.000 kg); DEK-002 (4.000 kg)`; “Нетто” — jami 10 kg; “Жами, дона” — bir marta.
+2. Bitta material bir nechta deklaratsiyadan olingan bo‘lsa, ikki ko‘rinish (bu 2A dagi ruxsatnoma modeli; eski Variant A/B emas):
+   - **Ko‘rinish 1 (tavsiya):** bitta material qatori, “Декларация №” katagida `DEK-001 (6.000 kg); DEK-002 (4.000 kg)`, izohda `RC20260002161 / RC20260002162`; “Нетто” — jami 10 kg; “Жами, дона” — bir marta.
    - **Ko‘rinish 2:** har deklaratsiya uchun alohida qator; “Жами, дона” faqat birinchi qatorda yoki proporsional bo‘linadi.
-   Rasmiy hujjat talabi bo‘yicha Albert tasdiqlashi kerak (Q3). **TAXMIN**: bojxona formasi ko‘p deklaratsiyani bitta qatorda qabul qiladimi, noma’lum.
-3. `selectedIncomes` map o‘rniga `declarationsByMaterial: Map<int, List<...>>` ishlatiladi; PDF/Excel builder’lar shunga moslanadi.
+   Rasmiy hujjat talabi bo‘yicha Albert tasdiqlashi kerak (Q3). **TAXMIN**: bojxona formasi ko‘p deklaratsiyani bitta qatorda va ruxsatnoma raqamini qabul qiladimi, noma’lum.
+3. `selectedIncomes` map o‘rniga `declarationsByMaterial: Map<int, List<...>>` ishlatiladi; har elementda `doc_number`, `permit_number`, `income_date`, `quantity_kg` bo‘ladi; PDF/Excel builder’lar shunga moslanadi.
 4. Agar buyurtma allocation’siz (legacy) bo‘lsa, eski qo‘lda tanlash saqlanadi va sariq ogohlantirish chiqadi.
 
 ### 5.5 Kamomad dialogi
@@ -1173,25 +1601,40 @@ Yangi:
 ```
 Rasxod yozilmadi — xom ashyo yetarli emas
 
-Xom ashyo            Talab      Mavjud     Kamomad
-Limon efir moyi      12.345 kg  10.000 kg  2.345 kg
+Xom ashyo        Mahsulot       Ruxsatnoma       Talab      Mavjud     Kamomad
+Limon efir moyi  2000000001     RC20260002161    12.345 kg  10.000 kg  2.345 kg
 ...
 
 Eng eski mos kirimlar:
-  DEK-2025-001 — 2025-01-10 — 10.000 kg qoldiq
+  DEK-2025-001 / RC20260002161 — 2025-01-10 — 10.000 kg qoldiq
 
-[Yopish]  [Siryolarga o'tish]
+[Yopish]  [Siryolarga o'tish]  [Ruxsatnomalar]
 ```
 
 Muhim matn: “Buyurtma saqlandi, lekin rasxod yozilmadi. Eski rasxodlar o‘zgartirilmadi.” Bu foydalanuvchiga rollback bo‘lganini aniq aytadi.
 
-Agar `reason=INCOME_DATE_NULL` bo‘lsa, dialog “Sanasi yo‘q kirimlar FIFO’da ishtirok etmaydi” deb tushuntiradi va Siryolar’dagi warning’ga havola beradi. `reason=NO_MAPPED_INCOME` bo‘lsa (Variant B), “Bu mahsulot uchun deklaratsiya biriktirilmagan” va biriktirish ekraniga o‘tish tugmasi ko‘rsatiladi.
+Sabab bo‘yicha qo‘shimcha matn va tugma:
+
+| `reason` | Matn | Tugma |
+|---|---|---|
+| `INCOME_DATE_NULL` | “Sanasi yo‘q kirimlar FIFO’da ishtirok etmaydi” | Siryolar’dagi warning |
+| `PERMIT_NOT_ASSIGNED` | “Kirim ruxsatnomaga biriktirilmagan” | `PermitMappingScreen` |
+| `PERMIT_NOT_MAPPED_TO_PRODUCT` | “Ruxsatnoma bu mahsulotga biriktirilmagan” | `PermitDetailScreen` |
+| `PERMIT_EXPIRED` | “Ruxsatnoma buyurtma sanasida amal qilmaydi (muddati o‘tgan yoki ko‘rsatilmagan)” | `PermitDetailScreen` |
+| `INCOME_AFTER_ORDER_DATE` | “Kirim buyurtma sanasidan keyin kelgan; FIFO cutoffga kirmaydi” | Siryolarga o‘tish |
+| `NO_INCOME` | “Bu material bo‘yicha umuman kirim yo‘q” | Siryolarga o‘tish |
+| `INSUFFICIENT_BALANCE` | “Mos kirimlar bor, lekin qoldiq yetmaydi” | Siryolarga o‘tish |
 
 `order_screen.dart:247-262` ham shu dialogdan foydalanishi kerak: Excel yuklangach hisoblash 409 qaytarsa, foydalanuvchi kamomadni darhol ko‘radi.
 
 ### 5.6 Navigatsiya
 
-Yangi alohida tab kerak emas: Siryolar allaqachon `main.dart:82-88`, `155-175` da bor. `IncomeUsageScreen` — push qilinadigan sahifa.
+Yangi alohida asosiy tab kerak emas: Siryolar allaqachon `main.dart:82-88`, `155-175` da bor. Siryolar ichida **Kirimlar | Katalog | Ruxsatnomalar** sub-tablari bo‘ladi:
+
+- `CustomsPermitsScreen` — ro‘yxat va qo‘shish/tahrirlash;
+- `PermitDetailScreen` — limit/sarflangan/qoldiq, qatorlar, mahsulotlar, bog‘langan kirimlar;
+- `PermitMappingScreen` — 51 legacy kirimni biriktirish (banner va 2A.6);
+- `IncomeUsageScreen` — push qilinadigan deklaratsiya tafsiloti.
 
 ---
 
@@ -1200,22 +1643,29 @@ Yangi alohida tab kerak emas: Siryolar allaqachon `main.dart:82-88`, `155-175` d
 ### 6.1 Hajm va taxminlar
 
 - 59 buyurtma, 18 520 `material_expenses` qatori — foydalanuvchi bergan raqam, **TAXMIN**.
+- 51 `material_incomes` yozuvi — avvalgi API tekshiruvi; 016 dan keyin hammasida `permit_id` null. Backfilldan oldin 2A.6 mapping 51/51 tugagan bo‘lishi shart.
 - Har bir yangi qator uchun kamida bitta allocation bo‘lishi kerak; legacy qatorlar bundan mustasno. Ba’zi qatorlar bir nechta kirimga bo‘linadi, shuning uchun allocation qatorlari 18 520 dan ko‘p bo‘lishi mumkin. **TAXMIN** — aniq son dry-run’da.
 - Eski qatorlarda `expense_date` bo‘lmasligi mumkin; buyurtma sanasi ishlatiladi.
 - Eski qatorlarning `quantity_kg` `DECIMAL(12,3)` — mg’ga aniq o‘tadi.
+- Backfill faqat 2A.9 dagi 16 (51/51 mapping) va 17 (permit-aware allocator) qadamlaridan keyin ishlaydi; permit jadvallarisiz yoki `permit_id` null kirimlar bilan boshlanmaydi.
 
 ### 6.2 Tamoyillar
 
 1. **Eski rasxod qayta hisoblanmaydi.** Mavjud `quantity_kg` haqiqat sifatida olinadi; faqat unga kirim lotlari taqsimlanadi. Retsept o‘zgargan bo‘lsa ham tarix buzilmaydi.
-2. **FIFO global:** buyurtmalar `order_date ASC, created_at ASC, id ASC` tartibida; har buyurtma ichida materiallar va mahsulotlar deterministik tartibda.
+2. **FIFO global:** buyurtmalar `order_date ASC, created_at ASC, id ASC` tartibida; har buyurtma ichida materiallar va mahsulotlar deterministik tartibda. Faqat `permit_id` biriktirilgan, `valid_until >= order_date` va `permit_products`da mahsulot mosligi bor lotlar ishtirok etadi — yangi allocator bilan bir xil qoidalar.
 3. **Legacy siyosati (Q4 tasdiqlangan):** eski `material_expenses` o‘zgartirilmaydi. Har bir qator alohida taqsimlanadi; to‘liq taqsimlanmasa, o‘sha qator “legacy” ro‘yxatiga chiqariladi va unga partial allocation yozilmaydi. Butun backfill rollback qilinmaydi.
 4. **Hech qanday “soxta” allocation yo‘q:** kirim yetmasa, mavjud bo‘lmagan deklaratsiyaga bog‘lanmaydi.
 5. **Bir marta:** backfill idempotent emas (u mavjud allocation’larni qayta yozmaydi). Ikkinchi marta ishlatishdan oldin **branch’da** qayta boshlash kerak; prodda `DELETE FROM material_expense_allocations` ni ishlatish taqiqlanadi, chunki u yangi rasxod allocation’larini ham o‘chiradi. Skript mavjud allocation’larni ko‘rsa to‘xtaydi.
 6. **Sana yo‘q:** `order_date` null bo‘lsa `created_at`; ikkalasi null bo‘lsa buyurtma `ORDER_DATE_MISSING` bilan legacy/skip ro‘yxatiga tushadi; FIFO cutoff taxmin qilinmaydi.
+7. **Permit mosligi:** `permit_id` null, `valid_until` null yoki `< order_date`, `permit_products`da mahsulot yo‘q yoki `income_date > order_date` bo‘lgan lot backfill’da ham ishlatilmaydi. Sabab `legacy_unallocated`da `PERMIT_NOT_ASSIGNED` / `PERMIT_EXPIRED` / `PERMIT_NOT_MAPPED_TO_PRODUCT` / `INCOME_AFTER_ORDER_DATE` sifatida yoziladi. Bu yangi allocator bilan bir xil siyosat.
+8. **Limit oshishi backfill’ni to‘xtatmaydi:** `permit_materials` limitidan oshgan tarixiy sarf faqat hisobotda `PERMIT_LIMIT_EXCEEDED` sifatida ko‘rinadi; allocation yozilishiga to‘sqinlik qilmaydi.
+9. **Tartib qat’iy:** 015 → 016 → permit CRUD → 51/51 mapping → permit-aware allocator → backfill. Mapping tugamaguncha backfill dry-run ham ishga tushirilmaydi, chunki `permit_id` null lotlar hammasini legacy qilib qo‘yadi.
 
 ### 6.3 Dry-run
 
 **Fayl (taklif):** `BE/tool/backfill_expense_allocations.dart`
+
+**Old shart:** 016 qo‘llangan, 51/51 kirim ruxsatnomaga biriktirilgan va permit-aware allocator yoqilgan. Skript boshida `SELECT COUNT(*) FROM material_incomes WHERE permit_id IS NULL` bajaradi; natija 0 bo‘lmasa `PERMIT_MAPPING_INCOMPLETE` bilan to‘xtaydi (dry-run ham, apply ham).
 
 ```powershell
 # Neon BRANCH'ga ulanish (prod emas!)
@@ -1265,9 +1715,26 @@ Dry-run hisoboti (misol; aniq raqamlar dry-run’da chiqadi):
     }
   ],
   "orders_missing_date": [],
+  "permit_mapping": {
+    "incomes_total": 51,
+    "mapped": 51,
+    "unmapped": 0
+  },
+  "permit_limit_warnings": [
+    {
+      "permit_id": 7,
+      "permit_number": "RC20260002161",
+      "raw_material_id": 13,
+      "limit_kg": 630.0,
+      "income_kg": 631.0,
+      "over_kg": 1.0
+    }
+  ],
   "warnings": [
     {"type": "NULL_INCOME_DATE", "income_id": 7},
-    {"type": "DUPLICATE_BARCODE", "order_id": 12, "barcode": "2000000001"}
+    {"type": "DUPLICATE_BARCODE", "order_id": 12, "barcode": "2000000001"},
+    {"type": "PERMIT_EXPIRED", "income_id": 8, "order_id": 12},
+    {"type": "PERMIT_NOT_MAPPED_TO_PRODUCT", "income_id": 9, "order_id": 12, "barcode": "2000000002"}
   ]
 }
 ```
@@ -1280,18 +1747,23 @@ Neon’da branch — copy-on-write nusxa; prodga tegmasdan migratsiya va backfil
 
 1. **Branch yaratish:** Neon konsol/API orqali `backfill-2026-12-11` branch’ini `main`dan yaratish. (Bu vazifada bajarilmaydi.)
 2. **Ulanish:** branch’ning `DATABASE_URL`ini environment’ga qo‘yish. Prod URL hech qachon ishlatilmaydi.
-3. **Migratsiya:** `015_material_expense_allocations.sql`ni branch’da qo‘llash (`PROJECT.md:116-120` usulida yoki `psql` bilan).
-4. **Dry-run:** yuqoridagi skript; natijani JSON/CSV qilib Albert’ga ko‘rsatish.
-5. **Kamomadlarni ko‘rib chiqish:** branch’da `legacy_unallocated` ro‘yxatini ko‘rish; iloji bo‘lsa kirim qo‘shish. Legacy qatorlar backfill’ni to‘xtatmaydi.
-6. **Apply:** branch’da `--apply --confirm=YES`; verification SQL (6.6)ni ishga tushirish.
-7. **Prod:** prod oldidan Neon snapshot yoki yana bir branch; keyin migratsiya + backfill. Maintenance oynasi.
-8. **Post-verify:** 6.6 query’lari prodda; UI’da legacy banner va `legacy_unallocated` ro‘yxati. `meta.unallocated_expense_rows` 0 bo‘lishi shart emas — qolganlar legacy.
+3. **Migratsiya:** `015_material_expense_allocations.sql` va `016_customs_permits.sql`ni branch’da qo‘llash (`PROJECT.md:116-120` usulida yoki `psql` bilan).
+4. **Permitlarni kiritish va mapping:** real ruxsatnomalarni CRUD orqali kiritish; 51 legacy kirimni `PermitMappingScreen`/API bilan biriktirish. Tekshiruv: `SELECT COUNT(*) FROM material_incomes WHERE permit_id IS NULL` = 0. Bu qadam tugamaguncha keyingi qadam taqiqlanadi.
+5. **Dry-run:** yuqoridagi skript; natijani JSON/CSV qilib Albert’ga ko‘rsatish.
+6. **Kamomadlarni ko‘rib chiqish:** branch’da `legacy_unallocated` ro‘yxatini ko‘rish; iloji bo‘lsa kirim qo‘shish yoki permit mappingni tuzatish. Legacy qatorlar backfill’ni to‘xtatmaydi.
+7. **Apply:** branch’da `--apply --confirm=YES`; verification SQL (6.6)ni ishga tushirish.
+8. **Prod:** prod oldidan Neon snapshot yoki yana bir branch; keyin migratsiya + mapping + permit-aware allocator + backfill. Maintenance oynasi.
+9. **Post-verify:** 6.6 query’lari prodda; UI’da legacy banner va `legacy_unallocated` ro‘yxati. `meta.unallocated_expense_rows` 0 bo‘lishi shart emas — qolganlar legacy.
 
 ### 6.5 Backfill algoritmi
 
 ```text
 BEGIN
   pg_advisory_xact_lock(hashtext('material_expense_allocations_backfill'))
+
+  unmapped = SELECT COUNT(*) FROM material_incomes WHERE permit_id IS NULL
+  if unmapped > 0:
+    THROW PermitMappingIncomplete(unmapped)   -- dry-run ham, apply ham to'xtaydi
 
   orders = SELECT id, order_date, created_at
            FROM orders
@@ -1302,6 +1774,7 @@ BEGIN
   -- barcha kerakli lotlarni bitta so'rovda, global id ASC bo'yicha qulflash
   lock all = SELECT i.id FROM material_incomes i
              WHERE i.raw_material_id = ANY(materialIds)
+               AND i.permit_id IS NOT NULL
                AND i.income_date IS NOT NULL
              ORDER BY i.id ASC
              FOR UPDATE
@@ -1317,25 +1790,27 @@ BEGIN
                WHERE order_id = order.id
                ORDER BY raw_material_id, product_barcode, id
 
-    for materialId in sorted(expenses.raw_material_id):
-      -- qulflangan lotlardan faqat shu buyurtma cutoff'iga moslarini o'qish
-      lots = SELECT ... (3.2)
+    for expense in expenses:
+      -- har expense qatori o'z (material, mahsulot) juftligi uchun 3.2 dagi
+      -- permit-aware so'rovni oladi; oldingi yozilgan allocation'lar SUMga kiradi
+      lots = SELECT ... (3.2, orderDate, expense.product_barcode)
+      requiredMg = (expense.quantity_kg * 1000000)::bigint
+      plan = allocateFifo(lots, requiredMg)
+      if !plan.isComplete:
+        legacy.add({expense, reason: diagnose(lots, orderDate), shortage})
+        continue                             -- lotlar keyingi qatorlar uchun qoladi
+      write plan.chunks
 
-      for expense in expenses.of(materialId) sorted by (product_barcode, id):
-        requiredMg = (expense.quantity_kg * 1000000)::bigint
-        plan = allocateFifo(lots, requiredMg)  -- nusxa; lotlarni sarflamaydi
-        if !plan.isComplete:
-          legacy.add({expense, reason, shortage})
-          continue                             -- lotlar keyingi qatorlar uchun qoladi
-        write plan.chunks; lots -= chunks
-
+  permit_limit_warnings = checkPermitLimits(all permits)  -- bloklamaydi
   -- verification queries ichida
   COMMIT
 ```
 
+**Muhim farq:** backfill mavjud `material_expenses` qatorlarini qayta hisoblamaydi; har qatorni o‘z `(raw_material_id, product_barcode)` juftligi bo‘yicha, buyurtma sanasidagi permit eligibility bilan taqsimlaydi. Yangi allocator esa ehtiyojni juftliklar bo‘yicha oldindan jamlaydi. Shu sababli backfill natijasi “tarixiy qatorlarni saqlash” maqsadiga mos, lekin yangi hisoblashning aynan nusxasi emas. Bu **TAXMIN** emas — Q4 legacy siyosatining natijasi.
+
 Eslatma: backfill’da `material_expenses` qatorlari o‘chirilmaydi/yangilanmaydi; faqat allocation’lar qo‘shiladi. To‘liq taqsimlanmagan qatorlar allocation’siz qoladi va `legacy_unallocated` ro‘yxatiga chiqariladi; ularga partial allocation yozilmaydi.
 
-Legacy rejimda kamomad butun tranzaksiyani rollback qilmaydi: qator ro‘yxatga yoziladi, lotlar keyingi qatorlar uchun qoladi. Skript `--out` JSON’da `legacy_unallocated` va sabablarini beradi. Backfill paytida API yozuvlari to‘xtatilishi yoki maintenance rejimida bo‘lishi kerak; aks holda yangi rasxodlar bilan FIFO raqobatlashadi.
+Legacy rejimda kamomad butun tranzaksiyani rollback qilmaydi: qator ro‘yxatga yoziladi, lotlar keyingi qatorlar uchun qoladi. Skript `--out` JSON’da `legacy_unallocated`, sabablar va `permit_limit_warnings`ni beradi. Backfill paytida API yozuvlari to‘xtatilishi yoki maintenance rejimida bo‘lishi kerak; aks holda yangi rasxodlar bilan FIFO raqobatlashadi. Backfill’dan oldin 51/51 mapping tugagan bo‘lishi shart (6.3 old sharti).
 
 ### 6.6 Verification SQL
 
@@ -1401,14 +1876,56 @@ SELECT r.id, r.name,
     WHERE e2.raw_material_id = r.id) AS legacy_kg
 FROM raw_materials r
 ORDER BY r.name;
+
+-- 7) Permit eligibility buzilmaganmi? (bo'sh bo'lishi shart)
+SELECT a.id, e.order_id, COALESCE(o.order_date, o.created_at)::date AS order_date,
+       i.id AS income_id, i.permit_id, p.valid_until, e.product_barcode
+FROM material_expense_allocations a
+JOIN material_expenses e ON e.id = a.expense_id
+JOIN orders o ON o.id = e.order_id
+JOIN material_incomes i ON i.id = a.material_income_id
+LEFT JOIN customs_permits p ON p.id = i.permit_id
+WHERE i.permit_id IS NULL
+   OR p.valid_until IS NULL
+   OR COALESCE(o.order_date, o.created_at)::date > p.valid_until
+   OR NOT EXISTS (
+     SELECT 1
+     FROM permit_products pp
+     WHERE pp.permit_id = p.id
+       AND pp.product_barcode = e.product_barcode
+   );
+
+-- 8) Permit limitdan oshgan materiallar (warning; bo'sh bo'lishi shart emas)
+WITH limits AS (
+  SELECT permit_id, raw_material_id, SUM(net_kg) AS limit_kg
+  FROM permit_materials
+  WHERE raw_material_id IS NOT NULL
+  GROUP BY permit_id, raw_material_id
+),
+used AS (
+  SELECT permit_id, raw_material_id, SUM(netto_kg) AS income_kg
+  FROM material_incomes
+  WHERE permit_id IS NOT NULL
+    AND raw_material_id IS NOT NULL
+  GROUP BY permit_id, raw_material_id
+)
+SELECT l.permit_id, p.permit_number, l.raw_material_id,
+       l.limit_kg, COALESCE(u.income_kg, 0) AS income_kg,
+       COALESCE(u.income_kg, 0) - l.limit_kg AS over_kg
+FROM limits l
+JOIN customs_permits p ON p.id = l.permit_id
+LEFT JOIN used u USING (permit_id, raw_material_id)
+WHERE COALESCE(u.income_kg, 0) > l.limit_kg
+ORDER BY p.permit_number, l.raw_material_id;
 ```
 
-1–4 query’lar **bo‘sh** qaytishi shart. 5-query — legacy ro‘yxati; bo‘sh bo‘lishi shart emas. 6-queryda `allocated_kg <= expense_kg`; `legacy_kg` — farq.
+1–4 va 7-query’lar **bo‘sh** qaytishi shart. 5-query — legacy ro‘yxati; bo‘sh bo‘lishi shart emas. 6-queryda `allocated_kg <= expense_kg`; `legacy_kg` — farq. 8-query — limit ogohlantirishlari; bo‘sh bo‘lmasa biznesga ko‘rsatiladi, backfill rollback qilinmaydi.
 
 ### 6.7 Rollback va legacy siyosati
 
 - **Backfill rollback:** faqat branch’dagi sinov nusxasida `DELETE FROM material_expense_allocations;` yoki branch’ni o‘chirish. Prodda bu jadvalni to‘liq tozalash taqiqlanadi.
-- **Migratsiya rollback:** `DROP TABLE material_expense_allocations;`. `quantity_kg`ni `DECIMAL(12,3)`ga qaytarish tavsiya etilmaydi — mg aniqligi yo‘qoladi; kengaytirilgan ustun qolishi mumkin.
+- **015 rollback:** `DROP TABLE material_expense_allocations;`. `quantity_kg`ni `DECIMAL(12,3)`ga qaytarish tavsiya etilmaydi — mg aniqligi yo‘qoladi; kengaytirilgan ustun qolishi mumkin.
+- **016 rollback:** tartib bilan `ALTER TABLE material_incomes DROP COLUMN permit_id;` → `DROP TABLE permit_products;` → `DROP TABLE permit_materials;` → `DROP TABLE customs_permits;`. Bu ruxsatnoma ma’lumotlarini butunlay o‘chiradi; prodda faqat snapshot/branch bilan qaytariladi. Backfill allocation’lari `material_incomes`ga bog‘langanligi uchun 016 rollback faqat 015 bilan birga yoki allocation’lar tozalangandan keyin mantiqiy.
 - **Neon branch:** prod muammo bo‘lsa, branch’dan tiklash yoki snapshot’dan qaytish.
 - **Legacy siyosati (Q4 tasdiqlangan):** eski buyurtmalar allocation’siz qolishi mumkin; ular `legacy_unallocated` ro‘yxatida va UI’da “legacy” deb belgilanadi. Yangi buyurtmalar strict FIFO bilan ishlaydi. Bu endi qaror; TAXMIN emas.
 
@@ -1423,7 +1940,11 @@ ORDER BY r.name;
 | 18 520 qator + allocation = katta tranzaksiya | O‘rta | Uzoq lock | Maintenance oynasi; branch’da sinov |
 | Backfill uzoq tranzaksiyasi | O‘rta | Locklar uzoq | Alohida connection, maintenance oynasi |
 | Eski `expense_date` yo‘q | O‘rta | Sana noto‘g‘ri | Buyurtma sanasi fallback; ikkalasi null bo‘lsa 400 |
-| Variant B: mapping yo‘q | Yuqori | Lot ishlatilmaydi | Mapping backfill; “unmapped” banner (2A.2) |
+| 51 legacy kirim mapping tugamaydi | Yuqori | Yangi allocator yoqilmaydi | `PermitMappingScreen` progress; 51/51 gate (2A.6) |
+| `permit_products` bo‘sh yoki mahsulot mos emas | O‘rta | Lot hech qaysi mahsulotga ishlamaydi | UI warning; `PERMIT_NOT_MAPPED_TO_PRODUCT`; verification 7 |
+| Ruxsatnoma muddati noto‘g‘ri | O‘rta | Lot ishlatilmaydi yoki muddati o‘tgan lot ishlatiladi | `valid_until` validatsiyasi; verification 7 |
+| Limitdan oshish | O‘rta | Rasmiy auditda nomuvofiqlik | Limit ekrani; `PERMIT_LIMIT_EXCEEDED` warning; bloklama yo‘q |
+| Bir xil TNVED bir nechta qatorda | Yuqori | Noto‘g‘ri qator tanlash | Taklif + foydalanuvchi tasdig‘i; silent auto yo‘q (2A.5) |
 | Rasmiy dalolatnoma formati | O‘rta | Hujjat rad etilishi | Albert bilan tasdiqlash (Q3) |
 
 ---
@@ -1448,7 +1969,7 @@ ORDER BY r.name;
 | 12 | Backfill skripti | `BE/tool/backfill_expense_allocations.dart` | Dry-run JSON; branch’da apply; `legacy_unallocated` ro‘yxati |
 | 13 | `setup-materials`ni yopish | `BE/lib/server.dart` | Runtime DDL yo‘q; 410 yoki yo‘riqnoma |
 
-**Variant B tanlansa:** yuqoridagi 1–13 ga 2A.2 dagi 14–18 qadamlar qo‘shiladi (016 jadval, mapping API, allocator B, UI mapping, mapping backfill/testlar).
+**Ruxsatnoma modeli bo‘yicha majburiy tartib (yakuniy qaror):** 1–13 — bazaviy ishlar; ular ustiga 2A.9 dagi 14–18 qadamlar majburiy. Amaliy ketma-ketlik: 1 (015) → 14 (016) → 15 (permit CRUD) → 16 (51/51 mapping + deklaratsiya qatorini moslash) → 17 (permit-aware allocator; 3-qadam shu yerda) → 18 (testlar + backfill; 12-qadam shu yerda). 16 tugamaguncha 17 yoqilmaydi; 17 tugamaguncha 18 boshlanmaydi. 2, 4–11 va 13 qadamlar 15–17 bilan parallel tayyorlanishi mumkin, lekin allocator switch gate’i buzilmaydi.
 
 Har bir qadamdan keyin: `dart analyze` (backend/frontend), unit testlar, branch’da API smoke test. Commit faqat alohida vazifada.
 
@@ -1461,11 +1982,13 @@ Har bir qadamdan keyin: `dart analyze` (backend/frontend), unit testlar, branch�
 5. Kamomadda 409, `shortages` to‘liq ro‘yxat, DB’da hech qanday yangi yozuv yo‘q; eski holat saqlanadi.
 6. `expense-report` va `dalolatnoma-data` deklaratsiya raqamlarini beradi.
 7. Siryolar > Kirimlar qoldiqni ko‘rsatadi; 0 qoldiq filtri ishlaydi; `income_date` null kirimlar uchun “Sanasi yo‘q kirimlar: N” banneri ko‘rinadi.
-8. Backfill dry-run 59/18 520ni qamrab oladi; apply’dan keyin 1–4 verification query’lari bo‘sh, legacy ro‘yxati alohida ko‘rinadi.
+8. Backfill dry-run 59/18 520ni qamrab oladi (**TAXMIN** — 1.4; aniq sonlar dry-run’da chiqadi); apply’dan keyin 1–4 verification query’lari bo‘sh, legacy ro‘yxati alohida ko‘rinadi.
 9. Runtime `CREATE TABLE` yo‘q; migratsiya — yagona sxema manbasi.
 10. `income_date` null lotlar FIFO’ga kirmaydi va hech qanday allocation olmaydi.
-11. Variant B tanlansa, har bir allocation `material_income_products`dagi mos mappingga ega; Variant A da bu talab yo‘q.
-12. 2A.1/2A.2 dan biri tanlanmaguncha hech biri “yakuniy” deb belgilanmaydi.
+11. Har bir yangi allocation qiluvchi kirim `permit_id`ga ega; ruxsatnoma `permit_products` orqali buyurtma mahsulotiga biriktirilgan; `material_income_products` ishlatilmaydi.
+12. 51 legacy kirimning barchasi `permit_id`ga ega (`permit_id IS NULL` = 0); shundan keyingina 17-qadam (allocator) yoqiladi. 016 dan keyin yangi kirim `permit_id`siz saqlanmaydi (`PERMIT_REQUIRED`).
+13. Limit oshishi bloklamaydi: `PERMIT_LIMIT_EXCEEDED` ogohlantirishi qaytadi; bir xil `raw_material_id`li `permit_materials` qatorlari jamlanadi.
+14. Deklaratsiya qatori ruxsatnoma qatoriga avtomatik taklif + foydalanuvchi tasdig‘i bilan moslanadi; TNVED noyob emas.
 
 ### 7.3 Qarorlar va ochiq savollar
 
@@ -1483,8 +2006,10 @@ Har bir qadamdan keyin: `dart analyze` (backend/frontend), unit testlar, branch�
 | Q10 | Bir xil `doc_number`li kirimlar normalmi? | Ha; bog‘lanish `id` bilan | **Tasdiqlangan** |
 | Q11 | Vaqt mintaqasi (date cast) qanday? | DB `order_date::date`; server TZ’ga bog‘liq emas | Ochiq — **TAXMIN** |
 | Q12 | `material_expenses`ni mahsulot kesimida qoldirishmi yoki material kesimida jamlashmi? | Mahsulot kesimida qoladi (mavjud hisobotlar uchun) | **Tasdiqlangan** |
+| Q13 | `income_date` nimani anglatadi? | **Tavsiya:** haqiqiy ombor qabul sanasi; FIFO cutoff va `valid_until` shu sanaga tayanadi. Muqobil: deklaratsiya/bojxona rasmiylashtirish sanasi. Hozircha test fixture’da deklaratsiya sanasi | **Ochiq** — tasdiqlanmagan; **TAXMIN** |
+| Q14 | `customs_permits.valid_until` null bo‘lsa? | Ruxsatnoma lotlari allocatorga kirmaydi; `PERMIT_EXPIRED` (“amal qilish muddati yo‘q”) sifatida ko‘rsatiladi; UI `PermitDetailScreen`ga yo‘naltiradi | **Tasdiqlangan** (2A.3/3.9/4.1A) |
 
-**A/B qarori:** 2A bo‘limidagi “Variant A — xom ashyo FIFO” va “Variant B — mahsulotga biriktirish” 12 ta savoldan alohida; u ham Albert/biznes qarori. Tanlanmaguncha hech biri yakuniy emas.
+**A/B qarori (yakuniy):** Variant B tanlandi, ammo `material_income_products` modeli bilan emas — **ruxsatnoma modeli** (`customs_permits`, `permit_materials`, `permit_products`, `material_incomes.permit_id`) bilan. Qaror 2026-12-11 da qabul qilingan; 2A.1–2A.10 shu modelga mos. 2A.6 dagi 51/51 mapping va 2A.9 dagi 14–18 qadamlar majburiy.
 
 ### 7.4 Qamrovdan tashqari (keyingi bosqichlar)
 
@@ -1493,7 +2018,7 @@ Har bir qadamdan keyin: `dart analyze` (backend/frontend), unit testlar, branch�
 - Ko‘p zavod/factory scoping.
 - Rasxodni bekor qilish (reversal) va audit jurnali.
 - Avtomatik kirim qo‘shish (import) va deklaratsiya fayllarini OCR qilish.
-- Ruxsatnomalar (permissions) va foydalanuvchi rollari.
+- Foydalanuvchi huquqlari (auth permissions) va rollari.
 
 ---
 
@@ -1547,19 +2072,25 @@ Har bir qadamdan keyin: `dart analyze` (backend/frontend), unit testlar, branch�
 - `BE/lib/services/fifo_allocator.dart` — sof FIFO funksiyasi
 - `BE/tool/backfill_expense_allocations.dart` — dry-run/apply backfill
 - `FE/lib/screens/income_usage_screen.dart` — deklaratsiya → buyurtma tafsiloti
-- Variant B tanlansa: `BE/migrations/016_material_income_products.sql`
+- `BE/migrations/016_customs_permits.sql` — ruxsatnoma modeli jadvallari va `material_incomes.permit_id`
+- `FE/lib/screens/customs_permits_screen.dart` — ruxsatnomalar ro‘yxati va qo‘shish/tahrirlash
+- `FE/lib/screens/permit_detail_screen.dart` — limit/sarflangan/qoldiq, qatorlar, mahsulotlar
+- `FE/lib/screens/permit_mapping_screen.dart` — 51 legacy kirimni biriktirish
+- `BE/test/fifo_allocator_test.dart` — FIFO unit testlari
+- `BE/tool/test_material_allocations_api.dart` — API allocation testlari
 
 ---
 
 ## Ilova B. Hujjatda ishlatilgan belgilar
 
 - **TAXMIN** — tekshirilmagan taxmin; branch yoki jonli sxema bilan tasdiqlanishi shart.
-- **R1–R10** — biznes qoidalari (2.1).
-- **T1–T18** — test senariylari (3.8).
+- **R1–R13** — biznes qoidalari (2.1).
+- **T1–T22** — test senariylari (3.8).
 - **P1–P10** — joriy kamchiliklar (1.2).
-- **Q1–Q12** — qarorlar va ochiq savollar (7.3); bir qismi tasdiqlangan, Q2/Q3 Albert qarori.
-- **2A** — Variant A/B qarori (xom ashyo FIFO yoki mahsulotga biriktirish).
+- **PT1–PT10** — ruxsatnoma modeli testlari (2A.8); 1.2 dagi P1–P10 bilan aralashtirmaslik kerak.
+- **Q1–Q14** — qarorlar va ochiq savollar (7.3); bir qismi tasdiqlangan, Q2/Q3 Albert qarori, Q13 ochiq.
+- **2A** — yakuniy ruxsatnoma modeli qarori (`customs_permits`, `permit_materials`, `permit_products`, `material_incomes.permit_id`); `material_income_products` ishlatilmaydi.
 
 ---
 
-**Yakuniy eslatma:** bu hujjat faqat dizayn. Keyingi qadam — 7.1-jadvaldagi 1–3 qadamlarni alohida branch’da bajarish, `015` migratsiyasini Neon branch’da sinash va 2A dagi Variant A/B hamda Q2/Q3 ni Albert bilan tasdiqlash. Shundan keyingina backfill va UI ishlariga o‘tish xavfsiz.
+**Yakuniy eslatma:** bu hujjat faqat dizayn. Keyingi qadam — 7.1 dagi 1-qadam (015) va 2A.9 dagi 14–15 qadamlarni alohida branch’da bajarish, `016`ni Neon branch’da sinash, 16-qadam (51/51 mapping)ni yakunlash va shundan keyingina 17 (permit-aware allocator) va 18 (backfill)ga o‘tish. Q13 (`income_date` ma’nosi), Q2/Q3 (dalolatnoma formati) biznes tomonidan tasdiqlanishi kerak.
