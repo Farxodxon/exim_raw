@@ -48,7 +48,7 @@ Muhim kuzatuvlar:
 
 1. **`material_expenses` va `material_incomes` o‘rtasida runtime va migratsiya sxemasida hech qanday FK/bog‘lanish yo‘q.** Runtime sxemada faqat `raw_material_id` va `order_id` FK'lari bor (`BE/lib/server.dart:1091-1100`). `migrations/*.sql` ichida ham bu jadvallar umuman uchramaydi (001–014 fayllar tekshirildi). Jonli bazada qo‘lda qo‘shilgan FK bor-yo‘qligi branch’da tekshiriladi — **TAXMIN**.
 2. **Schema drift mavjud.** Kod `material_expenses.expense_date` ustunini ishlatadi (`BE/lib/server.dart:1432`, `1507`, `1563`), lekin runtime `CREATE TABLE`da u yo‘q (`1091-1100`) va migratsiyalarda topilmadi. Xuddi shunday `product_materials.is_active` va `active_from` kodda ishlatiladi (`1318`, `1352`, `1489-1494`), runtime `CREATE`da yo‘q (`1080-1088`). Bu ustunlar jonli bazada qo‘lda qo‘shilgan bo‘lishi mumkin — **TAXMIN**, branch’da tekshirilishi shart.
-3. `material_expenses.quantity_kg` — `DECIMAL(12,3)`, ya’ni gramm aniqligi (`BE/lib/server.dart:1097`). `product_materials.grams_per_unit` — `DECIMAL(10,3)` gramm (`1085`). `material_incomes.netto_kg` — `DECIMAL(12,3)` kg (`1068`).
+3. `material_expenses.quantity_kg` — `NUMERIC(14,6)`, ya’ni gramm aniqligi (`BE/lib/server.dart:1097`). `product_materials.grams_per_unit` — `DECIMAL(10,3)` gramm (`1085`). `material_incomes.netto_kg` — `NUMERIC(14,6)` kg (`1068`).
 4. Legacy `orders` / `order_items` jadvallari `public` sxemada, factory-hub jadvallari esa `fh` sxemada (`BE/PROJECT.md:87-90`). Siryo jadvallari ham `public`da.
 
 ### 1.2 `calculate-expenses` bugungi oqimi
@@ -153,13 +153,13 @@ CREATE TABLE IF NOT EXISTS material_expense_allocations (
 
 Nega `quantity_mg BIGINT`:
 
-- `material_incomes.netto_kg` `DECIMAL(12,3)` — 1 mg = 0.000001 kg, ya’ni 3 xonali kg qiymati har doim butun milligrammga aylanadi.
+- `material_incomes.netto_kg` `NUMERIC(14,6)` — 1 mg = 0.000001 kg, ya’ni 3 xonali kg qiymati har doim butun milligrammga aylanadi.
 - `product_materials.grams_per_unit` `DECIMAL(10,3)` gramm — 0.001 g = 1 mg, ya’ni butun milligramm.
 - `quantity_kg = qty × grams_per_unit / 1000` ko‘paytmasi ham butun milligramm bo‘ladi.
 - `double` bilan hisoblashda yaxlitlash xatosi va qoldiqning “yo‘qolishi” oldini olinadi.
 - Hisobotda kg kerak bo‘lsa, `quantity_mg / 1000000.0` yoki formatlangan satr ishlatiladi.
 
-**Muhim:** mavjud `material_expenses.quantity_kg` `DECIMAL(12,3)`. Yangi rasxodlarda milligramm aniqligini saqlash uchun uni `DECIMAL(15,6)`ga kengaytirish taklif qilinadi (migratsiyada). Bu mavjud qiymatlarni buzmaydi, faqat aniqlikni oshiradi.
+**Muhim:** jonli tur `NUMERIC(14,6)`. Agar mavjud `material_expenses.quantity_kg` `DECIMAL(12,3)` bo?lsa, 015 migratsiya faqat uni `DECIMAL(15,6)`ga ALTER qiladi. Bu mavjud qiymatlarni buzmaydi, faqat aniqlikni oshiradi.
 
 **Ixtiyoriy mustahkamlash:** DB darajasida allocation materiali expense materialiga mosligini majburiy qilish uchun `material_expense_allocations`ga `raw_material_id` qo‘shib, `(expense_id, raw_material_id)` va `(material_income_id, raw_material_id)` composite FK’lar qilish mumkin. v1 uchun bu shart emas: allocator va 6.6-verification query buni ta’minlaydi. **TAXMIN** — keyingi bosqichda ko‘rib chiqiladi.
 
@@ -257,7 +257,7 @@ ALTER TABLE product_materials
 ALTER TABLE material_expenses
   ADD COLUMN IF NOT EXISTS expense_date DATE;
 
--- 12,3 -> 15,6: mavjud qiymatlar aniq o'tadi, yangi rasxodlar mg aniqligida
+-- Faqat mavjud ustun DECIMAL(12,3) bo'lsa ALTER qilinadi; 12,3 -> 15,6: mavjud qiymatlar aniq o'tadi, yangi rasxodlar mg aniqligida
 ALTER TABLE material_expenses
   ALTER COLUMN quantity_kg TYPE DECIMAL(15,6);
 
@@ -304,6 +304,14 @@ COMMIT;
 - `material_expense_allocations.material_income_id` uchun `ON DELETE RESTRICT` ataylab: tarixi bor deklaratsiyani tasodifan o‘chirish mumkin bo‘lmasin. Buning oqibati — xom ashyo/deklaratsiya o‘chirish endpointlari 409 qaytarishi kerak (4.5-bo‘lim).
 
 **016_customs_permits.sql:** 2A.2 dagi jadvallar va `material_incomes.permit_id` ustuni. 015dan keyin qo‘llanadi. 016 dan keyin barcha mavjud kirimlarda `permit_id` null bo‘ladi; 51 tasini qo‘lda biriktirish 2A.6 va 2A.9, 16-qadam. 016 `public.orders`ga 015 kabi bog‘liq emas, lekin `raw_materials` va `material_incomes` mavjud bo‘lishi shart.
+
+### Legacy sxema (Neon'da qo'lda yaratilgan)
+
+Eski `public.material_expense_allocations` Neon'da `income_id` va `quantity_kg` ustunlari bilan qo'lda yaratilgan: `quantity_mg` ustuni yo'q va jadval 0 qatorli edi. Repoda `v_expense_alloc_mismatch`, `v_income_balances`, `trg_alloc_not_overdrawn` va `trg_check_income_not_overdrawn()` obyektlari yo'q edi; ularning yaratuvchisi noma'lum.
+
+015 migratsiyasi legacy jadvalni bo'shligini tekshiradi: jadval bo'sh bo'lsa, bog'liq obyektlar bilan birga tavsiflangan legacy sxemani `DROP` qiladi va yangi `quantity_mg BIGINT` sxemasini, kerakli viewlar hamda trigger/funksiyani qayta yaratadi. Jadvalda biror qator bo'lsa, migratsiya exception beradi: `Eski material_expense_allocations bo'sh emas, qo'lda ko'rib chiq.`
+
+**Test-015 baseline:** `mismatch_rows=18510`, `expenses_n=18520`, `expenses_kg=84061.848000`, `incomes_n=51`, `vib_rows=51`.
 
 ### 2.5 Runtime `CREATE TABLE`dan voz kechish
 
@@ -1646,7 +1654,7 @@ Yangi alohida asosiy tab kerak emas: Siryolar allaqachon `main.dart:82-88`, `155
 - 51 `material_incomes` yozuvi — avvalgi API tekshiruvi; 016 dan keyin hammasida `permit_id` null. Backfilldan oldin 2A.6 mapping 51/51 tugagan bo‘lishi shart.
 - Har bir yangi qator uchun kamida bitta allocation bo‘lishi kerak; legacy qatorlar bundan mustasno. Ba’zi qatorlar bir nechta kirimga bo‘linadi, shuning uchun allocation qatorlari 18 520 dan ko‘p bo‘lishi mumkin. **TAXMIN** — aniq son dry-run’da.
 - Eski qatorlarda `expense_date` bo‘lmasligi mumkin; buyurtma sanasi ishlatiladi.
-- Eski qatorlarning `quantity_kg` `DECIMAL(12,3)` — mg’ga aniq o‘tadi.
+- Eski qatorlarning `quantity_kg` jonli turi `NUMERIC(14,6)` bo?lsa; agar 015 migratsiyasidan oldin u `DECIMAL(12,3)` bo?lsa, 015 faqat `DECIMAL(15,6)`ga ALTER qiladi.
 - Backfill faqat 2A.9 dagi 16 (51/51 mapping) va 17 (permit-aware allocator) qadamlaridan keyin ishlaydi; permit jadvallarisiz yoki `permit_id` null kirimlar bilan boshlanmaydi.
 
 ### 6.2 Tamoyillar
