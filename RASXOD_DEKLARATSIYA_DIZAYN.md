@@ -124,8 +124,8 @@ Kamchiliklar:
 | R9 | Miqdorlar butun milligrammda hisoblanadi | DB’da `BIGINT quantity_mg`; UI’da kg (3 yoki 6 xona) |
 | R10 | Har bir allocation qatori qaysi buyurtma/mahsulot rasxodiga tegishli ekanini biladi | `expense_id` orqali |
 | R11 | Kirim loti ruxsatnomaga biriktirilgan bo‘lishi shart | `material_incomes.permit_id IS NOT NULL`; null lot yangi allocatorga kirmaydi (`PERMIT_NOT_ASSIGNED`) |
-| R12 | Ruxsatnoma buyurtma sanasida amal qilishi va mahsulotga biriktirilgan bo‘lishi shart | `customs_permits.valid_until >= order_date` (null bo‘lsa lot kirmaydi); `permit_products`da buyurtma barcode’i bor |
-| R13 | Limit oshishi **bloklamaydi**, faqat ogohlantiradi | `permit_materials` bir xil `raw_material_id` qatorlari jamlanadi; `PERMIT_LIMIT_EXCEEDED` warning |
+| R12 | Kirim ruxsatnoma amal qilgan davrda bo‘lishi va ruxsatnoma mahsulotni qoplashi shart | `permit_date <= income_date <= valid_until`; `valid_until` null yoki davrdan tashqari bo‘lsa `PERMIT_EXPIRED`; mahsulot `permit_products`da bor |
+| R13 | Limit 0 ga yetgach shu qator tugaydi | Ochiq alert yoziladi; boshqa mos ruxsatnoma bo‘lmasa `PERMIT_EXHAUSTED`, buyurtma bloklanmaydi. Eski `PERMIT_LIMIT_EXCEEDED` qoidasi **BEKOR QILINGAN** (2A.4) |
 
 ### 2.2 Nega alohida jadval?
 
@@ -409,7 +409,7 @@ Ruxsatnoma modelida lot quyidagi shartlarning **hammasiga** mos bo‘lsa ishlati
 1. `i.raw_material_id = M` — buyurtma ehtiyojining materiali.
 2. `i.permit_id IS NOT NULL` — kirim ruxsatnomaga biriktirilgan.
 3. `i.income_date IS NOT NULL AND i.income_date <= orderDate`.
-4. `p.valid_until >= orderDate` — ruxsatnoma buyurtma sanasida amal qiladi.
+4. `p.permit_date <= i.income_date AND i.income_date <= p.valid_until` — kirim ruxsatnoma amal qilgan davrda; `valid_until` null bo‘lsa `PERMIT_EXPIRED`.
 5. `EXISTS (permit_products pp WHERE pp.permit_id = i.permit_id AND pp.product_barcode = <buyurtma mahsuloti>)` — ruxsatnoma shu mahsulotga biriktirilgan.
 
 Mos lotlar ichida tartib: `income_date ASC, created_at ASC, id ASC` (FIFO). Qulflash esa 3.6 dagi global tartibda, `id ASC`.
@@ -468,57 +468,24 @@ ORDER BY i.income_date ASC, i.created_at ASC, i.id ASC;
 
 **Bir lot bir nechta mahsulotga:** `permit_products` bir ruxsatnomani bir nechta mahsulotga bog‘lashi mumkin. Bitta lot A va B mahsulotiga mos bo‘lsa, A sarflagan mg B uchun ham kamayadi. Shu sababli allocator bitta umumiy `remainingByLot` xaritasini yuritadi; har bir juftlik shu xaritadan oladi. Juftliklar tartibi `(raw_material_id, product_barcode)` bo‘yicha deterministik. Bu ustuvorlik biznes tomonidan boshqacha belgilanishi mumkin — **TAXMIN**.
 
-**`permit_date`:** yuqoridagi shartlarda faqat `valid_until` ishlatiladi (talab shu). `permit_date` hozircha ko‘rsatish uchun; agar u ham cutoff bo‘lishi kerak bo‘lsa, bu ochiq savol — **TAXMIN**.
+**Ruxsatnoma davri:** `income_date` `permit_date` va `valid_until` oralig‘ida bo‘lishi shart (2A.4); davrdan tashqaridagi yoki `valid_until`i null kirim `PERMIT_EXPIRED` bo‘lib FIFO’ga kirmaydi.
 
-### 2A.4 Limit nazorati
+### 2A.4 Ruxsatnoma bo‘yicha rasxod nazorati
 
-- Limit — `permit_materials.net_kg`; sarf — shu ruxsatnomaga bog‘langan `material_incomes.netto_kg`.
-- Bir ruxsatnomadagi bir xil `raw_material_id`li qatorlar **jamlanadi**: `SUM(permit_materials.net_kg) GROUP BY raw_material_id`; `section` (`import`/`local`) bo‘yicha alohida bo‘linmaydi.
-- Kirim jami limitdan oshsa — **ogohlantirish**, bloklama yo‘q. Kirim saqlanadi; javobda `warnings` qaytadi.
-- `raw_material_id` null qatorlar avtomatik jamlanmaydi; UI “map qilinmagan ruxsatnoma qatori” deb ko‘rsatadi. Bu qatorlar bo‘yicha limit nazorati to‘liq emas — **TAXMIN**.
+1. **Qamrov:** rasxod faqat buyurtma mahsulotining barcode’i `permit_products`da bor ruxsatnomadan va shu ruxsatnomadagi mos `permit_materials.raw_material_id` qatoridan olinadi.
+2. **Limit:** limit — mos `permit_materials.net_kg`. Ishlatilgan miqdor — shu `permit_id` hamda xom ashyo bo‘yicha bog‘langan `material_incomes` lotlarining `material_expense_allocations.quantity_mg` yig‘indisi (`BIGINT`, mg). Qoldiq mg’da hisoblanadi.
+3. **Tugash ogohlantirishi:** limit qoldig‘i 0 ga yetganda `permit_material_alerts`ga (`permit_id`, `permit_material_id`, `raw_material_id`, `exhausted_at`, `acknowledged_at NULL`) yozuv qo‘shiladi. Bir `permit_id` + `raw_material_id` uchun bir vaqtda bitta ochiq yozuv bo‘ladi (`UNIQUE`, `acknowledged_at IS NULL`). Ko‘rish: `GET /api/permits/alerts`; tasdiqlash: `PUT /api/permits/alerts/<id>/acknowledge` (`acknowledged_at`ni belgilaydi).
+4. **Keyingi buyurtmalar:** tugagan qatordan allocation yozilmaydi. Mahsulotga mos boshqa ruxsatnomada qoldiq bo‘lsa, uning kirimlari `income_date ASC, id ASC` FIFO tartibida olinadi. Mos ruxsatnomalarda qoldiq bo‘lmasa, tegishli `lines[]` qatori `status = PERMIT_EXHAUSTED` qaytaradi; buyurtma bloklanmaydi.
+5. **Bitta deklaratsiya, ikki ruxsatnoma:** har ruxsatnomaga alohida `material_incomes` qatori yoziladi; `permit_id` turlicha, `doc_number` bir xil bo‘lishi mumkin. FIFO har bir ruxsatnoma doirasida yuritiladi.
+6. **Muddat:** `income_date` `permit_date <= income_date <= valid_until` oralig‘ida bo‘lishi shart; aks holda lot `PERMIT_EXPIRED` sababli ishlatilmaydi. `valid_until IS NULL` ham `PERMIT_EXPIRED` hisoblanadi.
+7. **Allocatorni yoqish gate’i:** eski kirimlarning 51/51 tasi ruxsatnomaga biriktirilgan, kerakli `permit_products` mappinglari to‘ldirilgan va ishlatiladigan `permit_materials.raw_material_id` qiymatlari bog‘langan bo‘lishi shart. Bu shartlardan biri bajarilmasa allocator YOQILMAYDI.
+8. **Ochiq savol:** tugagan xom ashyo uchun buyurtma bloklansinmi? Hozirgi qaror — yo‘q; qator `PERMIT_EXHAUSTED` bilan qaytadi, buyurtma saqlanadi.
 
-```sql
-WITH limits AS (
-  SELECT raw_material_id, SUM(net_kg) AS limit_kg
-  FROM permit_materials
-  WHERE permit_id = $1
-    AND raw_material_id IS NOT NULL
-  GROUP BY raw_material_id
-),
-used AS (
-  SELECT raw_material_id, SUM(netto_kg) AS income_kg
-  FROM material_incomes
-  WHERE permit_id = $1
-    AND raw_material_id IS NOT NULL
-  GROUP BY raw_material_id
-)
-SELECT
-  l.raw_material_id,
-  l.limit_kg,
-  COALESCE(u.income_kg, 0) AS income_kg,
-  COALESCE(u.income_kg, 0) - l.limit_kg AS over_kg
-FROM limits l
-LEFT JOIN used u USING (raw_material_id)
-WHERE COALESCE(u.income_kg, 0) > l.limit_kg;
-```
+**BEKOR QILINGAN eski qaror:** “limitdan oshsa faqat `PERMIT_LIMIT_EXCEEDED` ogohlantirish, bloklama yo‘q”. Endi tugagan limitdan keyin shu qatordan rasxod qilinmaydi; yangi allocation boshqa mos, qoldig‘i bor ruxsatnomaga o‘tadi yoki `PERMIT_EXHAUSTED` qaytaradi.
 
-Javobdagi ogohlantirish:
+### 2A.4A Bekor qilingan eski limit ogohlantirishi
 
-```json
-{
-  "code": "PERMIT_LIMIT_EXCEEDED",
-  "permit_id": 7,
-  "permit_number": "RC20260002161",
-  "raw_material_id": 13,
-  "material_name": "Purox S",
-  "limit_kg": 630.000,
-  "income_kg": 631.000,
-  "over_kg": 1.000
-}
-```
-
-Bu ogohlantirish `POST/PUT /api/material-incomes` javobida va ruxsatnoma limit ekranida ko‘rinadi. `calculate-expenses` ham mavjud ogohlantirishlarni `permit_limit_warnings` maydonida qaytaradi; hisoblashni bloklamaydi.
-
+> **BEKOR QILINGAN:** avvalgi 2A.4 limit nazorati, `over_kg` hisoboti va `PERMIT_LIMIT_EXCEEDED`-ni bloklamaydigan ogohlantirish sifatida qaytarish qoidasi yangi 2A.4 bilan almashtirildi.
 ### 2A.5 Deklaratsiya qatorini ruxsatnoma qatoriga moslash
 
 TNVED noyob emas: bir xil TNVED bir nechta `permit_materials` qatorida uchrashi mumkin. Shuning uchun **avtomatik yozish yo‘q**; tizim taklif beradi, foydalanuvchi tasdiqlaydi.
@@ -542,22 +509,22 @@ TNVED noyob emas: bir xil TNVED bir nechta `permit_materials` qatorida uchrashi 
 4. API: `GET /api/material-incomes/unmapped-permit` va `PUT /api/material-incomes/<id>/permit`.
 5. Progress `0/51` ko‘rinadi. **17-qadam (allocatorni yoqish) faqat 51/51 biriktirilgach bajariladi (2A.9: 16 → 17 gate).** Agar biror kirimni biriktirishning iloji bo‘lmasa, biznes yozma istisno ro‘yxatini berishi kerak; aks holda switch bloklanadi — **TAXMIN**.
 6. 016dan keyin yaratilgan yangi kirimlarda `permit_id` majburiy; faqat legacy qatorlar vaqtincha null bo‘lishi mumkin.
-7. Biriktirish paytida limit oshsa ham faqat ogohlantirish; bloklama yo‘q.
+7. Biriktirish allocatorni yoqishdan oldingi mapping gate’ini almashtirmaydi; 51/51 kirim va kerakli permit/material/product mappinglari to‘liq bo‘lishi shart (2A.4).
 
 ### 2A.7 UI
 
 **Ruxsatnomalar ekrani (yangi):**
 
-- Ro‘yxat: `permit_number`, `permit_date`, `valid_until`, qatorlar soni, mahsulotlar soni, limit oshganmi.
+- Ro‘yxat: `permit_number`, `permit_date`, `valid_until`, qatorlar/mahsulotlar soni va ochiq exhaustion alert holati.
 - Qo‘shish/tahrirlash: sarlavha maydonlari + `permit_materials` qatorlari jadvali (`line_no`, `name`, `tnved`, `net_kg`, `value_usd`, `section`, `raw_material_id`) + `permit_products` multi-select + `contract_ids` + `notes`.
-- Limit/sarflangan/qoldiq: har material bo‘yicha `limit_kg`, `income_kg`, `remaining_kg`; oshgan qatorlar sariq.
+- Limit/sarflangan/qoldiq: har material bo‘yicha limit va allocation asosidagi qoldiq; qoldiq 0 bo‘lsa ochiq exhaustion alert ko‘rsatiladi va tasdiqlanadi.
 - O‘chirish: bog‘langan `material_incomes` bo‘lsa 409.
 
 **Kirim dialogi (`FE/lib/screens/materials_screen.dart:102-190`):**
 
 - Mavjud `Deklaratsiya raqami`, `Ruxsatnoma`, `Sana` maydonlariga qo‘shimcha `permit_id` tanlash.
 - Ruxsatnoma tanlangach, TNVED/nom bo‘yicha qator taklifi; foydalanuvchi tasdiqlaydi.
-- Limit/sarflangan/qoldiq darhol ko‘rsatiladi; limit oshsa sariq ogohlantirish, saqlash bloklanmaydi.
+- Permit-material limiti, allocation asosidagi sarf va qoldiq ko‘rsatiladi; qoldiq 0 bo‘lsa ruxsatnoma bo‘yicha ochiq alert ko‘rinadi.
 - `permit_id` bo‘sh bo‘lsa, yangi kirim saqlanmaydi (legacy mapping bundan mustasno).
 
 **Boshqa ekranlar:**
@@ -595,16 +562,16 @@ TNVED noyob emas: bir xil TNVED bir nechta `permit_materials` qatorida uchrashi 
 |---|---|---|
 | PT1 | Ruxsatnoma faqat A mahsulotiga biriktirilgan; B talab qiladi | B uchun `PERMIT_NOT_MAPPED_TO_PRODUCT`; lot sarflanmaydi |
 | PT2 | Ruxsatnoma A va B ga biriktirilgan; A 60 kg, B 40 kg, umumiy lot 100 kg | Ikkala allocation yig‘indisi 100 kg; qoldiq manfiy emas |
-| PT3 | `valid_until < order_date` yoki `valid_until` null | Lot FIFO’ga kirmaydi; kamomad sababi `PERMIT_EXPIRED` |
+| PT3 | `income_date < permit_date`, `income_date > valid_until` yoki `valid_until` null | Lot FIFO’ga kirmaydi; `PERMIT_EXPIRED` |
 | PT4 | `income_date > order_date` | Lot kirmaydi; `INCOME_AFTER_ORDER_DATE` |
 | PT5 | `permit_id IS NULL` | Lot kirmaydi; `PERMIT_NOT_ASSIGNED` |
-| PT6 | Kirim limitdan oshadi (Purox 625 + 6 = 631 > 630) | Kirim saqlanadi; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi; 409 yo‘q |
-| PT7 | Bitta ruxsatnomada bir xil `raw_material_id`li ikki qator (300 + 330) | Limit 630 jamlanadi; 631 da ogohlantirish |
+| PT6 | Permit-material qoldig‘i 0 ga yetadi | Ochiq `permit_material_alerts` yozuvi; keyingi sarf shu qatordan olinmaydi |
+| PT7 | Bitta mahsulotga mos birinchi ruxsatnoma tugagan, ikkinchisida shu material qoldig‘i bor | FIFO ikkinchi ruxsatnoma lotlaridan davom etadi; allocation permit doirasida qoladi |
 | PT8 | Bir xil TNVED ikki qatorda | Taklif ikkalasi; avtomatik tanlanmaydi; foydalanuvchi tasdiqlaydi |
 | PT9 | Ikki parallel hisoblash bir lotdan | `FOR UPDATE` navbat; overspend yo‘q; deadlock yo‘q |
-| PT10 | Yuqoridagi RC20260002161 misoli | 1700/4320, 625/630, 120/120; qoldiq 2620/5/0; ogohlantirish yo‘q |
+| PT10 | Yuqoridagi RC20260002161 misoli | 1700/4320, 625/630, 120/120; qoldiq 2620/5/0; zaytun moyi qatori uchun ochiq exhaustion alert |
 
-**Qo‘shimcha:** PT6 va PT7 da ogohlantirish HTTP 200/201 bilan qaytadi; `warnings` bo‘sh bo‘lmasa UI sariq banner ko‘rsatadi. PT10 da deklaratsiya sanasi (`income_date=2026-06-24`) faqat test fixture; haqiqiy qabul sanasi 2A.10/Q13 ochiq savoli.
+**Qo‘shimcha:** PT6 da alert tasdiqlashdan oldin ikkinchi ochiq alert dublikat yozilmaydi. PT10 da `income_date` ruxsatnoma davri ichida bo‘lishi kerak; haqiqiy qabul sanasi bo‘yicha 2A.10/Q13 ochiq savoli saqlanadi.
 
 ### 2A.9 Qadamlar 14–18 (yakuniy tartib)
 
@@ -615,7 +582,7 @@ TNVED noyob emas: bir xil TNVED bir nechta `permit_materials` qatorida uchrashi 
 | 14 | `016_customs_permits.sql` | `BE/migrations/016_customs_permits.sql` | `customs_permits`, `permit_materials`, `permit_products`, `material_incomes.permit_id`; `permit_number` UNIQUE; branch’da qo‘llanadi; `SELECT COUNT(*) FROM material_incomes WHERE permit_id IS NULL` = 51 (legacy; 1.4 bo‘yicha **TAXMIN**) | 15 va 16 dan oldin bajarilgan bo‘lishi shart |
 | 15 | Ruxsatnoma CRUD API + UI | `BE/lib/server.dart`, `FE/lib/screens/customs_permits_screen.dart`, `FE/lib/screens/permit_detail_screen.dart` | Qo‘shish/tahrirlash (qatorlar bilan), mahsulotlar, `contract_ids`, limit/sarflangan/qoldiq; `PERMIT_NUMBER_EXISTS` 409; RC20260002161 misoli kiritiladi | 16 dan oldin kamida bitta ruxsatnoma va uning qatorlari tayyor bo‘lishi kerak |
 | 16 | Legacy 51 kirimni biriktirish + deklaratsiya qatorini moslash | `BE/lib/server.dart`, `FE/lib/screens/permit_mapping_screen.dart`, `FE/lib/screens/materials_screen.dart` | 51/51 `permit_id`; `GET /api/material-incomes/unmapped-permit`; `PUT /api/material-incomes/<id>/permit`; TNVED/nom taklifi + foydalanuvchi tasdig‘i; silent auto yo‘q; `permit_id IS NULL` = 0 | **17 uchun qat’iy gate** |
-| 17 | Permit-aware allocator + `calculate-expenses` | `BE/lib/services/fifo_allocator.dart`, `BE/lib/server.dart` | `raw_material_id = M`, `permit_id` bor, `income_date <= order_date`, `valid_until >= order_date`, `permit_products` mosligi; FIFO; kamomadda `permit_number`; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi; yangi kirimlarda `permit_id` majburiy | 18 dan oldin; switch 16-qadamdan keyin |
+| 17 | Permit-aware allocator + `calculate-expenses` | `BE/lib/services/fifo_allocator.dart`, `BE/lib/server.dart` | Permit/product/material mosligi; `permit_date <= income_date <= valid_until`; limit allocation mg bo‘yicha; FIFO `income_date ASC, id ASC`; tugash alerti; qoldiq bo‘lmasa `PERMIT_EXHAUSTED`, buyurtma bloklanmaydi | 18 dan oldin; switch faqat 2A.4 gate’lari bajarilgach |
 | 18 | Testlar + allocation backfill | `BE/test/fifo_allocator_test.dart`, `BE/tool/backfill_expense_allocations.dart` | PT1–PT10, T1–T22; dry-run/apply; `legacy_unallocated`; 6.6 verification; 6.3 old sharti | Yakuniy |
 
 **Tartib qat’iy:** 14 → 15 → 16 → 17 → 18. 15 va 16 parallel tayyorlanishi mumkin, lekin 17 dan oldin ikkalasi ham tugashi shart. 2A.6 dagi 51/51 mapping 16-qadamning bir qismi; u tugamaguncha 17 yoqilmaydi.
@@ -1088,7 +1055,7 @@ Natija idempotent: bir xil ma’lumot va bir xil sana bilan qayta hisoblash bir 
 | T19 | `permit_id` null kirim | FIFO’ga kirmaydi; `PERMIT_NOT_ASSIGNED` |
 | T20 | Ruxsatnoma `valid_until < order_date` | Lot kirmaydi; `PERMIT_EXPIRED` |
 | T21 | Ruxsatnoma buyurtma mahsulotiga biriktirilmagan | Lot kirmaydi; `PERMIT_NOT_MAPPED_TO_PRODUCT` |
-| T22 | Kirim limitdan oshadi | Kirim saqlanadi; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi; 409 yo‘q |
+| T22 | Permit-material qoldig‘i tugaydi | Alert ochiladi; keyingi rasxod shu qatordan yozilmaydi; mos boshqa permit bo‘lmasa `PERMIT_EXHAUSTED` |
 
 Testlar sof funksiya uchun `BE/test/fifo_allocator_test.dart`, API uchun `BE/tool/test_material_allocations_api.dart`da bo‘ladi.
 
@@ -1103,10 +1070,10 @@ Testlar sof funksiya uchun `BE/test/fifo_allocator_test.dart`, API uchun `BE/too
 | `order_date` null | `created_at` ishlatiladi; ikkalasi null bo‘lsa 400 `ORDER_DATE_MISSING` |
 | `permit_id` null (legacy yoki yangi) | FIFO’ga kirmaydi; `PERMIT_NOT_ASSIGNED`; 2A.6 mapping tugamaguncha yangi allocator yoqilmaydi |
 | Ruxsatnoma mahsulotga biriktirilmagan | FIFO’ga kirmaydi; `PERMIT_NOT_MAPPED_TO_PRODUCT`; `permit_products` to‘ldiriladi |
-| Ruxsatnoma muddati o‘tgan | `valid_until < order_date`; lot kirmaydi; `PERMIT_EXPIRED` |
+| Ruxsatnoma muddati mos emas | `income_date < permit_date`, `income_date > valid_until` yoki `valid_until` null; lot kirmaydi; `PERMIT_EXPIRED` |
 | `valid_until` null | Lot FIFO’ga kirmaydi; `PERMIT_EXPIRED` (“amal qilish muddati yo‘q”) sifatida ko‘rsatiladi; UI tuzatishga yo‘naltiradi |
 | Bir ruxsatnomada bir xil `raw_material_id`li bir nechta qator | Limit uchun `SUM(net_kg)` bilan jamlanadi; alohida qatorlar saqlanadi |
-| Limitdan oshish | Bloklanmaydi; `PERMIT_LIMIT_EXCEEDED` ogohlantirishi |
+| Permit-material qoldig‘i 0 | Ochiq alert yoziladi; yangi allocation boshqa mos permitdan yoki `PERMIT_EXHAUSTED` |
 | Bir xil TNVEDli bir nechta ruxsatnoma qatori | Avtomatik tanlanmaydi; taklif + foydalanuvchi tasdig‘i (2A.5) |
 | Allocation bor lotdan `permit_id`ni olib tashlash | 409 `INCOME_PERMIT_HAS_ALLOCATIONS`; mapping saqlanadi |
 | Bir xil `doc_number`li ikki kirim | Bu normal; bog‘lanish `id` orqali, `doc_number` bo‘yicha emas |
@@ -1229,7 +1196,7 @@ WHERE ($1::int IS NULL OR i.raw_material_id = $1);
 | `POST` | `/api/customs-permits` | Yaratish: sarlavha, qatorlar, mahsulot barcodelari bitta tranzaksiyada |
 | `PUT` | `/api/customs-permits/<id>` | Tahrirlash; 4.5 dagi bloklash qoidalari |
 | `DELETE` | `/api/customs-permits/<id>` | Bog‘langan kirim bo‘lsa 409 `PERMIT_HAS_INCOMES` |
-| `GET` | `/api/customs-permits/<id>/limits` | Har material bo‘yicha limit/sarflangan/qoldiq + map qilinmagan qatorlar |
+| `GET` | `/api/customs-permits/<id>/limits` | Har material bo‘yicha limit, `quantity_mg` asosidagi sarf/qoldiq va map qilinmagan qatorlar |
 | `POST` | `/api/customs-permits/<id>/suggest-lines` | Deklaratsiya qatoriga mos `permit_materials` nomzodlari (2A.5) |
 
 **Yaratish/tahrirlash tanasi:**
@@ -1300,7 +1267,7 @@ WHERE ($1::int IS NULL OR i.raw_material_id = $1);
 }
 ```
 
-**Hisoblash qoidasi:** limit `permit_materials`da bir xil `raw_material_id` bo‘yicha `SUM(net_kg)`; sarf shu ruxsatnomaga bog‘langan `material_incomes.netto_kg` bo‘yicha `SUM`. `raw_material_id` null qatorlar `unmapped_lines`ga chiqadi va limit jamiga kirmaydi (2A.4). `over_kg > 0` — ogohlantirish, 409 emas.
+**Hisoblash qoidasi:** limit `permit_materials.net_kg`; ishlatilgan miqdor — shu `permit_id`ga tegishli kirimlar orqali `material_expense_allocations.quantity_mg` yig‘indisi (`BIGINT`, mg). `raw_material_id` null qatorlar allocator gate’idan o‘tmaydi. Qoldiq 0 bo‘lsa 2A.4 dagi alert yaratiladi; `over_kg`/`PERMIT_LIMIT_EXCEEDED` qoidasi bekor qilingan.
 
 **Validatsiya:**
 
@@ -1310,7 +1277,7 @@ WHERE ($1::int IS NULL OR i.raw_material_id = $1);
 - `net_kg >= 0`; `value_usd` null yoki `>= 0`;
 - `raw_material_id` berilgan bo‘lsa, `raw_materials`da mavjud;
 - `product_barcodes` bo‘sh bo‘lishi mumkin, lekin bo‘sh bo‘lsa UI “ruxsatnoma hech qaysi mahsulotga ishlamaydi” deb ogohlantiradi;
-- `valid_until` null bo‘lsa ruxsatnoma lotlari allocatorga kirmaydi (3.9, Q14).
+- `valid_until` null yoki `income_date` ruxsatnoma davridan tashqarida bo‘lsa lot `PERMIT_EXPIRED` bilan allocatorga kirmaydi (2A.4).
 
 ### 4.2 Deklaratsiya → buyurtma → mahsulot → miqdor
 
@@ -1476,7 +1443,7 @@ Yangi allocation’lar paydo bo‘lgach, mavjud endpointlar xavfli:
 | `PUT /api/product-materials/<id>` (`BE/lib/server.dart:1341-1369`) | Grammni o‘zgartiradi | Eski rasxodlarga ta’sir qilmaydi; keyingi qayta hisoblashda yangi gramm ishlatiladi. Bu 5.3da ko‘rsatiladi |
 | `PUT /api/material-incomes/<id>/permit` (yangi) | — | Legacy kirimni ruxsatnomaga biriktiradi: `{ "permit_id": 7 }`. Allocation bor bo‘lsa 409 `INCOME_PERMIT_HAS_ALLOCATIONS`; `permit_id` faqat null bo‘lsa o‘rnatiladi (qayta biriktirish uchun avval qayta hisoblash) |
 | `POST /api/customs-permits` (yangi) | — | `permit_number` unikal emas bo‘lsa 409 `PERMIT_NUMBER_EXISTS`; qatorlar/mahsulotlar bitta tranzaksiyada |
-| `PUT /api/customs-permits/<id>` (yangi) | — | `valid_until` null qilinsa yoki mavjud allocation’lar buyurtma sanasidan oldin qisqartirilsa 409 `PERMIT_VALIDITY_HAS_ALLOCATIONS`; `permit_products`dan allocation ishlatgan barcode olib tashlansa 409 `PERMIT_PRODUCT_HAS_ALLOCATIONS`; `net_kg` pasaytirilsa faqat `PERMIT_LIMIT_EXCEEDED` ogohlantirishi |
+| `PUT /api/customs-permits/<id>` (yangi) | — | `valid_until` null qilinsa yoki mavjud allocation’lar `permit_date`/`valid_until` oralig‘idan chiqarilsa 409 `PERMIT_VALIDITY_HAS_ALLOCATIONS`; `permit_products`dan allocation ishlatgan barcode olib tashlansa 409 `PERMIT_PRODUCT_HAS_ALLOCATIONS`; `net_kg` ishlatilgan mg ekvivalentidan pastga tushirilsa 409 `PERMIT_LIMIT_BELOW_USED` |
 | `DELETE /api/customs-permits/<id>` (yangi) | — | Bog‘langan `material_incomes` bo‘lsa 409 `PERMIT_HAS_INCOMES`; FK `RESTRICT` DB darajasida ham bloklaydi |
 
 **Kirim saqlashda `permit_number`:** yangi kirimda `material_incomes.permit_number`ga qiymat yozilmaydi yoki `customs_permits.permit_number`dan avtomatik nusxalanadi; u faqat legacy/display. Kanonik qiymat har doim `permit_id` orqali olinadi. `permit_id`siz yangi kirim saqlash 400 `PERMIT_REQUIRED` (faqat 2A.6 legacy mapping endpointi bundan mustasno).
@@ -1665,8 +1632,8 @@ Yangi alohida asosiy tab kerak emas: Siryolar allaqachon `main.dart:82-88`, `155
 4. **Hech qanday “soxta” allocation yo‘q:** kirim yetmasa, mavjud bo‘lmagan deklaratsiyaga bog‘lanmaydi.
 5. **Bir marta:** backfill idempotent emas (u mavjud allocation’larni qayta yozmaydi). Ikkinchi marta ishlatishdan oldin **branch’da** qayta boshlash kerak; prodda `DELETE FROM material_expense_allocations` ni ishlatish taqiqlanadi, chunki u yangi rasxod allocation’larini ham o‘chiradi. Skript mavjud allocation’larni ko‘rsa to‘xtaydi.
 6. **Sana yo‘q:** `order_date` null bo‘lsa `created_at`; ikkalasi null bo‘lsa buyurtma `ORDER_DATE_MISSING` bilan legacy/skip ro‘yxatiga tushadi; FIFO cutoff taxmin qilinmaydi.
-7. **Permit mosligi:** `permit_id` null, `valid_until` null yoki `< order_date`, `permit_products`da mahsulot yo‘q yoki `income_date > order_date` bo‘lgan lot backfill’da ham ishlatilmaydi. Sabab `legacy_unallocated`da `PERMIT_NOT_ASSIGNED` / `PERMIT_EXPIRED` / `PERMIT_NOT_MAPPED_TO_PRODUCT` / `INCOME_AFTER_ORDER_DATE` sifatida yoziladi. Bu yangi allocator bilan bir xil siyosat.
-8. **Limit oshishi backfill’ni to‘xtatmaydi:** `permit_materials` limitidan oshgan tarixiy sarf faqat hisobotda `PERMIT_LIMIT_EXCEEDED` sifatida ko‘rinadi; allocation yozilishiga to‘sqinlik qilmaydi.
+7. **Permit mosligi:** `permit_id` null, `valid_until` null, `income_date` `permit_date`–`valid_until` oralig‘idan tashqarida, `permit_products`da mahsulot yo‘q yoki `income_date > order_date` bo‘lgan lot backfill’da ham ishlatilmaydi. Sabab `legacy_unallocated`da `PERMIT_NOT_ASSIGNED` / `PERMIT_EXPIRED` / `PERMIT_NOT_MAPPED_TO_PRODUCT` / `INCOME_AFTER_ORDER_DATE` sifatida yoziladi. Bu yangi allocator bilan bir xil siyosat.
+8. **Permit-material qoldig‘i backfill’da ham nazorat qilinadi:** limit tugagan qatordan allocation yozilmaydi; boshqa mos permit qoldig‘i bo‘lmasa qator `PERMIT_EXHAUSTED` sababli `legacy_unallocated`ga tushadi.
 9. **Tartib qat’iy:** 015 → 016 → permit CRUD → 51/51 mapping → permit-aware allocator → backfill. Mapping tugamaguncha backfill dry-run ham ishga tushirilmaydi, chunki `permit_id` null lotlar hammasini legacy qilib qo‘yadi.
 
 ### 6.3 Dry-run
@@ -1903,31 +1870,13 @@ WHERE i.permit_id IS NULL
        AND pp.product_barcode = e.product_barcode
    );
 
--- 8) Permit limitdan oshgan materiallar (warning; bo'sh bo'lishi shart emas)
-WITH limits AS (
-  SELECT permit_id, raw_material_id, SUM(net_kg) AS limit_kg
-  FROM permit_materials
-  WHERE raw_material_id IS NOT NULL
-  GROUP BY permit_id, raw_material_id
-),
-used AS (
-  SELECT permit_id, raw_material_id, SUM(netto_kg) AS income_kg
-  FROM material_incomes
-  WHERE permit_id IS NOT NULL
-    AND raw_material_id IS NOT NULL
-  GROUP BY permit_id, raw_material_id
-)
-SELECT l.permit_id, p.permit_number, l.raw_material_id,
-       l.limit_kg, COALESCE(u.income_kg, 0) AS income_kg,
-       COALESCE(u.income_kg, 0) - l.limit_kg AS over_kg
-FROM limits l
-JOIN customs_permits p ON p.id = l.permit_id
-LEFT JOIN used u USING (permit_id, raw_material_id)
-WHERE COALESCE(u.income_kg, 0) > l.limit_kg
-ORDER BY p.permit_number, l.raw_material_id;
+-- 8) Permit-material exhaustion alertlari (ochiq alertlar biznes ko'rib chiqadi)
+SELECT id, permit_id, permit_material_id, raw_material_id, exhausted_at, acknowledged_at
+FROM permit_material_alerts
+ORDER BY acknowledged_at NULLS FIRST, exhausted_at DESC, permit_id, raw_material_id;
 ```
 
-1–4 va 7-query’lar **bo‘sh** qaytishi shart. 5-query — legacy ro‘yxati; bo‘sh bo‘lishi shart emas. 6-queryda `allocated_kg <= expense_kg`; `legacy_kg` — farq. 8-query — limit ogohlantirishlari; bo‘sh bo‘lmasa biznesga ko‘rsatiladi, backfill rollback qilinmaydi.
+1–4 va 7-query’lar **bo‘sh** qaytishi shart. 5-query — legacy ro‘yxati; bo‘sh bo‘lishi shart emas. 6-queryda `allocated_kg <= expense_kg`; `legacy_kg` — farq. 8-query — exhaustion alertlari; ochiqlari tasdiqlanmaguncha ko‘rsatiladi.
 
 ### 6.7 Rollback va legacy siyosati
 
@@ -1951,7 +1900,7 @@ ORDER BY p.permit_number, l.raw_material_id;
 | 51 legacy kirim mapping tugamaydi | Yuqori | Yangi allocator yoqilmaydi | `PermitMappingScreen` progress; 51/51 gate (2A.6) |
 | `permit_products` bo‘sh yoki mahsulot mos emas | O‘rta | Lot hech qaysi mahsulotga ishlamaydi | UI warning; `PERMIT_NOT_MAPPED_TO_PRODUCT`; verification 7 |
 | Ruxsatnoma muddati noto‘g‘ri | O‘rta | Lot ishlatilmaydi yoki muddati o‘tgan lot ishlatiladi | `valid_until` validatsiyasi; verification 7 |
-| Limitdan oshish | O‘rta | Rasmiy auditda nomuvofiqlik | Limit ekrani; `PERMIT_LIMIT_EXCEEDED` warning; bloklama yo‘q |
+| Permit-material qoldig‘i tugashi | O‘rta | Shu ruxsatnoma qatori bo‘yicha yangi sarf taqiqlanadi | Ochiq alert; boshqa mos permit FIFO’si yoki `PERMIT_EXHAUSTED` |
 | Bir xil TNVED bir nechta qatorda | Yuqori | Noto‘g‘ri qator tanlash | Taklif + foydalanuvchi tasdig‘i; silent auto yo‘q (2A.5) |
 | Rasmiy dalolatnoma formati | O‘rta | Hujjat rad etilishi | Albert bilan tasdiqlash (Q3) |
 
@@ -1995,7 +1944,7 @@ Har bir qadamdan keyin: `dart analyze` (backend/frontend), unit testlar, branch�
 10. `income_date` null lotlar FIFO’ga kirmaydi va hech qanday allocation olmaydi.
 11. Har bir yangi allocation qiluvchi kirim `permit_id`ga ega; ruxsatnoma `permit_products` orqali buyurtma mahsulotiga biriktirilgan; `material_income_products` ishlatilmaydi.
 12. 51 legacy kirimning barchasi `permit_id`ga ega (`permit_id IS NULL` = 0); shundan keyingina 17-qadam (allocator) yoqiladi. 016 dan keyin yangi kirim `permit_id`siz saqlanmaydi (`PERMIT_REQUIRED`).
-13. Limit oshishi bloklamaydi: `PERMIT_LIMIT_EXCEEDED` ogohlantirishi qaytadi; bir xil `raw_material_id`li `permit_materials` qatorlari jamlanadi.
+13. Permit-material qoldig‘i 0 dan pastga tushmaydi; qoldiq tugaganda alert ochiladi va yangi rasxod boshqa mos permitga o‘tadi yoki `PERMIT_EXHAUSTED` qaytaradi (2A.4).
 14. Deklaratsiya qatori ruxsatnoma qatoriga avtomatik taklif + foydalanuvchi tasdig‘i bilan moslanadi; TNVED noyob emas.
 
 ### 7.3 Qarorlar va ochiq savollar
