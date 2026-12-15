@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../core/api_error_message.dart';
 
 const Color _primary = Color(0xFF1565C0);
 
@@ -378,6 +379,12 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                       onMessage(
                         "Rasxod hisoblandi: ${result['expense_records']} ta yozuv",
                       );
+                      final seen = <String>{};
+                      for (final warning in ApiErrorMessage.warnings(result)) {
+                        if (seen.add(warning)) {
+                          onMessage(warning);
+                        }
+                      }
                     } catch (e) {
                       setS(() => calculating = false);
                       onMessage('Xato: $e', err: true);

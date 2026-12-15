@@ -3,6 +3,7 @@ import '../services/api_service.dart';
 import '../models/product.dart';
 import '../widgets/linked_product_card.dart';
 import '../utils/material_income.dart';
+import '../core/api_error_message.dart';
 
 String _fmtDate(dynamic value) {
   final s = value?.toString().trim() ?? '';
@@ -54,6 +55,15 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(text), backgroundColor: err ? Colors.red : Colors.green));
+  }
+
+  void _showWarnings(dynamic result) {
+    final seen = <String>{};
+    for (final warning in ApiErrorMessage.warnings(result)) {
+      if (seen.add(warning)) {
+        _msg(warning);
+      }
+    }
   }
 
   void _addMaterialDialog() {
@@ -172,15 +182,17 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                   'permit_number': permitCtrl.text.trim(),
                   'income_date': dateCtrl.text.trim(),
                 };
+                dynamic result;
                 if (editing) {
-                  await _api.updateMaterialIncome(
+                  result = await _api.updateMaterialIncome(
                       int.parse(income['id'].toString()), payload);
                 } else {
-                  await _api.createMaterialIncome(payload);
+                  result = await _api.createMaterialIncome(payload);
                 }
                 if (ctx.mounted) Navigator.pop(ctx);
                 _loadAll();
                 _msg(editing ? "Kirim yangilandi" : "Kirim qo'shildi");
+                _showWarnings(result);
               } catch (e) { _msg('Xato: $e', err: true); }
             },
             child: const Text('Saqlash')),

@@ -10,6 +10,7 @@ import 'package:exim_raw/models/invoice_data.dart';
 import 'package:http/http.dart' as http;
 
 import 'auth_storage.dart';
+import '../core/api_error_message.dart';
 
 class ApiService {
   static const String baseUrl = 'https://exim-raw-api.onrender.com';
@@ -297,24 +298,32 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> createMaterialIncome(Map<String, dynamic> data) async {
-    final res = await _send(
-      'POST',
-      Uri.parse('$baseUrl/api/material-incomes'),
-      body: data,
-    );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    try {
+      final res = await _send(
+        'POST',
+        Uri.parse('$baseUrl/api/material-incomes'),
+        body: data,
+      );
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    } catch (e) {
+      throw ApiErrorMessage.exceptionFromError(e);
+    }
   }
 
   Future<Map<String, dynamic>> updateMaterialIncome(
       int id, Map<String, dynamic> data) async {
-    final res = await _send(
-      'PUT',
-      Uri.parse('$baseUrl/api/material-incomes/$id'),
-      body: data,
-    );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    try {
+      final res = await _send(
+        'PUT',
+        Uri.parse('$baseUrl/api/material-incomes/$id'),
+        body: data,
+      );
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    } catch (e) {
+      throw ApiErrorMessage.exceptionFromError(e);
+    }
   }
 
   Future<void> deleteMaterialIncome(int id) async {
@@ -352,13 +361,17 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> calculateOrderExpensesWithDate(int orderId, {String? expenseDate}) async {
-    final res = await _send(
-      'POST',
-      Uri.parse('$baseUrl/api/orders/$orderId/calculate-expenses'),
-      body: expenseDate != null ? {'expense_date': expenseDate} : {},
-    );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    try {
+      final res = await _send(
+        'POST',
+        Uri.parse('$baseUrl/api/orders/$orderId/calculate-expenses'),
+        body: expenseDate != null ? {'expense_date': expenseDate} : {},
+      );
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    } catch (e) {
+      throw ApiErrorMessage.exceptionFromError(e);
+    }
   }
 
   Future<Map<String, dynamic>> createProductMaterial(Map<String, dynamic> data) async {
@@ -392,12 +405,16 @@ class ApiService {
   // ─── EXPENSES ────────────────────────────────────────────────────────────────
 
   Future<Map<String, dynamic>> calculateOrderExpenses(int orderId) async {
-    final res = await _send(
-      'POST',
-      Uri.parse('$baseUrl/api/orders/$orderId/calculate-expenses'),
-    );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    try {
+      final res = await _send(
+        'POST',
+        Uri.parse('$baseUrl/api/orders/$orderId/calculate-expenses'),
+      );
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    } catch (e) {
+      throw ApiErrorMessage.exceptionFromError(e);
+    }
   }
 
   Future<List<Map<String, dynamic>>> getMaterialExpenses({int? materialId}) async {

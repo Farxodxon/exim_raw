@@ -5,6 +5,7 @@ import '../models/product.dart';
 import '../models/product_category.dart';
 import '../services/excel_service.dart';
 import '../services/api_service.dart';
+import '../core/api_error_message.dart';
 import '../widgets/order_result_tile.dart';
 import '../widgets/product_form_dialog.dart';
 
@@ -268,8 +269,17 @@ class _OrderScreenState extends State<OrderScreen> {
         _isLoading = false;
       });
       _showMsg("Saqlandi ✅ | Siryo chiqimi: ${expResult['expense_records']} ta");
+      final seen = <String>{};
+      for (final warning in ApiErrorMessage.warnings(expResult)) {
+        if (seen.add(warning)) {
+          _showMsg(warning);
+        }
+      }
     } catch (e) {
       setState(() { _status = 'Xatolik: $e'; _isLoading = false; });
+      if (e is ApiException) {
+        _showMsg(e.toString(), isError: true);
+      }
     }
   }
 
