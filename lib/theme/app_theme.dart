@@ -136,11 +136,22 @@ class AppTheme {
                 ? AppColors.secondaryText
                 : AppColors.scrollbar),
       ),
-      tabBarTheme: const TabBarThemeData(
+      tabBarTheme: TabBarThemeData(
         labelColor: AppColors.indigo700,
         unselectedLabelColor: AppColors.secondaryText,
         indicatorColor: AppColors.indigo600,
         dividerColor: AppColors.border,
+        overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.pressed)) {
+            return AppColors.indigo100;
+          }
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)) {
+            return AppColors.indigo50;
+          }
+          return Colors.transparent;
+        }),
+        splashBorderRadius: BorderRadius.circular(8),
       ),
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {

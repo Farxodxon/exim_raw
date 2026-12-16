@@ -169,7 +169,9 @@ class _AppShellState extends State<AppShell>
                   FilledButton.icon(
                     onPressed: chrome.onPrimary,
                     icon: const Icon(Icons.add, size: 18),
-                    label: Text(chrome.primaryLabel!),
+                    label: Text(
+                      chrome.primaryLabel!.replaceFirst(RegExp(r'^\+\s*'), ''),
+                    ),
                   ),
                 ],
                 const SizedBox(width: 8),
