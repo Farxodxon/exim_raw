@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/partner.dart';
 import '../core/app_shell_controller.dart';
 import '../services/api_service.dart';
+import '../widgets/app_motion.dart';
+import '../widgets/app_skeleton.dart';
 
 class PartnersScreen extends StatefulWidget {
   const PartnersScreen({super.key});
@@ -393,7 +395,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
   @override
   Widget build(BuildContext context) {
     return _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : _error != null
               ? Center(child: Text('Xatolik: $_error'))
               : _partners.isEmpty
@@ -416,7 +418,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
                             if ((p.davlati ?? '').isNotEmpty) p.davlati!,
                             if ((p.shartnomaRaqami ?? '').isNotEmpty) 'Shartnoma: ${p.shartnomaRaqami}',
                           ];
-                          return Container(
+                          return FadeSlideIn(index: i, child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -458,7 +460,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
                                 ),
                               ]),
                             ),
-                          );
+                          ));
                         },
                       ),
                     );

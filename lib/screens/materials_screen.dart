@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../models/product.dart';
+import '../widgets/app_motion.dart';
+import '../widgets/app_skeleton.dart';
 import '../widgets/linked_product_card.dart';
 import '../utils/material_income.dart';
 import '../core/api_error_message.dart';
@@ -266,7 +268,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
         ),
         Expanded(
           child: _loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const SkeletonList()
               : TabBarView(controller: _tabs, children: [
                   _buildCatalog(),
                   _buildIncomes(),
@@ -292,7 +294,8 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                     child: ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
                       itemCount: visible.length,
-                      itemBuilder: (ctx, i) => _materialCard(visible[i]),
+                      itemBuilder: (ctx, i) =>
+                          FadeSlideIn(index: i, child: _materialCard(visible[i])),
                     ),
                   ),
       ),
@@ -426,7 +429,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
         itemCount: _incomes.length,
         itemBuilder: (ctx, i) {
           final inc = _incomes[i];
-          return Container(
+          return FadeSlideIn(index: i, child: Container(
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12),
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6)]),
@@ -461,7 +464,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                 ),
               ]),
             ),
-          );
+          ));
         },
       ),
     );

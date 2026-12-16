@@ -3,6 +3,8 @@ import '../models/order.dart';
 import '../core/app_shell_controller.dart';
 import 'combined_documents_screen.dart';
 import '../services/api_service.dart';
+import '../widgets/app_motion.dart';
+import '../widgets/app_skeleton.dart';
 import '../widgets/expense_report_view.dart';
 
 class OrdersHistoryScreen extends StatefulWidget {
@@ -134,7 +136,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList()
           : _orders.isEmpty
               ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.receipt_long_outlined, size: 60, color: Colors.grey[400]),
@@ -153,7 +155,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                       final orderRefDate = o.orderDate ?? o.createdAt;
                       final dateStr = (orderRefDate != null && orderRefDate.length >= 10)
                           ? orderRefDate.substring(0, 10) : '';
-                      return Container(
+                      return FadeSlideIn(index: i, child: Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
                           color: Colors.white, borderRadius: BorderRadius.circular(12),
@@ -229,7 +231,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                             ]),
                           ),
                         ]),
-                      );
+                      ));
                     },
                   ),
                 );

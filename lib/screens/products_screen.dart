@@ -3,6 +3,8 @@ import '../models/product.dart';
 import '../core/app_shell_controller.dart';
 import '../models/product_category.dart';
 import '../services/api_service.dart';
+import '../widgets/app_motion.dart';
+import '../widgets/app_skeleton.dart';
 import '../widgets/product_form_dialog.dart';
 
 class ProductsScreen extends StatefulWidget {
@@ -201,7 +203,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
           ),
         Expanded(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator())
+              ? const SkeletonList()
               : _products.isEmpty
                   ? Center(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -215,7 +217,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       child: ListView.builder(
                         padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
                         itemCount: _products.length,
-                        itemBuilder: (ctx, i) => _productCard(_products[i]),
+                        itemBuilder: (ctx, i) =>
+                            FadeSlideIn(index: i, child: _productCard(_products[i])),
                       )),
         ),
       ]);
