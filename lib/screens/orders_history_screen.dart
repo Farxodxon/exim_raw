@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/order.dart';
+import '../core/app_shell_controller.dart';
 import 'combined_documents_screen.dart';
 import '../services/api_service.dart';
 import '../widgets/expense_report_view.dart';
@@ -15,6 +16,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
   final ApiService _api = ApiService();
   List<OrderModel> _orders = [];
   bool _isLoading = true;
+  bool _ordersLoaded = false;
+  AppShellController? _shellController;
   static const Color _primary = Color(0xFF1565C0);
 
   @override
@@ -23,11 +26,46 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
     _load();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = AppShellControllerScope.maybeOf(context);
+    if (!identical(controller, _shellController)) {
+      _shellController?.unregister('history');
+      _shellController = controller;
+    }
+    _updatePageChrome();
+  }
+
+  void _updatePageChrome() {
+    _shellController?.update(
+      'history',
+      PageChrome(
+        title: 'Tarix',
+        count: _ordersLoaded ? _orders.length : null,
+        onRefresh: _load,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _shellController?.unregister('history');
+    super.dispose();
+  }
+
   Future<void> _load() async {
     setState(() => _isLoading = true);
     try {
       final orders = await _api.getOrders();
-      if (mounted) setState(() { _orders = orders; _isLoading = false; });
+      if (mounted) {
+        setState(() {
+          _orders = orders;
+          _isLoading = false;
+          _ordersLoaded = true;
+        });
+        _updatePageChrome();
+      }
     } catch (e) {
       if (mounted) { setState(() => _isLoading = false); _msg('Xato: $e', err: true); }
     }
@@ -95,14 +133,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
-      appBar: AppBar(
-        backgroundColor: _primary, foregroundColor: Colors.white,
-        title: Text('Buyurtmalar tarixi (${_orders.length})'),
-        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _load)],
-      ),
-      body: _isLoading
+    return _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _orders.isEmpty
               ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -201,8 +232,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                       );
                     },
                   ),
-                ),
-    );
+                );
   }
 
   Widget _badge(String text, Color color) => Container(

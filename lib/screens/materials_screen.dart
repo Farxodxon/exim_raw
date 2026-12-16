@@ -4,6 +4,8 @@ import '../models/product.dart';
 import '../widgets/linked_product_card.dart';
 import '../utils/material_income.dart';
 import '../core/api_error_message.dart';
+import '../core/app_shell_controller.dart';
+import '../theme/app_theme.dart';
 
 String _fmtDate(dynamic value) {
   final s = value?.toString().trim() ?? '';
@@ -24,18 +26,57 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   List<Map<String, dynamic>> _materials = [];
   List<Map<String, dynamic>> _incomes = [];
   bool _loading = true;
+  bool _materialsLoaded = false;
   bool _stockOnly = false;
+  AppShellController? _shellController;
+  int? _chromeTabIndex;
   static const Color _primary = Color(0xFF1565C0);
 
   @override
   void initState() {
     super.initState();
     _tabs = TabController(length: 2, vsync: this);
+    _tabs.addListener(_handleTabChanged);
     _loadAll();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = AppShellControllerScope.maybeOf(context);
+    if (!identical(controller, _shellController)) {
+      _shellController?.unregister('materials');
+      _shellController = controller;
+    }
+    _updatePageChrome();
+  }
+
+  void _handleTabChanged() {
+    if (_chromeTabIndex == _tabs.index) return;
+    _chromeTabIndex = _tabs.index;
+    _updatePageChrome();
+  }
+
+  void _updatePageChrome() {
+    final catalogTab = _tabs.index == 0;
+    _shellController?.update(
+      'materials',
+      PageChrome(
+        title: 'Siryolar',
+        count: _materialsLoaded
+            ? (catalogTab ? _materials.length : _incomes.length)
+            : null,
+        primaryLabel: catalogTab ? '+ Siryo' : '+ Kirim',
+        onPrimary: catalogTab ? _addMaterialDialog : _addIncomeDialog,
+        onRefresh: _loadAll,
+      ),
+    );
+  }
+
+  @override
   void dispose() {
+    _shellController?.unregister('materials');
+    _tabs.removeListener(_handleTabChanged);
     _tabs.dispose();
     super.dispose();
   }
@@ -45,7 +86,15 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     try {
       final m = await _api.getRawMaterialsCatalog();
       final i = await _api.getMaterialIncomes();
-      if (mounted) setState(() { _materials = m; _incomes = i; _loading = false; });
+      if (mounted) {
+        setState(() {
+          _materials = m;
+          _incomes = i;
+          _loading = false;
+          _materialsLoaded = true;
+        });
+        _updatePageChrome();
+      }
     } catch (e) {
       if (mounted) { setState(() => _loading = false); _msg('Xato: $e', err: true); }
     }
@@ -203,35 +252,27 @@ class _MaterialsScreenState extends State<MaterialsScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
-      appBar: AppBar(
-        backgroundColor: _primary, foregroundColor: Colors.white,
-        title: const Text('Siryolar'),
-        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _loadAll)],
-        bottom: TabBar(
-          controller: _tabs,
-          indicatorColor: Colors.white,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white70,
-          tabs: const [Tab(text: 'Katalog'), Tab(text: 'Kirimlar')],
+    return Column(
+      children: [
+        Material(
+          color: AppColors.surface,
+          child: TabBar(
+            controller: _tabs,
+            indicatorColor: AppColors.indigo600,
+            labelColor: AppColors.indigo700,
+            unselectedLabelColor: AppColors.secondaryText,
+            tabs: const [Tab(text: 'Katalog'), Tab(text: 'Kirimlar')],
+          ),
         ),
-      ),
-      floatingActionButton: AnimatedBuilder(
-        animation: _tabs,
-        builder: (ctx, _) => FloatingActionButton.extended(
-          backgroundColor: _primary, foregroundColor: Colors.white,
-          icon: const Icon(Icons.add),
-          label: Text(_tabs.index == 0 ? 'Siryo' : 'Kirim'),
-          onPressed: _tabs.index == 0 ? _addMaterialDialog : _addIncomeDialog,
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : TabBarView(controller: _tabs, children: [
+                  _buildCatalog(),
+                  _buildIncomes(),
+                ]),
         ),
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : TabBarView(controller: _tabs, children: [
-              _buildCatalog(),
-              _buildIncomes(),
-            ]),
+      ],
     );
   }
 
