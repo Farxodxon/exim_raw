@@ -6,6 +6,10 @@ import '../models/product_category.dart';
 import '../services/excel_service.dart';
 import '../services/api_service.dart';
 import '../core/api_error_message.dart';
+import '../core/app_shell_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/app_card.dart';
+import '../widgets/app_skeleton.dart';
 import '../widgets/order_result_tile.dart';
 import '../widgets/product_form_dialog.dart';
 
@@ -27,8 +31,58 @@ class _OrderScreenState extends State<OrderScreen> {
   List<ProductCategory>? _categories;
   OrderModel? _currentOrder;
   String? _orderExpenseDate;
+  AppShellController? _shellController;
 
   static const Color _primary = Color(0xFF1565C0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = AppShellControllerScope.maybeOf(context);
+    if (!identical(controller, _shellController)) {
+      _shellController?.unregister('order');
+      _shellController = controller;
+    }
+    _updatePageChrome();
+  }
+
+  @override
+  void dispose() {
+    _shellController?.unregister('order');
+    super.dispose();
+  }
+
+  void _updatePageChrome() {
+    _shellController?.update(
+      'order',
+      PageChrome(
+        title: 'Buyurtma',
+        primaryLabel: '+ Yangi buyurtma',
+        onPrimary: _showOrderDialog,
+        extraActions: [
+          if (_currentOrder != null)
+            OutlinedButton.icon(
+              onPressed: _closeOrder,
+              icon: const Icon(Icons.close, size: 18),
+              label: const Text('Yopish'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _closeOrder() {
+    setState(() {
+      _currentOrder = null;
+      _results = [];
+      _expenseResults = [];
+      _orderLines = [];
+      _skippedRows = [];
+      _orderExpenseDate = null;
+      _status = 'Excel fayl tanlang';
+    });
+    _updatePageChrome();
+  }
 
   Future<void> _showOrderDialog() async {
     final orderNumCtrl = TextEditingController();
@@ -188,6 +242,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     _expenseResults = [];
                     _status = 'Excel fayl tanlang';
                   });
+                  _updatePageChrome();
                   _showMsg('Buyurtma yaratildi: ${order.orderNumber}');
                 } catch (e) {
                   setS(() => isSaving = false);
@@ -493,45 +548,12 @@ class _OrderScreenState extends State<OrderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
-      appBar: AppBar(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        title: const Text('Buyurtma'),
-        actions: [
-          if (_currentOrder != null)
-            IconButton(
-              icon: const Icon(Icons.close),
-              tooltip: 'Yopish',
-              onPressed: () => setState(() {
-                _currentOrder = null;
-                _results = [];
-                _expenseResults = [];
-                _orderLines = [];
-                _skippedRows = [];
-                _orderExpenseDate = null;
-                _status = 'Excel fayl tanlang';
-              }),
-            ),
-        ],
-      ),
-      body: Column(children: [
-        if (_currentOrder == null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _primary, foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 48),
-              ),
-              onPressed: _showOrderDialog,
-              icon: const Icon(Icons.add_box_outlined),
-              label: const Text('Yangi buyurtma yaratish'),
-            ),
-          )
-        else
-          Container(
+    return Container(
+      color: const Color(0xFFF0F4F8),
+      child: _currentOrder == null
+          ? _buildEmptyState()
+          : Column(children: [
+        Container(
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -670,4 +692,228 @@ class _OrderScreenState extends State<OrderScreen> {
       ]),
     );
   }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 820),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AppCard(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.indigo50,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              'Tezkor amal',
+                              style: TextStyle(
+                                color: AppColors.indigo600,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Yangi buyurtma yaratish',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.text,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            "Shtrix kodlarni Excel fayldan yuklab, mahsulotlarni tekshiring va hisob-kitobni boshlang.",
+                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 20),
+                    FilledButton.icon(
+                      onPressed: _showOrderDialog,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Yangi buyurtma'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Excel fayl yuklash',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      '.xlsx, .xls yoki .csv',
+                      style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                    ),
+                    const SizedBox(height: 16),
+                    _ExcelDropZone(
+                      loading: _isLoading,
+                      onTap: _uploadExcel,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExcelDropZone extends StatefulWidget {
+  final bool loading;
+  final VoidCallback? onTap;
+
+  const _ExcelDropZone({
+    required this.loading,
+    this.onTap,
+  });
+
+  @override
+  State<_ExcelDropZone> createState() => _ExcelDropZoneState();
+}
+
+class _ExcelDropZoneState extends State<_ExcelDropZone> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final animate = !MediaQuery.of(context).disableAnimations;
+    return MouseRegion(
+      cursor: widget.loading ? SystemMouseCursors.basic : SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0.0, end: _hovered ? 1.0 : 0.0),
+        duration: animate ? const Duration(milliseconds: 150) : Duration.zero,
+        curve: Curves.easeOutCubic,
+        builder: (context, t, _) {
+          final borderColor = Color.lerp(
+            const Color(0xFFCBD5E1),
+            AppColors.indigo500,
+            t,
+          )!;
+          final backgroundColor = Color.lerp(
+            Colors.transparent,
+            AppColors.indigo50,
+            t,
+          )!;
+          final iconColor = Color.lerp(
+            AppColors.secondaryText,
+            AppColors.indigo600,
+            t,
+          )!;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.loading ? null : widget.onTap,
+            child: CustomPaint(
+              foregroundPainter: _DashedBorderPainter(color: borderColor),
+              child: Container(
+                height: 160,
+                decoration: BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: widget.loading
+                      ? const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SkeletonBox(width: 200, height: 16),
+                            SizedBox(height: 12),
+                            SkeletonBox(width: 140, height: 12),
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Transform.scale(
+                              scale: 1 + (0.08 * t),
+                              child: Icon(
+                                Icons.upload_file_outlined,
+                                size: 42,
+                                color: iconColor,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Excel faylni tanlash uchun bosing',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: iconColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final Color color;
+
+  const _DashedBorderPainter({required this.color});
+
+  static const double _radius = 12;
+  static const double _dashLength = 6;
+  static const double _gapLength = 4;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(0.75, 0.75, size.width - 1.5, size.height - 1.5),
+        Radius.circular(_radius),
+      ));
+    for (final metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        final end = distance + _dashLength < metric.length
+            ? distance + _dashLength
+            : metric.length;
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance = end + _gapLength;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
