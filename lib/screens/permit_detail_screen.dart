@@ -8,6 +8,8 @@ import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_format.dart';
 import '../widgets/app_card.dart';
+import '../widgets/permit_material_dialog.dart';
+import '../widgets/raw_material_picker.dart';
 
 class PermitDetailScreen extends StatefulWidget {
   final int permitId;
@@ -24,6 +26,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   bool _isLoading = true;
   String? _error;
   bool _onlyUnlinked = false;
+  bool _materialBusy = false;
+  List<Map<String, dynamic>>? _rawMaterialsCatalog;
 
   @override
   void initState() {
@@ -31,9 +35,9 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool showLoader = true}) async {
     setState(() {
-      _isLoading = true;
+      if (showLoader) _isLoading = true;
       _error = null;
     });
     try {
@@ -50,9 +54,165 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         _isLoading = false;
         _error = message;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+      _showError(message);
+    }
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>?> _ensureCatalog() async {
+    final cached = _rawMaterialsCatalog;
+    if (cached != null) return cached;
+    try {
+      final catalog = await _api.getRawMaterialsCatalog();
+      if (!mounted) return null;
+      setState(() => _rawMaterialsCatalog = catalog);
+      return catalog;
+    } catch (e) {
+      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      return null;
+    }
+  }
+
+  int _nextLineNo() {
+    var maxLineNo = 0;
+    for (final item in _list(_permit?['materials'])) {
+      final lineNo = _asInt(item['line_no']);
+      if (lineNo != null && lineNo > maxLineNo) {
+        maxLineNo = lineNo;
+      }
+    }
+    return maxLineNo + 1;
+  }
+
+  Map<String, dynamic> _materialPutPayload(
+    Map<String, dynamic> material, {
+    required int? rawMaterialId,
+  }) {
+    return {
+      'line_no': _asInt(material['line_no']),
+      'name': _text(material['name']),
+      'tnved': _nullText(material['tnved']),
+      'net_kg': _asDouble(material['net_kg']),
+      'value_usd': _asDouble(material['value_usd']),
+      'section': _nullText(material['section']),
+      'raw_material_id': rawMaterialId,
+    };
+  }
+
+  Future<void> _openMaterialDialog([Map<String, dynamic>? material]) async {
+    if (_materialBusy) return;
+    setState(() => _materialBusy = true);
+    List<Map<String, dynamic>>? catalog;
+    try {
+      catalog = await _ensureCatalog();
+    } finally {
+      if (mounted) setState(() => _materialBusy = false);
+    }
+    if (catalog == null || !mounted) return;
+
+    final saved = await showPermitMaterialDialog(
+      context,
+      api: _api,
+      permitId: widget.permitId,
+      catalog: catalog,
+      nextLineNo: _nextLineNo(),
+      material: material,
+    );
+    if (saved != true || !mounted) return;
+
+    setState(() => _materialBusy = true);
+    try {
+      await _load(showLoader: false);
+    } finally {
+      if (mounted) setState(() => _materialBusy = false);
+    }
+  }
+
+  Future<void> _openLinkMaterial(Map<String, dynamic> material) async {
+    if (_materialBusy) return;
+    setState(() => _materialBusy = true);
+    List<Map<String, dynamic>>? catalog;
+    try {
+      catalog = await _ensureCatalog();
+    } finally {
+      if (mounted) setState(() => _materialBusy = false);
+    }
+    if (catalog == null || !mounted) return;
+
+    final currentRawId = _asInt(material['raw_material_id']);
+    final result = await showRawMaterialPicker(
+      context,
+      catalog: catalog,
+      currentId: currentRawId,
+      suggestionsFor: _text(material['name']),
+    );
+    if (result == null || !mounted) return;
+    if (result.rawMaterialId == currentRawId) return;
+
+    final materialId = _asInt(material['id']);
+    if (materialId == null) {
+      _showError('Xom ashyo qatorining ID topilmadi');
+      return;
+    }
+
+    setState(() => _materialBusy = true);
+    try {
+      await _api.updatePermitMaterial(
+        widget.permitId,
+        materialId,
+        _materialPutPayload(material, rawMaterialId: result.rawMaterialId),
       );
+      await _load(showLoader: false);
+    } catch (e) {
+      _showError(ApiErrorMessage.exceptionFromError(e).message);
+    } finally {
+      if (mounted) setState(() => _materialBusy = false);
+    }
+  }
+
+  Future<void> _confirmDeleteMaterial(Map<String, dynamic> material) async {
+    if (_materialBusy) return;
+    final materialId = _asInt(material['id']);
+    if (materialId == null) return;
+
+    final name = _text(material['name']);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Qatorni o'chirish"),
+        content: Text("$name qatori o'chiriladi."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Bekor'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text("O'chirish"),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _materialBusy = true);
+    try {
+      await _api.deletePermitMaterial(widget.permitId, materialId);
+      await _load(showLoader: false);
+    } catch (e) {
+      _showError(ApiErrorMessage.exceptionFromError(e).message);
+    } finally {
+      if (mounted) setState(() => _materialBusy = false);
     }
   }
 
@@ -111,11 +271,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     final lines = _list(permit['product_lines']);
     final materials = _list(permit['materials']);
     final products = _list(permit['products']);
-    final visibleMaterials = _onlyUnlinked
-        ? materials
-            .where((item) => _asInt(item['raw_material_id']) == null)
-            .toList()
-        : materials;
+    final unlinkedMaterials = materials
+        .where((item) => _asInt(item['raw_material_id']) == null)
+        .toList();
+    final visibleMaterials = _onlyUnlinked ? unlinkedMaterials : materials;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -133,10 +292,39 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         _section(
           title: 'Xom ashyo qatorlari',
           count: materials.length,
-          trailing: FilterChip(
-            label: const Text("Bog'lanmaganlar"),
-            selected: _onlyUnlinked,
-            onSelected: (value) => setState(() => _onlyUnlinked = value),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                "Bog'lanmagan: ${unlinkedMaterials.length} / ${materials.length}",
+                style: const TextStyle(
+                  color: AppColors.secondaryText,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(width: 10),
+              FilterChip(
+                label: const Text("Bog'lanmaganlar"),
+                selected: _onlyUnlinked,
+                onSelected: _materialBusy
+                    ? null
+                    : (value) => setState(() => _onlyUnlinked = value),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.tonal(
+                onPressed: _materialBusy ? null : () => _openMaterialDialog(),
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: const Text('+ Qator'),
+              ),
+            ],
           ),
           child: visibleMaterials.isEmpty
               ? _emptyRow(
@@ -295,11 +483,11 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   }
 
   Widget _materialsTable(List<Map<String, dynamic>> materials) {
-    const flex = [1, 3, 2, 2, 2];
+    const flex = [1, 3, 2, 2, 2, 3];
     return Column(
       children: [
         _tableHeader(
-          const ['№', 'Nomi', "Bo'lim", 'Netto, kg', 'Holat'],
+          const ['№', 'Nomi', "Bo'lim", 'Netto, kg', 'Holat', 'Amallar'],
           flex,
         ),
         for (var i = 0; i < materials.length; i++) ...[
@@ -311,10 +499,56 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               _cell(_text(materials[i]['section'])),
               _cell(_text(materials[i]['net_kg'])),
               _linkedBadge(_asInt(materials[i]['raw_material_id']) != null),
+              _materialActions(materials[i]),
             ],
             flex,
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _materialActions(Map<String, dynamic> material) {
+    final linked = _asInt(material['raw_material_id']) != null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!linked)
+          FilledButton.tonal(
+            onPressed: _materialBusy ? null : () => _openLinkMaterial(material),
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: const Text("Bog'lash"),
+          ),
+        IconButton(
+          tooltip: 'Tahrirlash',
+          onPressed: _materialBusy ? null : () => _openMaterialDialog(material),
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+        ),
+        IconButton(
+          tooltip: "O'chirish",
+          onPressed:
+              _materialBusy ? null : () => _confirmDeleteMaterial(material),
+          icon: const Icon(
+            Icons.delete_outline,
+            size: 18,
+            color: Color(0xFFDC2626),
+          ),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+        ),
       ],
     );
   }
@@ -464,6 +698,16 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
 }
 
 String _text(dynamic value) => value == null ? '' : value.toString();
+
+String? _nullText(dynamic value) {
+  final text = _text(value).trim();
+  return text.isEmpty ? null : text;
+}
+
+double? _asDouble(dynamic value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '');
+}
 
 int? _asInt(dynamic value) {
   if (value is int) return value;
