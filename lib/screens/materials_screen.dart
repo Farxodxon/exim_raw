@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/api_service.dart';
 import '../models/product.dart';
 import '../widgets/app_motion.dart';
@@ -21,6 +22,52 @@ String _isoDate(DateTime date) {
   final m = date.month.toString().padLeft(2, '0');
   final d = date.day.toString().padLeft(2, '0');
   return '$y-$m-$d';
+}
+
+class _DeclarationNumberInputFormatter extends TextInputFormatter {
+  const _DeclarationNumberInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final masked = maskDeclarationDigits(newValue.text);
+    return TextEditingValue(
+      text: masked,
+      selection: TextSelection.collapsed(offset: masked.length),
+    );
+  }
+}
+
+class _AmountInputFormatter extends TextInputFormatter {
+  const _AmountInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final raw = newValue.text.replaceAll(',', '.');
+    final buffer = StringBuffer();
+    var hasDot = false;
+    var decimals = 0;
+    for (final unit in raw.codeUnits) {
+      if (unit >= 48 && unit <= 57) {
+        if (hasDot) {
+          if (decimals >= 3) {
+            continue;
+          }
+          decimals++;
+        }
+        buffer.writeCharCode(unit);
+      } else if (unit == 46 && !hasDot) {
+        hasDot = true;
+        buffer.writeCharCode(unit);
+      }
+    }
+    final formatted = buffer.toString();
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
 }
 
 class MaterialsScreen extends StatefulWidget {
@@ -187,6 +234,12 @@ class _MaterialsScreenState extends State<MaterialsScreen>
             : DateTime.now().toString().substring(0, 10));
     var dateManuallyEdited = false;
     final formKey = GlobalKey<FormState>();
+    final nettoKey = GlobalKey<FormFieldState<String>>();
+    final bruttoKey = GlobalKey<FormFieldState<String>>();
+    final docKey = GlobalKey<FormFieldState<String>>();
+    final nettoFocus = FocusNode();
+    final bruttoFocus = FocusNode();
+    final docFocus = FocusNode();
     showDialog(context: context, builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
         title: Text(editing ? 'Kirimni tahrirlash' : 'Siryo kirim',
@@ -204,33 +257,44 @@ class _MaterialsScreenState extends State<MaterialsScreen>
             ),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: TextFormField(controller: nettoCtrl,
-                keyboardType: TextInputType.number,
+              Expanded(child: TextFormField(
+                key: nettoKey,
+                controller: nettoCtrl,
+                focusNode: nettoFocus,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: const [_AmountInputFormatter()],
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 decoration: const InputDecoration(labelText: 'Netto (kg) *', border: OutlineInputBorder(), isDense: true),
-                validator: (v) => parsePositiveKg(v) == null ? 'Musbat son kiriting' : null)),
+                validator: validateNettoKg,
+                onChanged: (v) {
+                  bruttoKey.currentState?.validate();
+                })),
               const SizedBox(width: 10),
-              Expanded(child: TextFormField(controller: bruttoCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Brutto (kg)', border: OutlineInputBorder(), isDense: true))),
+              Expanded(child: TextFormField(
+                key: bruttoKey,
+                controller: bruttoCtrl,
+                focusNode: bruttoFocus,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: const [_AmountInputFormatter()],
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                decoration: const InputDecoration(labelText: 'Brutto (kg)', border: OutlineInputBorder(), isDense: true),
+                validator: (v) => validateBruttoKg(v, nettoCtrl.text))),
             ]),
             const SizedBox(height: 12),
             TextFormField(
+              key: docKey,
               controller: docCtrl,
+              focusNode: docFocus,
+              keyboardType: TextInputType.number,
+              inputFormatters: const [_DeclarationNumberInputFormatter()],
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               decoration: const InputDecoration(
                 labelText: 'Deklaratsiya raqami *',
                 hintText: '26003/22.06.2026/0051840',
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
-              validator: (v) {
-                if ((v ?? '').trim().isEmpty) {
-                  return 'Deklaratsiya raqami majburiy';
-                }
-                if (parseDeclarationNumber(v) == null) {
-                  return "Deklaratsiya raqami formati noto'g'ri. Namuna: 26003/22.06.2026/0051840";
-                }
-                return null;
-              },
+              validator: declarationLiveError,
               onChanged: (v) {
                 final parsed = parseDeclarationNumber(v);
                 if (parsed != null && !dateManuallyEdited) {
@@ -255,15 +319,22 @@ class _MaterialsScreenState extends State<MaterialsScreen>
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white),
             onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
+              if (!formKey.currentState!.validate()) {
+                if (nettoKey.currentState?.hasError ?? false) {
+                  nettoFocus.requestFocus();
+                } else if (bruttoKey.currentState?.hasError ?? false) {
+                  bruttoFocus.requestFocus();
+                } else if (docKey.currentState?.hasError ?? false) {
+                  docFocus.requestFocus();
+                }
+                return;
+              }
               try {
                 final declaration = parseDeclarationNumber(docCtrl.text);
                 final payload = {
                   'raw_material_id': selectedMat,
-                  'netto_kg': parsePositiveKg(nettoCtrl.text),
-                  'brutto_kg': bruttoCtrl.text.trim().isEmpty
-                      ? null
-                      : double.tryParse(bruttoCtrl.text.trim()),
+                  'netto_kg': parseKgInput(nettoCtrl.text),
+                  'brutto_kg': parseKgInput(bruttoCtrl.text),
                   'doc_number':
                       declaration?.normalized ?? docCtrl.text.trim(),
                   'permit_number': permitCtrl.text.trim(),

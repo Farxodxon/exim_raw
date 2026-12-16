@@ -52,3 +52,44 @@ DeclarationNumber? parseDeclarationNumber(String? input) {
     date: date,
   );
 }
+
+final RegExp _nonDigitPattern = RegExp(r'[^0-9]');
+
+/// [input] dagi raqamlardan BYuD qolipini maskalaydi.
+///
+/// Raqam bo'lmagan belgilar olib tashlanadi, ko'pi bilan 20 raqam qoldiriladi
+/// va ajratgichlar qo'yiladi: 5-raqamdan keyin `/`, 7-raqamdan keyin `.`,
+/// 9-raqamdan keyin `.`, 13-raqamdan keyin `/`.
+String maskDeclarationDigits(String input) {
+  final digits = input.replaceAll(_nonDigitPattern, '');
+  final limited = digits.length > 20 ? digits.substring(0, 20) : digits;
+  final buffer = StringBuffer();
+  for (var i = 0; i < limited.length; i++) {
+    if (i == 5 || i == 13) {
+      buffer.write('/');
+    }
+    if (i == 7 || i == 9) {
+      buffer.write('.');
+    }
+    buffer.write(limited[i]);
+  }
+  return buffer.toString();
+}
+
+/// Deklaratsiya maydoni uchun jonli tekshiruv xabari.
+///
+/// Yaroqli bo'lsa `null` qaytaradi.
+String? declarationLiveError(String? input) {
+  final normalized = (input ?? '').replaceAll(_whitespacePattern, '');
+  if (normalized.isEmpty) {
+    return 'Deklaratsiya raqami majburiy';
+  }
+  if (parseDeclarationNumber(normalized) != null) {
+    return null;
+  }
+  final digits = normalized.replaceAll(_nonDigitPattern, '');
+  if (digits.length < 20) {
+    return "Raqam to'liq emas. Namuna: 26003/22.06.2026/0051840";
+  }
+  return "Sana noto'g'ri";
+}
