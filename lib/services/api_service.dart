@@ -68,6 +68,22 @@ class ApiService {
     return res;
   }
 
+  Future<http.Response> _sendApi(
+    String method,
+    Uri uri, {
+    Map<String, dynamic>? body,
+  }) async {
+    try {
+      final res = await _send(method, uri, body: body);
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        return res;
+      }
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    } catch (e) {
+      throw ApiErrorMessage.exceptionFromError(e);
+    }
+  }
+
   // ─── RAW MATERIALS ───────────────────────────────────────────────────────────
 
   Future<List<RawMaterial>> getRawMaterialsList() async {
@@ -423,6 +439,155 @@ class ApiService {
     final res = await _send('GET', uri);
     if (res.statusCode == 200) return List<Map<String, dynamic>>.from(jsonDecode(res.body));
     throw Exception('Xato: ${res.statusCode}');
+  }
+
+  // --- PERMITS / OWN COMPANY -------------------------------------------------
+
+  Future<List<Map<String, dynamic>>> getPermits() async {
+    final res = await _sendApi('GET', Uri.parse('$baseUrl/api/permits'));
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    return List<Map<String, dynamic>>.from(decoded['permits'] as List);
+  }
+
+  Future<Map<String, dynamic>> getPermit(int id) async {
+    final res = await _sendApi(
+      'GET',
+      Uri.parse('$baseUrl/api/permits/$id'),
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createPermit(Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'POST',
+      Uri.parse('$baseUrl/api/permits'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updatePermit(
+      int id, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'PUT',
+      Uri.parse('$baseUrl/api/permits/$id'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<void> deletePermit(int id) async {
+    await _sendApi('DELETE', Uri.parse('$baseUrl/api/permits/$id'));
+  }
+
+  Future<Map<String, dynamic>> addPermitLine(
+      int permitId, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'POST',
+      Uri.parse('$baseUrl/api/permits/$permitId/lines'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updatePermitLine(
+      int permitId, int lineId, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'PUT',
+      Uri.parse('$baseUrl/api/permits/$permitId/lines/$lineId'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<void> deletePermitLine(int permitId, int lineId) async {
+    await _sendApi(
+      'DELETE',
+      Uri.parse('$baseUrl/api/permits/$permitId/lines/$lineId'),
+    );
+  }
+
+  Future<Map<String, dynamic>> addPermitMaterial(
+      int permitId, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'POST',
+      Uri.parse('$baseUrl/api/permits/$permitId/materials'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updatePermitMaterial(
+      int permitId, int materialId, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'PUT',
+      Uri.parse('$baseUrl/api/permits/$permitId/materials/$materialId'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<void> deletePermitMaterial(int permitId, int materialId) async {
+    await _sendApi(
+      'DELETE',
+      Uri.parse('$baseUrl/api/permits/$permitId/materials/$materialId'),
+    );
+  }
+
+  Future<Map<String, dynamic>> addPermitProduct(
+      int permitId, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'POST',
+      Uri.parse('$baseUrl/api/permits/$permitId/products'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updatePermitProduct(
+      int permitId, int productId, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'PUT',
+      Uri.parse('$baseUrl/api/permits/$permitId/products/$productId'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<void> deletePermitProduct(int permitId, int productId) async {
+    await _sendApi(
+      'DELETE',
+      Uri.parse('$baseUrl/api/permits/$permitId/products/$productId'),
+    );
+  }
+
+  Future<Map<String, dynamic>> getOwnCompany() async {
+    final res = await _sendApi('GET', Uri.parse('$baseUrl/api/own-company'));
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> createOwnCompany(
+      Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'POST',
+      Uri.parse('$baseUrl/api/own-company'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateOwnCompany(
+      int id, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'PUT',
+      Uri.parse('$baseUrl/api/own-company/$id'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<void> deleteOwnCompany(int id) async {
+    await _sendApi('DELETE', Uri.parse('$baseUrl/api/own-company/$id'));
   }
 
 }

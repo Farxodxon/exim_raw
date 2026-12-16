@@ -32,5 +32,43 @@ void main() {
       final warnings = ApiErrorMessage.warnings('{"warnings":["Birinchi","Ikkinchi"]}');
       expect(warnings, ['Birinchi', 'Ikkinchi']);
     });
+
+    test("PERMIT_MATERIAL_IN_USE xabarini tushunarli ko'rsatadi", () {
+      final result = ApiErrorMessage.response(
+        '{"code":"PERMIT_MATERIAL_IN_USE","error":"used"}',
+        409,
+      );
+      expect(
+        result,
+        "Bu xom ashyo qatori kirimlarda ishlatilgan, o'zgartirib yoki o'chirib bo'lmaydi",
+      );
+    });
+
+    test("PARTNER_IN_USE xabarini tushunarli ko'rsatadi", () {
+      final result = ApiErrorMessage.response(
+        '{"code":"PARTNER_IN_USE","error":"in_use"}',
+        409,
+      );
+      expect(
+        result,
+        "Hamkorga bog'langan buyurtmalar bor, o'chirib bo'lmaydi",
+      );
+    });
+
+    test("COMPANY_EXISTS xabarini tushunarli ko'rsatadi", () {
+      final result = ApiErrorMessage.response(
+        '{"code":"COMPANY_EXISTS","error":"exists"}',
+        409,
+      );
+      expect(result, "Kompaniya ma'lumoti allaqachon mavjud");
+    });
+
+    test("PERMIT_PRODUCT_EXISTS xabarini tushunarli ko'rsatadi", () {
+      final result = ApiErrorMessage.response(
+        '{"code":"PERMIT_PRODUCT_EXISTS","error":"exists"}',
+        409,
+      );
+      expect(result, "Bu mahsulot ushbu ruxsatnomada allaqachon bor");
+    });
   });
 }
