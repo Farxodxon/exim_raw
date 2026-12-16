@@ -51,6 +51,8 @@ class ApiErrorMessage {
     'PARTNER_NOT_FOUND': "Hamkor topilmadi",
     'DECLARATION_NUMBER_REQUIRED': "Deklaratsiya raqami majburiy. Namuna: 26003/22.06.2026/0051840",
     'DECLARATION_NUMBER_INVALID': "Deklaratsiya raqami formati noto'g'ri. Namuna: 26003/22.06.2026/0051840",
+    'INCOME_SOURCE_INVALID': "Kirim manbasi noto'g'ri",
+    'DOC_NUMBER_TOO_LONG': "Hujjat raqami 100 belgidan oshmasligi kerak",
     'CUSTOMS_POST_UNKNOWN': "Bojxona posti topilmadi",
     'CUSTOMS_POST_CODE_INVALID': "Bojxona posti kodi 5 xonali raqam bo'lishi kerak",
     'CUSTOMS_POST_NAME_REQUIRED': "Bojxona posti nomi majburiy",

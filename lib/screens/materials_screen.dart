@@ -9,6 +9,7 @@ import '../utils/material_income.dart';
 import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/declaration_number.dart';
+import '../core/income_source.dart';
 import '../theme/app_theme.dart';
 
 String _fmtDate(dynamic value) {
@@ -218,6 +219,9 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   void _addIncomeDialog([Map<String, dynamic>? income]) {
     if (_materials.isEmpty) { _msg("Avval siryo qo'shing", err: true); return; }
     final editing = income != null;
+    var incomeSource = income != null
+        ? normalizeIncomeSource(income['source']?.toString())
+        : kIncomeSourceImport;
     final materialIds = _materials.map((m) => m['id'] as int).toSet();
     final incomeMatId = int.tryParse(income?['raw_material_id']?.toString() ?? '');
     int? selectedMat = editing && incomeMatId != null && materialIds.contains(incomeMatId)
@@ -246,6 +250,36 @@ class _MaterialsScreenState extends State<MaterialsScreen>
             style: const TextStyle(fontWeight: FontWeight.bold)),
         content: SizedBox(width: 400, child: Form(key: formKey, child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Manba', style: TextStyle(fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 6),
+            SegmentedButton<String>(
+              segments: [
+                ButtonSegment<String>(
+                  value: kIncomeSourceImport,
+                  label: Text(incomeSourceLabel(kIncomeSourceImport)),
+                ),
+                ButtonSegment<String>(
+                  value: kIncomeSourceLocal,
+                  label: Text(incomeSourceLabel(kIncomeSourceLocal)),
+                ),
+              ],
+              selected: {incomeSource},
+              onSelectionChanged: editing
+                  ? null
+                  : (selected) {
+                      final next = selected.first;
+                      if (next == incomeSource) return;
+                      setS(() {
+                        incomeSource = next;
+                        docCtrl.clear();
+                      });
+                      docKey.currentState?.reset();
+                    },
+            ),
+            const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               value: selectedMat,
               isExpanded: true,
@@ -281,27 +315,42 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                 validator: (v) => validateBruttoKg(v, nettoCtrl.text))),
             ]),
             const SizedBox(height: 12),
-            TextFormField(
-              key: docKey,
-              controller: docCtrl,
-              focusNode: docFocus,
-              keyboardType: TextInputType.number,
-              inputFormatters: const [_DeclarationNumberInputFormatter()],
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              decoration: const InputDecoration(
-                labelText: 'Deklaratsiya raqami *',
-                hintText: '26003/22.06.2026/0051840',
-                border: OutlineInputBorder(),
-                isDense: true,
+            if (incomeSource == kIncomeSourceImport)
+              TextFormField(
+                key: docKey,
+                controller: docCtrl,
+                focusNode: docFocus,
+                keyboardType: TextInputType.number,
+                inputFormatters: const [_DeclarationNumberInputFormatter()],
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                decoration: const InputDecoration(
+                  labelText: 'Deklaratsiya raqami *',
+                  hintText: '26003/22.06.2026/0051840',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                validator: declarationLiveError,
+                onChanged: (v) {
+                  final parsed = parseDeclarationNumber(v);
+                  if (parsed != null && !dateManuallyEdited) {
+                    dateCtrl.text = _isoDate(parsed.date);
+                  }
+                },
+              )
+            else
+              TextFormField(
+                key: docKey,
+                controller: docCtrl,
+                focusNode: docFocus,
+                inputFormatters: [LengthLimitingTextInputFormatter(100)],
+                autovalidateMode: AutovalidateMode.onUserInteraction,
+                decoration: const InputDecoration(
+                  labelText: 'Hujjat raqami (ixtiyoriy)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                validator: validateLocalDocNumber,
               ),
-              validator: declarationLiveError,
-              onChanged: (v) {
-                final parsed = parseDeclarationNumber(v);
-                if (parsed != null && !dateManuallyEdited) {
-                  dateCtrl.text = _isoDate(parsed.date);
-                }
-              },
-            ),
             const SizedBox(height: 12),
             TextFormField(controller: permitCtrl, decoration: const InputDecoration(
               labelText: 'Ruxsatnoma raqami', border: OutlineInputBorder(), isDense: true)),
@@ -330,15 +379,23 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                 return;
               }
               try {
-                final declaration = parseDeclarationNumber(docCtrl.text);
-                final payload = {
+                final String? docNumber;
+                if (incomeSource == kIncomeSourceImport) {
+                  final declaration = parseDeclarationNumber(docCtrl.text);
+                  docNumber =
+                      declaration?.normalized ?? docCtrl.text.trim();
+                } else {
+                  final trimmedDoc = docCtrl.text.trim();
+                  docNumber = trimmedDoc.isEmpty ? null : trimmedDoc;
+                }
+                final Map<String, dynamic> payload = {
                   'raw_material_id': selectedMat,
                   'netto_kg': parseKgInput(nettoCtrl.text),
                   'brutto_kg': parseKgInput(bruttoCtrl.text),
-                  'doc_number':
-                      declaration?.normalized ?? docCtrl.text.trim(),
+                  'doc_number': docNumber,
                   'permit_number': permitCtrl.text.trim(),
                   'income_date': dateCtrl.text.trim(),
+                  if (!editing) 'source': incomeSource,
                 };
                 dynamic result;
                 if (editing) {
@@ -536,6 +593,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
         itemCount: _incomes.length,
         itemBuilder: (ctx, i) {
           final inc = _incomes[i];
+          final incomeSource = normalizeIncomeSource(inc['source']?.toString());
           return FadeSlideIn(index: i, child: Container(
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12),
@@ -544,7 +602,18 @@ class _MaterialsScreenState extends State<MaterialsScreen>
               leading: const CircleAvatar(
                 backgroundColor: Color(0xFFE8F5E9),
                 child: Icon(Icons.arrow_downward, color: Colors.green)),
-              title: Text(inc['material_name'] ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Row(children: [
+                Expanded(
+                  child: Text(inc['material_name'] ?? '',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: 6),
+                _badge(
+                  incomeSourceLabel(incomeSource),
+                  incomeSource == kIncomeSourceLocal ? Colors.orange : Colors.blue,
+                ),
+              ]),
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('Netto: ${inc['netto_kg']} kg  |  Brutto: ${inc['brutto_kg'] ?? '-'} kg',
                     style: const TextStyle(fontSize: 12)),

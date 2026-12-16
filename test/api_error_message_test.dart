@@ -115,5 +115,19 @@ void main() {
         expect(result, entry.value, reason: entry.key);
       }
     });
+
+    test("kirim manbasi xato kodlari uchun o'zbekcha xabarlar", () {
+      final expected = {
+        'INCOME_SOURCE_INVALID': "Kirim manbasi noto'g'ri",
+        'DOC_NUMBER_TOO_LONG': "Hujjat raqami 100 belgidan oshmasligi kerak",
+      };
+      for (final entry in expected.entries) {
+        final result = ApiErrorMessage.response(
+          '{"code":"${entry.key}","error":"raw"}',
+          400,
+        );
+        expect(result, entry.value, reason: entry.key);
+      }
+    });
   });
 }
