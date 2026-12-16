@@ -7,12 +7,20 @@ import '../widgets/linked_product_card.dart';
 import '../utils/material_income.dart';
 import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
+import '../core/declaration_number.dart';
 import '../theme/app_theme.dart';
 
 String _fmtDate(dynamic value) {
   final s = value?.toString().trim() ?? '';
   if (s.isEmpty) return '-';
   return s.length >= 10 ? s.substring(0, 10) : s;
+}
+
+String _isoDate(DateTime date) {
+  final y = date.year.toString().padLeft(4, '0');
+  final m = date.month.toString().padLeft(2, '0');
+  final d = date.day.toString().padLeft(2, '0');
+  return '$y-$m-$d';
 }
 
 class MaterialsScreen extends StatefulWidget {
@@ -177,6 +185,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
         text: incomeDate.length >= 10
             ? incomeDate.substring(0, 10)
             : DateTime.now().toString().substring(0, 10));
+    var dateManuallyEdited = false;
     final formKey = GlobalKey<FormState>();
     showDialog(context: context, builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
@@ -205,15 +214,40 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                 decoration: const InputDecoration(labelText: 'Brutto (kg)', border: OutlineInputBorder(), isDense: true))),
             ]),
             const SizedBox(height: 12),
-            TextFormField(controller: docCtrl, decoration: const InputDecoration(
-              labelText: 'Deklaratsiya raqami *', border: OutlineInputBorder(), isDense: true),
-              validator: (v) => v == null || v.trim().isEmpty ? 'Majburiy' : null),
+            TextFormField(
+              controller: docCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Deklaratsiya raqami *',
+                hintText: '26003/22.06.2026/0051840',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              validator: (v) {
+                if ((v ?? '').trim().isEmpty) {
+                  return 'Deklaratsiya raqami majburiy';
+                }
+                if (parseDeclarationNumber(v) == null) {
+                  return "Deklaratsiya raqami formati noto'g'ri. Namuna: 26003/22.06.2026/0051840";
+                }
+                return null;
+              },
+              onChanged: (v) {
+                final parsed = parseDeclarationNumber(v);
+                if (parsed != null && !dateManuallyEdited) {
+                  dateCtrl.text = _isoDate(parsed.date);
+                }
+              },
+            ),
             const SizedBox(height: 12),
             TextFormField(controller: permitCtrl, decoration: const InputDecoration(
               labelText: 'Ruxsatnoma raqami', border: OutlineInputBorder(), isDense: true)),
             const SizedBox(height: 12),
-            TextFormField(controller: dateCtrl, decoration: const InputDecoration(
-              labelText: 'Sana', border: OutlineInputBorder(), isDense: true)),
+            TextFormField(
+              controller: dateCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Sana', border: OutlineInputBorder(), isDense: true),
+              onChanged: (v) => dateManuallyEdited = true,
+            ),
           ]),
         ))),
         actions: [
@@ -223,13 +257,15 @@ class _MaterialsScreenState extends State<MaterialsScreen>
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               try {
+                final declaration = parseDeclarationNumber(docCtrl.text);
                 final payload = {
                   'raw_material_id': selectedMat,
                   'netto_kg': parsePositiveKg(nettoCtrl.text),
                   'brutto_kg': bruttoCtrl.text.trim().isEmpty
                       ? null
                       : double.tryParse(bruttoCtrl.text.trim()),
-                  'doc_number': docCtrl.text.trim(),
+                  'doc_number':
+                      declaration?.normalized ?? docCtrl.text.trim(),
                   'permit_number': permitCtrl.text.trim(),
                   'income_date': dateCtrl.text.trim(),
                 };

@@ -70,5 +70,32 @@ void main() {
       );
       expect(result, "Bu mahsulot ushbu ruxsatnomada allaqachon bor");
     });
+
+    test("yangi xato kodlari uchun o'zbekcha xabarlar", () {
+      final expected = {
+        'DECLARATION_NUMBER_REQUIRED':
+            "Deklaratsiya raqami majburiy. Namuna: 26003/22.06.2026/0051840",
+        'DECLARATION_NUMBER_INVALID':
+            "Deklaratsiya raqami formati noto'g'ri. Namuna: 26003/22.06.2026/0051840",
+        'CUSTOMS_POST_UNKNOWN': "Bojxona posti topilmadi",
+        'CUSTOMS_POST_CODE_INVALID':
+            "Bojxona posti kodi 5 xonali raqam bo'lishi kerak",
+        'CUSTOMS_POST_NAME_REQUIRED': "Bojxona posti nomi majburiy",
+        'CUSTOMS_POST_EXISTS':
+            "Bunday kodli bojxona posti allaqachon mavjud",
+        'CUSTOMS_POST_NOT_FOUND': "Bojxona posti topilmadi",
+        'CUSTOMS_POST_IN_USE':
+            "Bojxona posti kirimlarda ishlatilgan, o'chirib bo'lmaydi",
+        'PERMIT_CHILDREN_LOCKED':
+            "Ruxsatnomaga bog'langan ma'lumotlar bor, o'zgartirib bo'lmaydi",
+      };
+      for (final entry in expected.entries) {
+        final result = ApiErrorMessage.response(
+          '{"code":"${entry.key}","error":"raw"}',
+          400,
+        );
+        expect(result, entry.value, reason: entry.key);
+      }
+    });
   });
 }
