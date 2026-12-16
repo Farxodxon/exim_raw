@@ -4,6 +4,9 @@ import 'package:exim_raw/screens/orders_history_screen.dart';
 import 'package:exim_raw/screens/materials_screen.dart';
 import 'package:exim_raw/screens/partners_screen.dart';
 import 'package:exim_raw/screens/login_screen.dart';
+import 'package:exim_raw/core/app_shell_controller.dart';
+import 'package:exim_raw/theme/app_theme.dart';
+import 'package:exim_raw/widgets/app_shell.dart';
 import 'package:exim_raw/services/api_service.dart';
 import 'package:exim_raw/services/auth_storage.dart';
 import 'package:flutter/material.dart';
@@ -32,10 +35,7 @@ class MyApp extends StatelessWidget {
       navigatorKey: navigatorKey,
       title: 'Exim Raw Control',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1565C0)),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.light,
       home: const AuthGate(),
       routes: {
         '/login': (_) => const LoginScreen(),
@@ -78,6 +78,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   String _email = '';
+  final AppShellController _shellController = AppShellController();
 
   final List<Widget> _screens = const [
     OrderScreen(),
@@ -85,6 +86,19 @@ class _HomeScreenState extends State<HomeScreen> {
     MaterialsScreen(),
     ProductsScreen(),
     PartnersScreen(),
+  ];
+
+  late final List<NavItem> _navItems = [
+    NavItem(id: 'order', label: 'Buyurtma', icon: Icons.upload_file_outlined,
+        builder: (_) => _screens[0]),
+    NavItem(id: 'history', label: 'Tarix', icon: Icons.receipt_long_outlined,
+        builder: (_) => _screens[1]),
+    NavItem(id: 'materials', label: 'Siryolar', icon: Icons.science_outlined,
+        builder: (_) => _screens[2]),
+    NavItem(id: 'products', label: 'Mahsulotlar', icon: Icons.inventory_2_outlined,
+        builder: (_) => _screens[3]),
+    NavItem(id: 'partners', label: 'Hamkorlar', icon: Icons.handshake_outlined,
+        builder: (_) => _screens[4]),
   ];
 
   @override
@@ -125,57 +139,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void dispose() {
+    _shellController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Exim Raw Control'),
-        actions: [
-          Tooltip(
-            message: _email.isEmpty ? 'Foydalanuvchi' : _email,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
-              child: Icon(Icons.person_outline),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Chiqish',
-            icon: const Icon(Icons.logout),
-            onPressed: _confirmLogout,
-          ),
-        ],
-      ),
-      body: _screens[_tab],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.upload_file_outlined),
-            selectedIcon: Icon(Icons.upload_file),
-            label: 'Buyurtma',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Tarix',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.science_outlined),
-            selectedIcon: Icon(Icons.science),
-            label: 'Siryolar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2),
-            label: 'Mahsulotlar',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.handshake_outlined),
-            selectedIcon: Icon(Icons.handshake),
-            label: 'Hamkorlar',
-          ),
-        ],
-      ),
+    return AppShell(
+      navItems: _navItems,
+      selectedIndex: _tab,
+      onSelected: (i) => setState(() => _tab = i),
+      controller: _shellController,
+      profileTooltip: _email.isEmpty ? 'Foydalanuvchi' : _email,
+      onLogout: _confirmLogout,
+      legacyTitle: 'Exim Raw Control',
     );
   }
 }
