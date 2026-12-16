@@ -590,4 +590,35 @@ class ApiService {
     await _sendApi('DELETE', Uri.parse('$baseUrl/api/own-company/$id'));
   }
 
+  // CUSTOMS POSTS
+
+  Future<List<Map<String, dynamic>>> getCustomsPosts() async {
+    final res = await _sendApi('GET', Uri.parse('$baseUrl/api/customs-posts'));
+    return List<Map<String, dynamic>>.from(jsonDecode(res.body) as List);
+  }
+
+  Future<Map<String, dynamic>> createCustomsPost(
+      Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'POST',
+      Uri.parse('$baseUrl/api/customs-posts'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> updateCustomsPost(
+      String code, Map<String, dynamic> data) async {
+    final res = await _sendApi(
+      'PUT',
+      Uri.parse('$baseUrl/api/customs-posts/$code'),
+      body: data,
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  Future<void> deleteCustomsPost(String code) async {
+    await _sendApi('DELETE', Uri.parse('$baseUrl/api/customs-posts/$code'));
+  }
+
 }

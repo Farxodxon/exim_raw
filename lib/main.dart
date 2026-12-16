@@ -5,6 +5,7 @@ import 'package:exim_raw/screens/materials_screen.dart';
 import 'package:exim_raw/screens/partners_screen.dart';
 import 'package:exim_raw/screens/customs_permits_screen.dart';
 import 'package:exim_raw/screens/own_company_screen.dart';
+import 'package:exim_raw/screens/customs_posts_screen.dart';
 import 'package:exim_raw/screens/login_screen.dart';
 import 'package:exim_raw/core/app_shell_controller.dart';
 import 'package:exim_raw/theme/app_theme.dart';
@@ -90,6 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
     PartnersScreen(),
     CustomsPermitsScreen(),
     OwnCompanyScreen(),
+    CustomsPostsScreen(),
   ];
 
   late final List<NavItem> _navItems = [
@@ -107,6 +109,8 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => _screens[5], group: "Ma'lumotnomalar"),
     NavItem(id: 'company', label: 'Kompaniya', icon: Icons.business_outlined,
         builder: (_) => _screens[6], group: "Ma'lumotnomalar"),
+    NavItem(id: 'customs_posts', label: 'Bojxona', icon: Icons.warehouse_outlined,
+        builder: (_) => _screens[7], group: "Ma'lumotnomalar"),
   ];
 
   @override
