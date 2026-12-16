@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/api_error_message.dart';
 import '../core/bulk_result.dart';
 import '../core/number_format.dart';
+import '../core/permit_header_form.dart';
 import '../core/permit_lines.dart';
 import '../core/permit_status.dart';
 import '../models/product.dart';
@@ -33,6 +34,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   bool _materialBusy = false;
   bool _lineBusy = false;
   bool _productBusy = false;
+  bool _headerBusy = false;
   List<Map<String, dynamic>>? _rawMaterialsCatalog;
   List<Product>? _productsCatalog;
   Future<List<Product>?>? _productsRequest;
@@ -152,6 +154,27 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       'section': _nullText(material['section']),
       'raw_material_id': rawMaterialId,
     };
+  }
+
+  Future<void> _openHeaderDialog() async {
+    final permit = _permit;
+    if (permit == null || _headerBusy) return;
+    setState(() => _headerBusy = true);
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _PermitHeaderDialog(
+          api: _api,
+          permitId: widget.permitId,
+          permit: permit,
+        ),
+      );
+      if (saved != true || !mounted) return;
+      await _load(showLoader: false);
+    } finally {
+      if (mounted) setState(() => _headerBusy = false);
+    }
   }
 
   Future<void> _openMaterialDialog([Map<String, dynamic>? material]) async {
@@ -669,6 +692,12 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
                 ),
               ),
               _statusBadge(status),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: _headerBusy ? null : _openHeaderDialog,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Tahrirlash'),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1100,6 +1129,209 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         text,
         style: const TextStyle(color: AppColors.secondaryText, fontSize: 13),
       ),
+    );
+  }
+}
+
+class _PermitHeaderDialog extends StatefulWidget {
+  final ApiService api;
+  final int permitId;
+  final Map<String, dynamic> permit;
+
+  const _PermitHeaderDialog({
+    required this.api,
+    required this.permitId,
+    required this.permit,
+  });
+
+  @override
+  State<_PermitHeaderDialog> createState() => _PermitHeaderDialogState();
+}
+
+class _PermitHeaderDialogState extends State<_PermitHeaderDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _numberCtrl;
+  late final TextEditingController _permitDateCtrl;
+  late final TextEditingController _validUntilCtrl;
+  late final TextEditingController _contractsCtrl;
+  late final TextEditingController _notesCtrl;
+  bool _saving = false;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    final permit = widget.permit;
+    _numberCtrl = TextEditingController(text: _text(permit['permit_number']));
+    _permitDateCtrl = TextEditingController(
+      text: _isoDateInput(permit['permit_date']),
+    );
+    _validUntilCtrl = TextEditingController(
+      text: _isoDateInput(permit['valid_until']),
+    );
+    _contractsCtrl = TextEditingController(
+      text: _contractsText(permit['contract_ids']),
+    );
+    _notesCtrl = TextEditingController(text: _text(permit['notes']));
+  }
+
+  @override
+  void dispose() {
+    _numberCtrl.dispose();
+    _permitDateCtrl.dispose();
+    _validUntilCtrl.dispose();
+    _contractsCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final permitDate = _permitDateCtrl.text.trim();
+    final validUntil = _validUntilCtrl.text.trim();
+    final notes = _notesCtrl.text.trim();
+    final fields = <String, dynamic>{
+      'permit_number': _numberCtrl.text.trim(),
+      'permit_date': permitDate,
+      'valid_until': validUntil.isEmpty ? null : validUntil,
+      'contract_ids': parseContractIds(_contractsCtrl.text),
+      'notes': notes.isEmpty ? null : notes,
+    };
+
+    setState(() {
+      _saving = true;
+      _errorText = null;
+    });
+
+    try {
+      await widget.api.updatePermit(widget.permitId, fields);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _errorText = ApiErrorMessage.exceptionFromError(e).message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Sarlavhani tahrirlash'),
+      content: SizedBox(
+        width: 480,
+        child: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _numberCtrl,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: 'Ruxsatnoma raqami *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  validator: validatePermitNumber,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _permitDateCtrl,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: 'Sana (YYYY-MM-DD) *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  validator: validatePermitDate,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _validUntilCtrl,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: 'Amal qilish muddati (YYYY-MM-DD)',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  validator: (value) =>
+                      validateValidUntil(value, _permitDateCtrl.text),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _contractsCtrl,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: 'Shartnomalar',
+                    helperText: "Vergul bilan ajratilgan ro'yxat",
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _notesCtrl,
+                  enabled: !_saving,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Izoh',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                if (_errorText != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _errorText!,
+                      style: const TextStyle(
+                        color: Color(0xFFB91C1C),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text('Bekor'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.indigo600,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Saqlash'),
+        ),
+      ],
     );
   }
 }
@@ -1768,6 +2000,16 @@ int? _asInt(dynamic value) {
 String _dateText(dynamic value) {
   final text = fmtDate(value);
   return text.isEmpty ? '-' : text;
+}
+
+String _isoDateInput(dynamic value) {
+  final text = _text(value).trim();
+  if (text.isEmpty) return '';
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(text);
+  if (match != null) {
+    return '${match.group(1)}-${match.group(2)}-${match.group(3)}';
+  }
+  return text;
 }
 
 String _contractsText(dynamic value) {

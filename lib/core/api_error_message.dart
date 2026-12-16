@@ -58,6 +58,11 @@ class ApiErrorMessage {
     'CUSTOMS_POST_NOT_FOUND': "Bojxona posti topilmadi",
     'CUSTOMS_POST_IN_USE': "Bojxona posti kirimlarda ishlatilgan, o'chirib bo'lmaydi",
     'PERMIT_CHILDREN_LOCKED': "Ruxsatnomaga bog'langan ma'lumotlar bor, o'zgartirib bo'lmaydi",
+    'PERMIT_NUMBER_REQUIRED': "Ruxsatnoma raqami majburiy",
+    'PERMIT_NUMBER_EXISTS': "Bunday raqamli ruxsatnoma allaqachon mavjud",
+    'PERMIT_DATE_INVALID': "Sana noto'g'ri yoki amal qilish muddati ruxsatnoma sanasidan oldin",
+    'INVALID_ID': "Noto'g'ri ID",
+    'VALIDATION_ERROR': "Ma'lumotlar noto'g'ri kiritilgan",
   };
 
   static String response(String body, int statusCode) {

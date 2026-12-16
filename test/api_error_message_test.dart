@@ -97,5 +97,23 @@ void main() {
         expect(result, entry.value, reason: entry.key);
       }
     });
+
+    test("ruxsatnoma sarlavhasi xato kodlari uchun o'zbekcha xabarlar", () {
+      final expected = {
+        'PERMIT_NUMBER_REQUIRED': 'Ruxsatnoma raqami majburiy',
+        'PERMIT_NUMBER_EXISTS': "Bunday raqamli ruxsatnoma allaqachon mavjud",
+        'PERMIT_DATE_INVALID':
+            "Sana noto'g'ri yoki amal qilish muddati ruxsatnoma sanasidan oldin",
+        'INVALID_ID': "Noto'g'ri ID",
+        'VALIDATION_ERROR': "Ma'lumotlar noto'g'ri kiritilgan",
+      };
+      for (final entry in expected.entries) {
+        final result = ApiErrorMessage.response(
+          '{"code":"${entry.key}","error":"raw"}',
+          400,
+        );
+        expect(result, entry.value, reason: entry.key);
+      }
+    });
   });
 }
