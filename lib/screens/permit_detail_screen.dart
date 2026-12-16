@@ -3,7 +3,10 @@
 import 'package:flutter/material.dart';
 
 import '../core/api_error_message.dart';
+import '../core/bulk_result.dart';
+import '../core/permit_lines.dart';
 import '../core/permit_status.dart';
+import '../models/product.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/date_format.dart';
@@ -27,12 +30,17 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   String? _error;
   bool _onlyUnlinked = false;
   bool _materialBusy = false;
+  bool _lineBusy = false;
+  bool _productBusy = false;
   List<Map<String, dynamic>>? _rawMaterialsCatalog;
+  List<Product>? _productsCatalog;
+  Future<List<Product>?>? _productsRequest;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _ensureProducts();
   }
 
   Future<void> _load({bool showLoader = true}) async {
@@ -77,6 +85,37 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       _showError(ApiErrorMessage.exceptionFromError(e).message);
       return null;
     }
+  }
+
+  Future<List<Product>?> _ensureProducts() {
+    final cached = _productsCatalog;
+    if (cached != null) return Future.value(cached);
+    return _productsRequest ??= _loadProducts();
+  }
+
+  Future<List<Product>?> _loadProducts() async {
+    try {
+      final products = await _api.getProducts();
+      if (!mounted) return null;
+      setState(() {
+        _productsCatalog = products;
+        _productsRequest = null;
+      });
+      return products;
+    } catch (e) {
+      _productsRequest = null;
+      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      return null;
+    }
+  }
+
+  Map<String, String> _productNames() {
+    final names = <String, String>{};
+    for (final product in _productsCatalog ?? const <Product>[]) {
+      final barcode = product.barcode.trim();
+      if (barcode.isNotEmpty) names[barcode] = product.name;
+    }
+    return names;
   }
 
   int _nextLineNo() {
@@ -216,6 +255,235 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     }
   }
 
+  Future<void> _openLineDialog([Map<String, dynamic>? line]) async {
+    if (_lineBusy) return;
+    setState(() => _lineBusy = true);
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _PermitLineDialog(
+          api: _api,
+          permitId: widget.permitId,
+          line: line,
+        ),
+      );
+      if (saved != true || !mounted) return;
+      await _load(showLoader: false);
+    } finally {
+      if (mounted) setState(() => _lineBusy = false);
+    }
+  }
+
+  Future<void> _confirmDeleteLine(Map<String, dynamic> line) async {
+    if (_lineBusy) return;
+    final lineId = _asInt(line['id']);
+    if (lineId == null) return;
+
+    setState(() => _lineBusy = true);
+    try {
+      final linkedProducts = countLinkedProducts(
+        _list(_permit?['products']),
+        lineId,
+      );
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text("Qatorni o'chirish"),
+          content: Text(
+            lineDeleteMessage(_text(line['line_name']), linkedProducts),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Bekor'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text("O'chirish"),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
+      await _api.deletePermitLine(widget.permitId, lineId);
+      await _load(showLoader: false);
+    } catch (e) {
+      _showError(ApiErrorMessage.exceptionFromError(e).message);
+    } finally {
+      if (mounted) setState(() => _lineBusy = false);
+    }
+  }
+
+  Future<void> _openAddProducts() async {
+    if (_productBusy) return;
+    setState(() => _productBusy = true);
+    try {
+      final catalog = await _ensureProducts();
+      if (catalog == null || !mounted) return;
+
+      final existingBarcodes = _list(_permit?['products'])
+          .map((item) => _text(item['product_barcode']))
+          .where((barcode) => barcode.isNotEmpty)
+          .toSet();
+      final result = await showDialog<BulkAddResult>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _ProductPickerDialog(
+          api: _api,
+          permitId: widget.permitId,
+          products: catalog,
+          existingBarcodes: existingBarcodes,
+          lines: _list(_permit?['product_lines']),
+        ),
+      );
+      if (result == null || !mounted) return;
+
+      if (result.added > 0) {
+        await _load(showLoader: false);
+      }
+      if (!mounted) return;
+      await _showBulkResult(result);
+    } finally {
+      if (mounted) setState(() => _productBusy = false);
+    }
+  }
+
+  Future<void> _showBulkResult(BulkAddResult result) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Qo'shish natijasi"),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                result.summary,
+                style: const TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (result.errors.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Xatolar:',
+                  style: TextStyle(
+                    color: AppColors.secondaryText,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 240),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final error in result.errors)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Text(
+                              '${error.barcode} - ${error.message}',
+                              style: const TextStyle(
+                                color: Color(0xFFB91C1C),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Yopish'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openEditProduct(Map<String, dynamic> product) async {
+    if (_productBusy) return;
+    setState(() => _productBusy = true);
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _ProductLineDialog(
+          api: _api,
+          permitId: widget.permitId,
+          product: product,
+          lines: _list(_permit?['product_lines']),
+        ),
+      );
+      if (saved != true || !mounted) return;
+      await _load(showLoader: false);
+    } finally {
+      if (mounted) setState(() => _productBusy = false);
+    }
+  }
+
+  Future<void> _confirmDeleteProduct(Map<String, dynamic> product) async {
+    if (_productBusy) return;
+    final productId = _asInt(product['id']);
+    if (productId == null) return;
+
+    setState(() => _productBusy = true);
+    try {
+      final barcode = _text(product['product_barcode']);
+      final name = _productNames()[barcode] ?? '';
+      final label = name.isEmpty ? barcode : '$name ($barcode)';
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text("Mahsulotni o'chirish"),
+          content: Text(
+            label.isEmpty ? "Mahsulot o'chiriladi." : "$label o'chiriladi.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Bekor'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFDC2626),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text("O'chirish"),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+
+      await _api.deletePermitProduct(widget.permitId, productId);
+      await _load(showLoader: false);
+    } catch (e) {
+      _showError(ApiErrorMessage.exceptionFromError(e).message);
+    } finally {
+      if (mounted) setState(() => _productBusy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final permit = _permit;
@@ -285,6 +553,18 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         _section(
           title: 'Ruxsatnoma qatorlari',
           count: lines.length,
+          trailing: FilledButton.tonal(
+            onPressed: _lineBusy ? null : () => _openLineDialog(),
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              textStyle: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: const Text('+ Qator'),
+          ),
           child:
               lines.isEmpty ? _emptyRow("Qatorlar yo'q") : _linesTable(lines),
         ),
@@ -338,6 +618,18 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         _section(
           title: 'Mahsulotlar',
           count: products.length,
+          trailing: FilledButton.tonal(
+            onPressed: _productBusy ? null : _openAddProducts,
+            style: FilledButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              textStyle: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: const Text('+ Mahsulot'),
+          ),
           child: products.isEmpty
               ? _emptyRow("Mahsulotlar yo'q")
               : _productsTable(products, lines),
@@ -458,11 +750,11 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   }
 
   Widget _linesTable(List<Map<String, dynamic>> lines) {
-    const flex = [3, 2, 1, 1, 1];
+    const flex = [3, 2, 1, 1, 1, 2];
     return Column(
       children: [
         _tableHeader(
-          const ['Nomi', 'TN VED', 'Dona', 'Netto, kg', 'USD'],
+          const ['Nomi', 'TN VED', 'Dona', 'Netto, kg', 'USD', 'Amallar'],
           flex,
         ),
         for (var i = 0; i < lines.length; i++) ...[
@@ -474,10 +766,39 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               _cell(_text(lines[i]['qty_pcs'])),
               _cell(_text(lines[i]['net_kg'])),
               _cell(_text(lines[i]['value_usd'])),
+              _lineActions(lines[i]),
             ],
             flex,
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _lineActions(Map<String, dynamic> line) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Tahrirlash',
+          onPressed: _lineBusy ? null : () => _openLineDialog(line),
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+        ),
+        IconButton(
+          tooltip: "O'chirish",
+          onPressed: _lineBusy ? null : () => _confirmDeleteLine(line),
+          icon: const Icon(
+            Icons.delete_outline,
+            size: 18,
+            color: Color(0xFFDC2626),
+          ),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+        ),
       ],
     );
   }
@@ -564,20 +885,57 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         lineNames[id] = _text(line['line_name']);
       }
     }
-    const flex = [3, 3];
+    final productNames = _productNames();
+    const flex = [3, 4, 3, 2];
     return Column(
       children: [
-        _tableHeader(const ['Shtrixkod', 'Qator'], flex),
+        _tableHeader(
+          const ['Shtrixkod', 'Nomi', 'Qator', 'Amallar'],
+          flex,
+        ),
         for (var i = 0; i < products.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: AppColors.border),
           _tableRow(
             [
               _cell(_text(products[i]['product_barcode'])),
+              _cell(
+                productNames[_text(products[i]['product_barcode'])] ?? '-',
+              ),
               _cell(_lineLabel(products[i]['line_id'], lineNames)),
+              _productActions(products[i]),
             ],
             flex,
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _productActions(Map<String, dynamic> product) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: "Qatorni o'zgartirish",
+          onPressed: _productBusy ? null : () => _openEditProduct(product),
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+        ),
+        IconButton(
+          tooltip: "O'chirish",
+          onPressed:
+              _productBusy ? null : () => _confirmDeleteProduct(product),
+          icon: const Icon(
+            Icons.delete_outline,
+            size: 18,
+            color: Color(0xFFDC2626),
+          ),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+        ),
       ],
     );
   }
@@ -695,6 +1053,641 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       ),
     );
   }
+}
+
+class _PermitLineDialog extends StatefulWidget {
+  final ApiService api;
+  final int permitId;
+  final Map<String, dynamic>? line;
+
+  const _PermitLineDialog({
+    required this.api,
+    required this.permitId,
+    required this.line,
+  });
+
+  @override
+  State<_PermitLineDialog> createState() => _PermitLineDialogState();
+}
+
+class _PermitLineDialogState extends State<_PermitLineDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _tnvedCtrl;
+  late final TextEditingController _qtyCtrl;
+  late final TextEditingController _netKgCtrl;
+  late final TextEditingController _valueUsdCtrl;
+  bool _saving = false;
+  String? _errorText;
+
+  bool get _editing => widget.line != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final line = widget.line;
+    _nameCtrl = TextEditingController(
+      text: line == null ? '' : _text(line['line_name']),
+    );
+    _tnvedCtrl = TextEditingController(
+      text: line == null ? '' : _text(line['tnved']),
+    );
+    _qtyCtrl = TextEditingController(
+      text: line == null ? '' : _text(line['qty_pcs']),
+    );
+    _netKgCtrl = TextEditingController(
+      text: line == null ? '' : _text(line['net_kg']),
+    );
+    _valueUsdCtrl = TextEditingController(
+      text: line == null ? '' : _text(line['value_usd']),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _tnvedCtrl.dispose();
+    _qtyCtrl.dispose();
+    _netKgCtrl.dispose();
+    _valueUsdCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _saving = true;
+      _errorText = null;
+    });
+
+    final payload = <String, dynamic>{
+      'line_name': _nameCtrl.text.trim(),
+      'tnved': _trimOrNull(_tnvedCtrl.text),
+      'qty_pcs': _parseIntOrNull(_qtyCtrl.text),
+      'net_kg': _parseDoubleOrNull(_netKgCtrl.text),
+      'value_usd': _parseDoubleOrNull(_valueUsdCtrl.text),
+    };
+
+    try {
+      if (_editing) {
+        final lineId = _asInt(widget.line!['id']);
+        if (lineId == null) {
+          throw const FormatException('line id');
+        }
+        await widget.api.updatePermitLine(widget.permitId, lineId, payload);
+      } else {
+        await widget.api.addPermitLine(widget.permitId, payload);
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _errorText = ApiErrorMessage.exceptionFromError(e).message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(_editing ? 'Qatorni tahrirlash' : 'Yangi qator'),
+      content: SizedBox(
+        width: 480,
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _nameCtrl,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: 'Nomi *',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Majburiy';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _tnvedCtrl,
+                  enabled: !_saving,
+                  decoration: const InputDecoration(
+                    labelText: 'TN VED',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _qtyCtrl,
+                        enabled: !_saving,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'Dona',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        validator: _validateQtyPcs,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _netKgCtrl,
+                        enabled: !_saving,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Netto, kg',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        validator: _validateNonNegativeNumber,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _valueUsdCtrl,
+                        enabled: !_saving,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Qiymat, USD',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        validator: _validateNonNegativeNumber,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_errorText != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _errorText!,
+                      style: const TextStyle(
+                        color: Color(0xFFB91C1C),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text('Bekor'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.indigo600,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(_editing ? 'Saqlash' : "Qo'shish"),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProductPickerDialog extends StatefulWidget {
+  final ApiService api;
+  final int permitId;
+  final List<Product> products;
+  final Set<String> existingBarcodes;
+  final List<Map<String, dynamic>> lines;
+
+  const _ProductPickerDialog({
+    required this.api,
+    required this.permitId,
+    required this.products,
+    required this.existingBarcodes,
+    required this.lines,
+  });
+
+  @override
+  State<_ProductPickerDialog> createState() => _ProductPickerDialogState();
+}
+
+class _ProductPickerDialogState extends State<_ProductPickerDialog> {
+  late final TextEditingController _searchCtrl;
+  final Set<String> _selected = <String>{};
+  int _lineChoice = 0;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  List<Product> _visibleProducts() {
+    final query = _searchCtrl.text.trim().toLowerCase();
+    if (query.isEmpty) return widget.products;
+    return widget.products.where((product) {
+      final name = product.name.toLowerCase();
+      final barcode = product.barcode.toLowerCase();
+      return name.contains(query) || barcode.contains(query);
+    }).toList();
+  }
+
+  void _toggle(Product product, bool? value) {
+    if (widget.existingBarcodes.contains(product.barcode)) return;
+    setState(() {
+      if (value == true) {
+        _selected.add(product.barcode);
+      } else {
+        _selected.remove(product.barcode);
+      }
+    });
+  }
+
+  Future<void> _submit() async {
+    if (_saving || _selected.isEmpty) return;
+    setState(() => _saving = true);
+    final lineId = _lineChoice == 0 ? null : _lineChoice;
+    final results = <BulkAddItemResult>[];
+    for (final product in widget.products) {
+      if (!_selected.contains(product.barcode)) continue;
+      try {
+        await widget.api.addPermitProduct(widget.permitId, {
+          'product_barcode': product.barcode,
+          'line_id': lineId,
+        });
+        results.add(BulkAddItemResult.success(product.barcode));
+      } catch (e) {
+        results.add(
+          BulkAddItemResult.failure(
+            product.barcode,
+            ApiErrorMessage.exceptionFromError(e).message,
+          ),
+        );
+      }
+    }
+    if (!mounted) return;
+    Navigator.pop(context, summarizeBulkAdd(results));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visible = _visibleProducts();
+    return AlertDialog(
+      title: const Text("Mahsulot qo'shish"),
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _searchCtrl,
+              enabled: !_saving,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: "Nom yoki shtrixkod bo'yicha qidirish",
+                prefixIcon: Icon(Icons.search, size: 20),
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 300,
+              child: visible.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Mahsulot topilmadi',
+                        style: TextStyle(
+                          color: AppColors.secondaryText,
+                          fontSize: 13,
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: visible.length,
+                      itemBuilder: (context, index) {
+                        final product = visible[index];
+                        final existing = widget.existingBarcodes
+                            .contains(product.barcode);
+                        return CheckboxListTile(
+                          dense: true,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          value:
+                              existing || _selected.contains(product.barcode),
+                          onChanged: existing || _saving
+                              ? null
+                              : (value) => _toggle(product, value),
+                          title: Text(
+                            product.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            existing
+                                ? "${product.barcode} - allaqachon qo'shilgan"
+                                : product.barcode,
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<int>(
+              initialValue: _lineChoice,
+              decoration: const InputDecoration(
+                labelText: 'Qator',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: _lineDropdownItems(widget.lines),
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _lineChoice = value ?? 0),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              "Qator tanlanmasa, mahsulot qatorsiz qo'shiladi",
+              style: TextStyle(
+                color: AppColors.secondaryText,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const Text('Bekor'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.indigo600,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _saving || _selected.isEmpty ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text("Qo'shish (${_selected.length})"),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProductLineDialog extends StatefulWidget {
+  final ApiService api;
+  final int permitId;
+  final Map<String, dynamic> product;
+  final List<Map<String, dynamic>> lines;
+
+  const _ProductLineDialog({
+    required this.api,
+    required this.permitId,
+    required this.product,
+    required this.lines,
+  });
+
+  @override
+  State<_ProductLineDialog> createState() => _ProductLineDialogState();
+}
+
+class _ProductLineDialogState extends State<_ProductLineDialog> {
+  late int _lineChoice;
+  bool _saving = false;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    final current = _asInt(widget.product['line_id']);
+    _lineChoice = current != null && _hasLine(widget.lines, current)
+        ? current
+        : 0;
+  }
+
+  Future<void> _submit() async {
+    if (_saving) return;
+    final productId = _asInt(widget.product['id']);
+    if (productId == null) {
+      setState(() => _errorText = 'Mahsulot ID topilmadi');
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _errorText = null;
+    });
+
+    try {
+      await widget.api.updatePermitProduct(widget.permitId, productId, {
+        'product_barcode': _text(widget.product['product_barcode']),
+        'line_id': _lineChoice == 0 ? null : _lineChoice,
+      });
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _errorText = ApiErrorMessage.exceptionFromError(e).message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text("Mahsulot qatorini o'zgartirish"),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Shtrixkod: ${_text(widget.product['product_barcode'])}',
+              style: const TextStyle(
+                color: AppColors.secondaryText,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              initialValue: _lineChoice,
+              decoration: const InputDecoration(
+                labelText: 'Qator',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              items: _lineDropdownItems(widget.lines),
+              onChanged: _saving
+                  ? null
+                  : (value) => setState(() => _lineChoice = value ?? 0),
+            ),
+            if (_errorText != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _errorText!,
+                  style: const TextStyle(
+                    color: Color(0xFFB91C1C),
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context, false),
+          child: const Text('Bekor'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.indigo600,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _saving ? null : _submit,
+          child: _saving
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Saqlash'),
+        ),
+      ],
+    );
+  }
+}
+
+List<DropdownMenuItem<int>> _lineDropdownItems(
+  List<Map<String, dynamic>> lines,
+) {
+  final items = <DropdownMenuItem<int>>[
+    const DropdownMenuItem<int>(
+      value: 0,
+      child: Text("Qatorga bog'lanmagan"),
+    ),
+  ];
+  for (final line in lines) {
+    final id = _asInt(line['id']);
+    if (id == null || id <= 0) continue;
+    items.add(
+      DropdownMenuItem<int>(
+        value: id,
+        child: Text(
+          _text(line['line_name']),
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+  return items;
+}
+
+bool _hasLine(List<Map<String, dynamic>> lines, int lineId) {
+  for (final line in lines) {
+    if (_asInt(line['id']) == lineId) return true;
+  }
+  return false;
+}
+
+String? _validateQtyPcs(String? value) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty) return null;
+  final parsed = int.tryParse(text);
+  if (parsed == null || parsed < 0) return '0 yoki undan katta butun son';
+  return null;
+}
+
+String? _validateNonNegativeNumber(String? value) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty) return null;
+  final parsed = double.tryParse(text);
+  if (parsed == null || !parsed.isFinite || parsed < 0) {
+    return '0 yoki undan katta son';
+  }
+  return null;
+}
+
+String? _trimOrNull(String value) {
+  final text = value.trim();
+  return text.isEmpty ? null : text;
+}
+
+int? _parseIntOrNull(String value) {
+  final text = value.trim();
+  if (text.isEmpty) return null;
+  return int.tryParse(text);
+}
+
+double? _parseDoubleOrNull(String value) {
+  final text = value.trim();
+  if (text.isEmpty) return null;
+  final parsed = double.tryParse(text);
+  return parsed != null && parsed.isFinite ? parsed : null;
 }
 
 String _text(dynamic value) => value == null ? '' : value.toString();
