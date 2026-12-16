@@ -10,12 +10,14 @@ class NavItem {
   final String label;
   final IconData icon;
   final WidgetBuilder builder;
+  final String? group;
 
   const NavItem({
     required this.id,
     required this.label,
     required this.icon,
     required this.builder,
+    this.group,
   });
 }
 
@@ -214,6 +216,44 @@ class _AppShellState extends State<AppShell>
     );
   }
 
+  List<Widget> _navChildren(bool collapsed) {
+    final children = <Widget>[];
+    String? currentGroup;
+    for (var i = 0; i < widget.navItems.length; i++) {
+      final item = widget.navItems[i];
+      final group = item.group;
+      if (group != null && group != currentGroup) {
+        currentGroup = group;
+        children.add(_navGroupHeader(group, collapsed));
+      }
+      children.add(_navButton(item, i, collapsed));
+    }
+    return children;
+  }
+
+  Widget _navGroupHeader(String label, bool collapsed) {
+    if (collapsed) {
+      return const Padding(
+        padding: EdgeInsets.fromLTRB(8, 10, 8, 10),
+        child: Divider(height: 1, color: AppColors.border),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
+      child: Text(
+        label.toUpperCase(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: AppColors.secondaryText,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
@@ -234,10 +274,7 @@ class _AppShellState extends State<AppShell>
                 child: _Sidebar(
                   collapsed: collapsed,
                   onToggle: () => setState(() => _collapsed = !_collapsed),
-                  children: [
-                    for (var i = 0; i < widget.navItems.length; i++)
-                      _navButton(widget.navItems[i], i, collapsed),
-                  ],
+                  children: _navChildren(collapsed),
                 ),
               ),
               Expanded(

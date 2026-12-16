@@ -3,6 +3,7 @@ import 'package:exim_raw/screens/products_screen.dart';
 import 'package:exim_raw/screens/orders_history_screen.dart';
 import 'package:exim_raw/screens/materials_screen.dart';
 import 'package:exim_raw/screens/partners_screen.dart';
+import 'package:exim_raw/screens/customs_permits_screen.dart';
 import 'package:exim_raw/screens/login_screen.dart';
 import 'package:exim_raw/core/app_shell_controller.dart';
 import 'package:exim_raw/theme/app_theme.dart';
@@ -86,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
     MaterialsScreen(),
     ProductsScreen(),
     PartnersScreen(),
+    CustomsPermitsScreen(),
   ];
 
   late final List<NavItem> _navItems = [
@@ -99,6 +101,8 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => _screens[3]),
     NavItem(id: 'partners', label: 'Hamkorlar', icon: Icons.handshake_outlined,
         builder: (_) => _screens[4]),
+    NavItem(id: 'permits', label: 'Ruxsatnomalar', icon: Icons.description_outlined,
+        builder: (_) => _screens[5], group: "Ma'lumotnomalar"),
   ];
 
   @override
