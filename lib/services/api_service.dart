@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 
 import 'auth_storage.dart';
 import '../core/api_error_message.dart';
+import '../core/permit_header_payload.dart';
 
 class ApiService {
   static const String baseUrl = 'https://exim-raw-api.onrender.com';
@@ -471,7 +472,7 @@ class ApiService {
     final res = await _sendApi(
       'PUT',
       Uri.parse('$baseUrl/api/permits/$id'),
-      body: data,
+      body: buildPermitHeaderPayload(data),
     );
     return jsonDecode(res.body) as Map<String, dynamic>;
   }
