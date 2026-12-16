@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api_error_message.dart';
 import '../core/bulk_result.dart';
+import '../core/number_format.dart';
 import '../core/permit_lines.dart';
 import '../core/permit_status.dart';
 import '../models/product.dart';
@@ -116,6 +117,15 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       if (barcode.isNotEmpty) names[barcode] = product.name;
     }
     return names;
+  }
+
+  Map<String, Product> _productLookup() {
+    final lookup = <String, Product>{};
+    for (final product in _productsCatalog ?? const <Product>[]) {
+      final barcode = product.barcode.trim();
+      if (barcode.isNotEmpty) lookup[barcode] = product;
+    }
+    return lookup;
   }
 
   int _nextLineNo() {
@@ -763,9 +773,9 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             [
               _cell(_text(lines[i]['line_name'])),
               _cell(_text(lines[i]['tnved'])),
-              _cell(_text(lines[i]['qty_pcs'])),
-              _cell(_text(lines[i]['net_kg'])),
-              _cell(_text(lines[i]['value_usd'])),
+              _cell(formatQty(lines[i]['qty_pcs'])),
+              _cell(formatQty(lines[i]['net_kg'])),
+              _cell(formatUsd(lines[i]['value_usd'])),
               _lineActions(lines[i]),
             ],
             flex,
@@ -818,7 +828,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               _cell(_text(materials[i]['line_no'])),
               _cell(_text(materials[i]['name'])),
               _cell(_text(materials[i]['section'])),
-              _cell(_text(materials[i]['net_kg'])),
+              _cell(formatQty(materials[i]['net_kg'])),
               _linkedBadge(_asInt(materials[i]['raw_material_id']) != null),
               _materialActions(materials[i]),
             ],
@@ -885,29 +895,68 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         lineNames[id] = _text(line['line_name']);
       }
     }
-    final productNames = _productNames();
-    const flex = [3, 4, 3, 2];
+    final catalog = _productLookup();
+    const flex = [3, 4, 2, 2, 2];
     return Column(
       children: [
         _tableHeader(
-          const ['Shtrixkod', 'Nomi', 'Qator', 'Amallar'],
+          const ['Shtrixkod', 'Nomi', 'TN VED', 'Qator', 'Amallar'],
           flex,
         ),
         for (var i = 0; i < products.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: AppColors.border),
           _tableRow(
-            [
-              _cell(_text(products[i]['product_barcode'])),
-              _cell(
-                productNames[_text(products[i]['product_barcode'])] ?? '-',
-              ),
-              _cell(_lineLabel(products[i]['line_id'], lineNames)),
-              _productActions(products[i]),
-            ],
+            _productCells(products[i], catalog, lineNames),
             flex,
           ),
         ],
       ],
+    );
+  }
+
+  List<Widget> _productCells(
+    Map<String, dynamic> product,
+    Map<String, Product> catalog,
+    Map<int, String> lineNames,
+  ) {
+    final barcode = _text(product['product_barcode']);
+    final catalogProduct = catalog[barcode.trim()];
+    return [
+      _cell(barcode),
+      _productNameCell(catalogProduct?.name ?? ''),
+      _tnvedCell(catalogProduct?.tnved ?? ''),
+      _cell(_lineLabel(product['line_id'], lineNames)),
+      _productActions(product),
+    ];
+  }
+
+  Widget _productNameCell(String name) {
+    final text = name.trim();
+    if (text.isEmpty) return _cell('');
+    return Tooltip(
+      message: text,
+      child: Text(
+        text,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: AppColors.text, fontSize: 12),
+      ),
+    );
+  }
+
+  Widget _tnvedCell(String tnved) {
+    final value = tnved.trim();
+    if (RegExp(r'^\d{10}$').hasMatch(value)) {
+      return _cell(value);
+    }
+    return Tooltip(
+      message: "TN VED noto'g'ri yoki kiritilmagan (10 xonali raqam)",
+      child: Text(
+        value.isEmpty ? '-' : value,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(color: Color(0xFFD97706), fontSize: 12),
+      ),
     );
   }
 
@@ -1428,8 +1477,11 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
                           ),
                           subtitle: Text(
                             existing
-                                ? "${product.barcode} - allaqachon qo'shilgan"
-                                : product.barcode,
+                                ? "${product.barcode} - allaqachon "
+                                    "qo'shilgan, TN VED: "
+                                    "${_tnvedText(product.tnved)}"
+                                : "${product.barcode} - TN VED: "
+                                    "${_tnvedText(product.tnved)}",
                           ),
                         );
                       },
@@ -1691,6 +1743,11 @@ double? _parseDoubleOrNull(String value) {
 }
 
 String _text(dynamic value) => value == null ? '' : value.toString();
+
+String _tnvedText(String? value) {
+  final text = (value ?? '').trim();
+  return text.isEmpty ? '-' : text;
+}
 
 String? _nullText(dynamic value) {
   final text = _text(value).trim();

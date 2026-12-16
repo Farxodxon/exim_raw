@@ -47,6 +47,10 @@ class AppTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
+      appBarTheme: const AppBarTheme(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
       fontFamily: 'Segoe UI',
       textTheme: const TextTheme(
         bodyLarge: TextStyle(color: AppColors.text),
