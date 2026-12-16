@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/product.dart';
+import '../core/app_shell_controller.dart';
 import '../models/product_category.dart';
 import '../services/api_service.dart';
 import '../widgets/product_form_dialog.dart';
@@ -19,6 +20,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
   int? _selectedMainCategoryId;
   int? _selectedSeriesId;
   final _searchCtrl = TextEditingController();
+  AppShellController? _shellController;
+  bool _productsLoaded = false;
 
   static const Color _primary = Color(0xFF1565C0);
 
@@ -30,7 +33,32 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = AppShellControllerScope.maybeOf(context);
+    if (!identical(controller, _shellController)) {
+      _shellController?.unregister('products');
+      _shellController = controller;
+    }
+    _updatePageChrome();
+  }
+
+  void _updatePageChrome() {
+    _shellController?.update(
+      'products',
+      PageChrome(
+        title: 'Mahsulotlar',
+        count: _productsLoaded ? _products.length : null,
+        primaryLabel: "+ Qo'shish",
+        onPrimary: () => _openForm(),
+        onRefresh: _loadProducts,
+      ),
+    );
+  }
+
+  @override
   void dispose() {
+    _shellController?.unregister('products');
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -50,7 +78,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
         categoryId: _selectedSeriesId,
         mainCategoryId: _selectedSeriesId == null ? _selectedMainCategoryId : null,
       );
-      if (mounted) setState(() { _products = list; _isLoading = false; });
+      if (mounted) {
+        setState(() {
+          _products = list;
+          _isLoading = false;
+          _productsLoaded = true;
+        });
+        _updatePageChrome();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -114,24 +149,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final selectedMain = _categoryTree.where((c) => c.id == _selectedMainCategoryId);
     final seriesForSelectedMain = selectedMain.isNotEmpty ? selectedMain.first.series : <CategorySeries>[];
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
-      appBar: AppBar(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        title: Text('Mahsulotlar (${_products.length})'),
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadProducts),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text("Qo'shish"),
-        onPressed: () => _openForm(),
-      ),
-      body: Column(children: [
+    return Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
           child: TextField(
@@ -200,8 +218,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         itemBuilder: (ctx, i) => _productCard(_products[i]),
                       )),
         ),
-      ]),
-    );
+      ]);
   }
 
   Widget _mainChip(String label, int? value) {

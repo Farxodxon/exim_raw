@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/partner.dart';
+import '../core/app_shell_controller.dart';
 import '../services/api_service.dart';
 
 class PartnersScreen extends StatefulWidget {
@@ -17,11 +18,43 @@ class _PartnersScreenState extends State<PartnersScreen> {
   bool _ordersLoaded = false;
   bool _isLoading = true;
   String? _error;
+  bool _partnersLoaded = false;
+  AppShellController? _shellController;
 
   @override
   void initState() {
     super.initState();
     _loadPartners();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = AppShellControllerScope.maybeOf(context);
+    if (!identical(controller, _shellController)) {
+      _shellController?.unregister('partners');
+      _shellController = controller;
+    }
+    _updatePageChrome();
+  }
+
+  void _updatePageChrome() {
+    _shellController?.update(
+      'partners',
+      PageChrome(
+        title: 'Hamkorlar',
+        count: _partnersLoaded ? _partners.length : null,
+        primaryLabel: '+ Hamkor',
+        onPrimary: () => _showPartnerDialog(),
+        onRefresh: _loadPartners,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _shellController?.unregister('partners');
+    super.dispose();
   }
 
   Future<void> _loadPartners() async {
@@ -49,7 +82,9 @@ class _PartnersScreenState extends State<PartnersScreen> {
     setState(() {
       _partners = partners;
       _isLoading = false;
+      _partnersLoaded = true;
     });
+    _updatePageChrome();
 
     try {
       final orders = await _api.getOrders();
@@ -357,23 +392,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
-      appBar: AppBar(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        title: const Text('Hamkorlar'),
-        actions: [
-          IconButton(icon: const Icon(Icons.refresh), onPressed: _loadPartners),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
-        onPressed: () => _showPartnerDialog(),
-        child: const Icon(Icons.add),
-      ),
-      body: _isLoading
+    return _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(child: Text('Xatolik: $_error'))
@@ -442,7 +461,6 @@ class _PartnersScreenState extends State<PartnersScreen> {
                           );
                         },
                       ),
-                    ),
-    );
+                    );
   }
 }
