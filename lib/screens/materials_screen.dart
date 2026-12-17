@@ -12,6 +12,7 @@ import '../core/declaration_number.dart';
 import '../core/income_delete.dart';
 import '../core/income_source.dart';
 import '../theme/app_theme.dart';
+import '../widgets/raw_material_search_dialog.dart';
 
 String _fmtDate(dynamic value) {
   final s = value?.toString().trim() ?? '';
@@ -279,6 +280,19 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     int? selectedMat = editing && incomeMatId != null && materialIds.contains(incomeMatId)
         ? incomeMatId
         : _materials.first['id'] as int;
+    String? selectedMatName;
+    String? selectedMatCode;
+    final m = _materials.firstWhere((item) {
+      final id = item['id'];
+      if (id is int) return id == selectedMat;
+      if (id is num) return id.toInt() == selectedMat;
+      return int.tryParse(id?.toString() ?? '') == selectedMat;
+    });
+    selectedMatName = m['name']?.toString();
+    selectedMatCode = m['code']?.toString();
+    final materialCtrl = TextEditingController(
+      text: selectedMatName != null ? '\$selectedMatName (${selectedMatCode ?? ''})' : '',
+    );
     final nettoCtrl = TextEditingController(text: income?['netto_kg']?.toString() ?? '');
     final bruttoCtrl = TextEditingController(text: income?['brutto_kg']?.toString() ?? '');
     final docCtrl = TextEditingController(text: income?['doc_number']?.toString() ?? '');
@@ -332,14 +346,40 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                     },
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              value: selectedMat,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Siryo *', border: OutlineInputBorder(), isDense: true),
-              items: _materials.map((m) => DropdownMenuItem<int>(
-                value: m['id'] as int,
-                child: Text('${m['name']} (${m['code'] ?? ''})', overflow: TextOverflow.ellipsis))).toList(),
-              onChanged: editing ? null : (v) => setS(() => selectedMat = v),
+            TextFormField(
+              controller: materialCtrl,
+              readOnly: true,
+              decoration: const InputDecoration(
+                labelText: 'Siryo *',
+                border: OutlineInputBorder(),
+                isDense: true,
+                suffixIcon: Icon(Icons.search),
+              ),
+              onTap: editing
+                  ? null
+                  : () async {
+                      final picked = await showRawMaterialSearchDialog(
+                        context: ctx,
+                        catalog: _materials,
+                        currentId: selectedMat,
+                      );
+                      if (picked != null && picked != selectedMat) {
+                        final m = _materials.firstWhere((item) {
+                          final id = item['id'];
+                          if (id is int) return id == picked;
+                          if (id is num) return id.toInt() == picked;
+                          return int.tryParse(id?.toString() ?? '') == picked;
+                        });
+                        setS(() {
+                          selectedMat = picked;
+                          selectedMatName = m['name']?.toString();
+                          selectedMatCode = m['code']?.toString();
+                          materialCtrl.text =
+                              '\$selectedMatName (${selectedMatCode ?? ''})';
+                        });
+                      }
+                    },
+              validator: (v) => selectedMat == null ? 'Majburiy' : null,
             ),
             const SizedBox(height: 12),
             Row(children: [
