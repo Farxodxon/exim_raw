@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/api_error_message.dart';
+import '../core/permit_material_section.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import 'raw_material_picker.dart';
@@ -54,7 +55,6 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
   late final TextEditingController _tnvedCtrl;
   late final TextEditingController _netKgCtrl;
   late final TextEditingController _valueUsdCtrl;
-  String? _section;
   int? _rawMaterialId;
   bool _saving = false;
   String? _errorText;
@@ -82,7 +82,6 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
     _valueUsdCtrl = TextEditingController(
       text: material == null ? '' : _text(material['value_usd']),
     );
-    _section = material == null ? 'import' : _nullText(material['section']);
     _rawMaterialId =
         material == null ? null : _asInt(material['raw_material_id']);
   }
@@ -124,7 +123,7 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
       'tnved': _trimOrNull(_tnvedCtrl.text),
       'net_kg': _parseNumberOrNull(_netKgCtrl.text),
       'value_usd': _parseNumberOrNull(_valueUsdCtrl.text),
-      'section': _section,
+      'section': resolveMaterialSection(widget.material),
       'raw_material_id': _rawMaterialId,
     };
 
@@ -258,39 +257,6 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  "Bo'lim",
-                  style: TextStyle(
-                    color: AppColors.secondaryText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment<String>(
-                      value: 'import',
-                      label: Text('Import'),
-                    ),
-                    ButtonSegment<String>(
-                      value: 'local',
-                      label: Text('Local'),
-                    ),
-                  ],
-                  selected: _section == null
-                      ? const <String>{}
-                      : <String>{_section!},
-                  emptySelectionAllowed: true,
-                  onSelectionChanged: _saving
-                      ? null
-                      : (values) {
-                          setState(() {
-                            _section = values.isEmpty ? null : values.first;
-                          });
-                        },
-                ),
-                const SizedBox(height: 12),
                 InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Xom ashyo',
@@ -417,11 +383,6 @@ String? _rawMaterialName(
 }
 
 String _text(dynamic value) => value == null ? '' : value.toString();
-
-String? _nullText(dynamic value) {
-  final text = _text(value).trim();
-  return text.isEmpty ? null : text;
-}
 
 String? _trimOrNull(String value) {
   final text = value.trim();
