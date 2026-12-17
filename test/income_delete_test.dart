@@ -1,9 +1,12 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:exim_raw/core/income_delete.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('raqamli hujjat raqami va import manba', () {
-    final body = incomeDeleteBody({
+    final info = incomeDeleteInfo({
       'material_name': 'Yonmo',
       'doc_number': 'INV-100',
       'netto_kg': 1000,
@@ -11,16 +14,15 @@ void main() {
       'source': 'import',
     });
 
-    expect(body.contains('Xom ashyo: Yonmo'), isTrue);
-    expect(body.contains('Hujjat raqami: INV-100'), isTrue);
-    expect(body.contains('Netto: 1 000 kg'), isTrue);
-    expect(body.contains('Sana: 2026-06-22'), isTrue);
-    expect(body.contains('Manba: Import'), isTrue);
-    expect(body.contains("Bu amalni qaytarib bo'lmaydi."), isTrue);
+    expect(info.any((r) => r['label'] == 'Xom ashyo' && r['value'] == 'Yonmo'), isTrue);
+    expect(info.any((r) => r['label'] == 'Hujjat raqami' && r['value'] == 'INV-100'), isTrue);
+    expect(info.any((r) => r['label'] == 'Netto' && r['value'] == '1 000 kg'), isTrue);
+    expect(info.any((r) => r['label'] == 'Sana' && r['value'] == '2026-06-22'), isTrue);
+    expect(info.any((r) => r['label'] == 'Manba' && r['value'] == 'Import'), isTrue);
   });
 
   test('raqamsiz hujjat raqami va mahalliy manba', () {
-    final body = incomeDeleteBody({
+    final info = incomeDeleteInfo({
       'material_name': "Qog'oz",
       'doc_number': '',
       'netto_kg': 500,
@@ -28,15 +30,15 @@ void main() {
       'source': 'local',
     });
 
-    expect(body.contains("Xom ashyo: Qog'oz"), isTrue);
-    expect(body.contains('Hujjat raqami: raqamsiz'), isTrue);
-    expect(body.contains('Netto: 500 kg'), isTrue);
-    expect(body.contains('Sana: 2026-01-05'), isTrue);
-    expect(body.contains('Manba: Mahalliy'), isTrue);
+    expect(info.any((r) => r['label'] == 'Xom ashyo' && r['value'] == "Qog'oz"), isTrue);
+    expect(info.any((r) => r['label'] == 'Hujjat raqami' && r['value'] == 'raqamsiz'), isTrue);
+    expect(info.any((r) => r['label'] == 'Netto' && r['value'] == '500 kg'), isTrue);
+    expect(info.any((r) => r['label'] == 'Sana' && r['value'] == '2026-01-05'), isTrue);
+    expect(info.any((r) => r['label'] == 'Manba' && r['value'] == 'Mahalliy'), isTrue);
   });
 
   test('kasrli netto qiymati', () {
-    final body = incomeDeleteBody({
+    final info = incomeDeleteInfo({
       'material_name': 'Yonmo',
       'doc_number': 'D-1',
       'netto_kg': 1234.5,
@@ -44,7 +46,7 @@ void main() {
       'source': 'import',
     });
 
-    expect(body.contains('Netto: 1 234.5 kg'), isTrue);
-    expect(body.contains('Hujjat raqami: D-1'), isTrue);
+    expect(info.any((r) => r['label'] == 'Netto' && r['value'] == '1 234.5 kg'), isTrue);
+    expect(info.any((r) => r['label'] == 'Hujjat raqami' && r['value'] == 'D-1'), isTrue);
   });
 }

@@ -1,10 +1,11 @@
-// Kirim o'chirish tasdiq dialogi uchun matn yasash yordamchisi.
+// Kirim o'chirish tasdiq dialogi uchun ma'lumotlar yordamchisi.
 
 import 'package:exim_raw/core/income_source.dart';
 import 'package:exim_raw/core/number_format.dart';
 
-/// Kirim o'chirish dialogining matn qismi (sarlavha emas).
-String incomeDeleteBody(Map<String, dynamic> income) {
+/// Kirim o'chirish dialogi uchun (label, value) juftliklarini qaytaradi.
+/// Ikki ustunli ko'rsatish uchun mo'ljallanmagan.
+List<Map<String, String>> incomeDeleteInfo(Map<String, dynamic> income) {
   final name = (income['material_name'] ?? '').toString().trim();
   final doc = (income['doc_number'] ?? '').toString().trim();
   final docText = doc.isEmpty ? 'raqamsiz' : doc;
@@ -12,13 +13,14 @@ String incomeDeleteBody(Map<String, dynamic> income) {
   final date = _fmtIncomeDate(income['income_date']);
   final source = (income['source'] ?? '').toString().trim();
   final sourceText = source == kIncomeSourceLocal ? 'Mahalliy' : 'Import';
-  return """Xom ashyo: $name
-Hujjat raqami: $docText
-Netto: $qty kg
-Sana: $date
-Manba: $sourceText
 
-Bu amalni qaytarib bo'lmaydi.""";
+  return [
+    {'label': 'Xom ashyo', 'value': name},
+    {'label': 'Hujjat raqami', 'value': docText},
+    {'label': 'Netto', 'value': '$qty kg'},
+    {'label': 'Sana', 'value': date},
+    {'label': 'Manba', 'value': sourceText},
+  ];
 }
 
 String _fmtIncomeDate(dynamic value) {

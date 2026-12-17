@@ -23,6 +23,15 @@ String _prepareForMatch(String text) {
   return _normalizeText(text).replaceAll(RegExp(r'[\s\-]+'), '');
 }
 
+/// Xom ashyo nom va kodini "Nom (kod)" shaklida qaytaradi.
+/// Kod bo'sh bo'lsa faqat nomni qaytaradi.
+String formatMaterialNameCode(String? name, String? code) {
+  final n = (name ?? '').toString().trim();
+  final c = (code ?? '').toString().trim();
+  if (c.isEmpty) return n;
+  return '$n ($c)';
+}
+
 int _toLatinLike(int codeUnit) {
   switch (codeUnit) {
     case 0x0410: return 0x0041; // \u0410 -> A
