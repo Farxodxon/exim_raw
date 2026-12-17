@@ -9,6 +9,7 @@ import '../utils/material_income.dart';
 import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/declaration_number.dart';
+import '../core/income_delete.dart';
 import '../core/income_source.dart';
 import '../theme/app_theme.dart';
 
@@ -88,6 +89,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   bool _stockOnly = false;
   AppShellController? _shellController;
   int? _chromeTabIndex;
+  int? _deletingId;
   static const Color _primary = Color(0xFF1565C0);
 
   @override
@@ -169,6 +171,56 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     for (final warning in ApiErrorMessage.warnings(result)) {
       if (seen.add(warning)) {
         _msg(warning);
+      }
+    }
+  }
+
+  Future<void> _deleteIncome(Map<String, dynamic> inc) async {
+    final id = inc['id'] as int;
+    if (_deletingId == id) {
+      return;
+    }
+    bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Kirimni o'chirish", style: TextStyle(fontWeight: FontWeight.bold)),
+        content: Text(incomeDeleteBody(inc)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Bekor')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text("O'chirish"),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _deletingId = id);
+    try {
+      await _api.deleteMaterialIncome(id);
+      if (mounted) {
+        _loadAll();
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        _msg(e.message, err: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        _msg('Xato: $e', err: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _deletingId = null);
       }
     }
   }
@@ -632,10 +684,10 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
                   onPressed: () async {
-                    try {
-                      await _api.deleteMaterialIncome(inc['id'] as int);
-                      _loadAll();
-                    } catch (e) { _msg('Xato: $e', err: true); }
+                    if (_deletingId == inc['id']) {
+                      return;
+                    }
+                    await _deleteIncome(inc);
                   },
                 ),
               ]),
