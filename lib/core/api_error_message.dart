@@ -65,6 +65,11 @@ class ApiErrorMessage {
     'PERMIT_DATE_INVALID': "Sana noto'g'ri yoki amal qilish muddati ruxsatnoma sanasidan oldin",
     'INVALID_ID': "Noto'g'ri ID",
     'VALIDATION_ERROR': "Ma'lumotlar noto'g'ri kiritilgan",
+    'INCOME_LOCAL_PERMIT_FORBIDDEN': "Mahalliy kirimni ruxsatnomaga bog'lab bo'lmaydi",
+    'INCOME_NOT_FOUND': "Kirim topilmadi",
+    'MATERIAL_NET_KG_INVALID': "Netto (kg) 0 yoki undan katta bo'lishi kerak",
+    'PRODUCT_BARCODE_DUPLICATE': "Mahsulot shtrixkodi takrorlanmasligi kerak",
+    'INVALID_PRODUCT_LINE_ID': "Mahsulot qatori ID noto'g'ri yoki ruxsatnomaga tegishli emas",
   };
 
   static String response(String body, int statusCode) {

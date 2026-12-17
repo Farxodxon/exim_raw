@@ -129,5 +129,26 @@ void main() {
         expect(result, entry.value, reason: entry.key);
       }
     });
+
+    test("qo'shimcha xato kodlari uchun o'zbekcha xabarlar", () {
+      final expected = {
+        'INCOME_LOCAL_PERMIT_FORBIDDEN':
+            "Mahalliy kirimni ruxsatnomaga bog'lab bo'lmaydi",
+        'INCOME_NOT_FOUND': "Kirim topilmadi",
+        'MATERIAL_NET_KG_INVALID':
+            "Netto (kg) 0 yoki undan katta bo'lishi kerak",
+        'PRODUCT_BARCODE_DUPLICATE':
+            "Mahsulot shtrixkodi takrorlanmasligi kerak",
+        'INVALID_PRODUCT_LINE_ID':
+            "Mahsulot qatori ID noto'g'ri yoki ruxsatnomaga tegishli emas",
+      };
+      for (final entry in expected.entries) {
+        final result = ApiErrorMessage.response(
+          '{"code":"${entry.key}","error":"raw"}',
+          400,
+        );
+        expect(result, entry.value, reason: entry.key);
+      }
+    });
   });
 }
