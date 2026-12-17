@@ -7,6 +7,7 @@ import '../core/bulk_result.dart';
 import '../core/number_format.dart';
 import '../core/permit_header_form.dart';
 import '../core/permit_lines.dart';
+import '../core/permit_materials_view.dart';
 import '../core/permit_status.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
@@ -570,12 +571,14 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
 
   Widget _content(Map<String, dynamic> permit) {
     final lines = _list(permit['product_lines']);
-    final materials = _list(permit['materials']);
+    final materials = visiblePermitMaterials(_list(permit['materials']));
     final products = _list(permit['products']);
-    final unlinkedMaterials = materials
-        .where((item) => _asInt(item['raw_material_id']) == null)
-        .toList();
-    final visibleMaterials = _onlyUnlinked ? unlinkedMaterials : materials;
+    final unlinkedCount = unlinkedMaterialCount(materials);
+    final visibleMaterials = _onlyUnlinked
+        ? materials
+            .where((item) => _asInt(item['raw_material_id']) == null)
+            .toList()
+        : materials;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -609,7 +612,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                "Bog'lanmagan: ${unlinkedMaterials.length} / ${materials.length}",
+                "Bog'lanmagan: $unlinkedCount / ${materials.length}",
                 style: const TextStyle(
                   color: AppColors.secondaryText,
                   fontSize: 11,
