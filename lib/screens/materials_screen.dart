@@ -15,11 +15,37 @@ import '../core/income_source.dart';
 import '../theme/app_theme.dart';
 import '../core/raw_material_search.dart';
 import '../widgets/raw_material_search_dialog.dart';
+import '../widgets/confirm_delete_dialog.dart';
 
 String _fmtDate(dynamic value) {
   final s = value?.toString().trim() ?? '';
   if (s.isEmpty) return '-';
   return s.length >= 10 ? s.substring(0, 10) : s;
+}
+
+/// Kirim/katalog/bog'lanish o'chirish dialogida label: qiymat qator.
+Widget _deleteInfoRow(String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 120,
+          child: Text(
+            label,
+            style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 String _isoDate(DateTime date) {
@@ -178,29 +204,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     }
   }
 
-  Widget _deleteInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
 
   Future<void> _deleteIncome(Map<String, dynamic> inc) async {
     final id = inc['id'] as int;
@@ -208,79 +212,12 @@ class _MaterialsScreenState extends State<MaterialsScreen>
       return;
     }
     final info = incomeDeleteInfo(inc);
-    bool? confirmed = await showDialog<bool>(
+    bool? confirmed = await showConfirmDeleteDialog(
       context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: AppColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    const Icon(Icons.warning, color: Colors.orange, size: 28),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        "Kirimni o'chirish",
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: info
-                      .map((row) => _deleteInfoRow(row['label']!, row['value']!))
-                      .toList(),
-                ),
-              ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                color: Colors.red.shade50,
-                child: Text(
-                  "Bu amalni qaytarib bo'lmaydi.",
-                  style: TextStyle(
-                    color: Colors.red.shade700,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('Bekor'),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text("O'chirish"),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      title: "Kirimni o'chirish",
+      children: info
+          .map((row) => _deleteInfoRow(row['label']!, row['value']!))
+          .toList(),
     );
     if (confirmed != true) {
       return;
@@ -291,6 +228,48 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     setState(() => _deletingId = id);
     try {
       await _api.deleteMaterialIncome(id);
+      if (mounted) {
+        _loadAll();
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        _msg(e.message, err: true);
+      }
+    } catch (e) {
+      if (mounted) {
+        _msg('Xato: $e', err: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _deletingId = null);
+      }
+    }
+  }
+
+  Future<void> _deleteMaterial(Map<String, dynamic> m) async {
+    final id = m['id'] as int;
+    if (_deletingId == id) {
+      return;
+    }
+    bool? confirmed = await showConfirmDeleteDialog(
+      context: context,
+      title: "Siryoni o'chirish",
+      children: [
+        _deleteInfoRow('Nomi', (m['name'] ?? '').toString()),
+        if ((m['code'] ?? '').toString().isNotEmpty)
+          _deleteInfoRow('Kod', (m['code'] ?? '').toString()),
+        _deleteInfoRow('Birlik', (m['unit'] ?? 'kg').toString()),
+      ],
+    );
+    if (confirmed != true) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _deletingId = id);
+    try {
+      await _api.deleteRawMaterial(id);
       if (mounted) {
         _loadAll();
       }
@@ -855,10 +834,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline, color: Colors.red),
               onPressed: () async {
-                try {
-                  await _api.deleteRawMaterial(m['id'] as int);
-                  _loadAll();
-                } catch (e) { _msg('Xato: $e', err: true); }
+                await _deleteMaterial(m);
               },
             ),
           ),
@@ -979,6 +955,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   }
 
   List<Map<String, dynamic>> _linkedProducts = [];
+  int? _deletingLinkId;
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -1163,12 +1140,42 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   }
 
   Future<void> _deleteProductLink(Map<String, dynamic> link) async {
+    final id = link['id'] as int;
+    if (_deletingLinkId == id) {
+      return;
+    }
+    bool? confirmed = await showConfirmDeleteDialog(
+      context: context,
+      title: "Bog'lanishni o'chirish",
+      children: [
+        _deleteInfoRow('Nomi', link['product_name']?.toString() ?? "Noma'lum"),
+        _deleteInfoRow(
+          "Bog'lanish", "${widget.material['name'] ?? ''} -> ${link['product_name'] ?? ''}"),
+      ],
+    );
+    if (confirmed != true) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _deletingLinkId = id);
     try {
-      await _api.deleteProductMaterial(link['id'] as int);
+      await _api.deleteProductMaterial(id);
       _msg('Biriktirish olib tashlandi');
       await _load();
+    } on ApiException catch (e) {
+      if (mounted) {
+        _msg(e.message, err: true);
+      }
     } catch (e) {
-      _msg('Xato: $e', err: true);
+      if (mounted) {
+        _msg('Xato: $e', err: true);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _deletingLinkId = null);
+      }
     }
   }
 

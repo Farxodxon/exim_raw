@@ -1,4 +1,8 @@
+// ignore_for_file: deprecated_member_use
+
 import 'package:exim_raw/core/raw_material_search.dart';
+import 'package:exim_raw/widgets/confirm_delete_dialog.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -61,5 +65,70 @@ void main() {
     final r = formatMaterialNameCode('Temir lom', null);
     expect(r, 'Temir lom');
     expect(r.contains('\$'), isFalse);
+  });
+
+  testWidgets('Bekor bosilganda o\'chirish chaqirilmaydi', (tester) async {
+    bool? confirmed;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  confirmed = await showConfirmDeleteDialog(
+                    context: context,
+                    title: 'Test o\'chirish',
+                    children: [const Text('Qator')],
+                  );
+                },
+                child: const Text('Ochirish'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Ochirish'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(find.text('Bekor'), findsOneWidget);
+
+    await tester.tap(find.text('Bekor'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(confirmed, false);
+  });
+
+  testWidgets('O\'chirish bosilganda confirmed true qaytaradi', (tester) async {
+    bool? confirmed;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  confirmed = await showConfirmDeleteDialog(
+                    context: context,
+                    title: 'Test o\'chirish',
+                    children: [const Text('Qator')],
+                  );
+                },
+                child: const Text('Ochirish'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Ochirish'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("O'chirish"));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(confirmed, true);
   });
 }

@@ -301,7 +301,9 @@ class ApiService {
       'DELETE',
       Uri.parse('$baseUrl/api/raw-materials-catalog/$id'),
     );
-    if (res.statusCode != 200) throw Exception('Xato');
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    }
   }
 
   // ─── MATERIAL INCOMES ────────────────────────────────────────────────────────
