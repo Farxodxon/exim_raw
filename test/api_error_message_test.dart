@@ -150,5 +150,29 @@ void main() {
         expect(result, entry.value, reason: entry.key);
       }
     });
+
+  test("RAW_MATERIAL_IN_USE xabarini tushunarli ko'rsatadi", () {
+    final result = ApiErrorMessage.response(
+      '{"code":"RAW_MATERIAL_IN_USE","error":"used"}',
+      409,
+    );
+    expect(result, isNotEmpty);
+    expect(
+      result,
+      "Bu xom ashyo kirim, rasxod, retsept yoki ruxsatnoma qatorlarida ishlatilgan, shuning uchun o'chirib bo'lmaydi.",
+    );
+  });
+
+  test("INCOME_IN_USE xabarini tushunarli ko'rsatadi", () {
+    final result = ApiErrorMessage.response(
+      '{"code":"INCOME_IN_USE","error":"used"}',
+      409,
+    );
+    expect(result, isNotEmpty);
+    expect(
+      result,
+      "Bu kirim rasxod taqsimotida ishlatilgan, shuning uchun o'chirib bo'lmaydi.",
+    );
+  });
   });
 }
