@@ -44,4 +44,22 @@ void main() {
   test('topilmadi bo\'lsa bo\'sh natija', () {
     expect(searchRawMaterials(query: 'xyz123', catalog: catalog), isEmpty);
   });
+
+  test('formatMaterialNameCode kod bor -> "Nom (C-007)"', () {
+    final r = formatMaterialNameCode('Polietilen granulalar', 'C-007');
+    expect(r, 'Polietilen granulalar (C-007)');
+    expect(r.contains('\$'), isFalse);
+  });
+
+  test('formatMaterialNameCode kod bo\'sh -> faqat nom', () {
+    final r = formatMaterialNameCode('Yonmo', '');
+    expect(r, 'Yonmo');
+    expect(r.contains('\$'), isFalse);
+  });
+
+  test('formatMaterialNameCode kod null -> faqat nom', () {
+    final r = formatMaterialNameCode('Temir lom', null);
+    expect(r, 'Temir lom');
+    expect(r.contains('\$'), isFalse);
+  });
 }
