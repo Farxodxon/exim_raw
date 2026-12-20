@@ -395,6 +395,18 @@ class ApiService {
     throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
   }
 
+  Future<Map<String, dynamic>> bulkAttachProducts(
+    int rawMaterialId,
+    Map<String, dynamic> payload,
+  ) async {
+    final res = await _sendApi(
+      'POST',
+      Uri.parse('$baseUrl/api/raw-materials-catalog/$rawMaterialId/products/bulk'),
+      body: payload,
+    );
+    return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+  }
+
   Future<Map<String, dynamic>> updateProductMaterial(int id, double grams) async {
     final res = await _send(
       'PUT',

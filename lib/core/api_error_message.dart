@@ -74,6 +74,10 @@ class ApiErrorMessage {
     'MATERIAL_NET_KG_INVALID': "Netto (kg) 0 yoki undan katta bo'lishi kerak",
     'PRODUCT_BARCODE_DUPLICATE': "Mahsulot shtrixkodi takrorlanmasligi kerak",
     'INVALID_PRODUCT_LINE_ID': "Mahsulot qatori ID noto'g'ri yoki ruxsatnomaga tegishli emas",
+    'CATEGORY_NOT_FOUND': "Kategoriya topilmadi",
+    'BARCODES_EMPTY': "Kamida bitta mahsulot tanlang",
+    'BARCODES_NOT_IN_CATEGORY': "Tanlangan mahsulotlar bu kategoriyaga tegishli emas",
+    'GRAMS_PER_UNIT_INVALID': "1 dona uchun gram musbat son bo'lishi kerak",
   };
 
   static String response(String body, int statusCode) {

@@ -7,6 +7,8 @@ import '../widgets/app_skeleton.dart';
 import '../widgets/linked_product_card.dart';
 import '../utils/material_income.dart';
 import '../core/api_error_message.dart';
+import '../core/bulk_attach_payload.dart';
+import '../widgets/product_category_picker.dart';
 import '../core/app_shell_controller.dart';
 import '../core/declaration_number.dart';
 import '../core/income_delete.dart';
@@ -902,119 +904,393 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     Product? selectedProduct;
     final gramsCtrl = TextEditingController();
     final dateCtrl = TextEditingController();
+    final productSearchCtrl = TextEditingController();
     bool isActive = true;
+    int mode = 0;
+    CategoryOption? selectedCategory;
+    List<Product> categoryProducts = const [];
+    Set<String> selectedBarcodes = <String>{};
+    List<CategoryOption> categoryOptions = const [];
+    String? categoriesError;
+    bool categoriesLoading = false;
+    final attachedBarcodes = _linkedProducts
+        .map((item) => item['product_barcode']?.toString().trim() ?? '')
+        .where((barcode) => barcode.isNotEmpty)
+        .toSet();
     final formKey = GlobalKey<FormState>();
 
-    showDialog(context: context, builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setS) => AlertDialog(
-        title: const Text('Mahsulot biriktirish', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: SizedBox(width: 400, child: Form(key: formKey, child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Autocomplete<Product>(
-              displayStringForOption: (p) => p.name,
-              optionsBuilder: (textEditingValue) {
-                final q = textEditingValue.text.trim().toLowerCase();
-                if (q.isEmpty) return const Iterable<Product>.empty();
-                return allProducts.where((p) =>
-                  p.name.toLowerCase().contains(q) || p.barcode.contains(q));
-              },
-              onSelected: (p) => setS(() => selectedProduct = p),
-              optionsViewBuilder: (context, onSelected, options) => Align(
-                alignment: Alignment.topLeft,
-                child: Material(
-                  elevation: 4,
-                  child: SizedBox(
-                    width: 352,
-                    height: 220,
-                    child: ListView.builder(
-                      padding: EdgeInsets.zero,
-                      itemCount: options.length,
-                      itemBuilder: (context, i) {
-                        final p = options.elementAt(i);
-                        return ListTile(
-                          dense: true,
-                          title: Text(p.name, style: const TextStyle(fontSize: 13)),
-                          subtitle: Text(p.barcode, style: const TextStyle(fontSize: 11, color: Colors.grey)),
-                          onTap: () => onSelected(p),
-                        );
-                      },
+    showDialog(context: context, builder: (ctx) {
+      return StatefulBuilder(
+        builder: (ctx, setS) {
+          final candidates = buildBulkAttachCandidates(
+            categoryProducts,
+            attachedBarcodes,
+            selectedBarcodes: selectedBarcodes,
+          );
+          final selectable = candidates.where((item) => !item.attached).toList();
+          final allSelected = selectable.isNotEmpty &&
+              selectable.every((item) => selectedBarcodes.contains(item.barcode));
+          final query = productSearchCtrl.text.trim().toLowerCase();
+          final visible = query.isEmpty
+              ? candidates
+              : candidates
+                  .where((item) =>
+                      item.name.toLowerCase().contains(query) ||
+                      item.barcode.toLowerCase().contains(query))
+                  .toList();
+
+          Future<void> ensureCategories() async {
+            if (categoryOptions.isNotEmpty || categoriesLoading || categoriesError != null) return;
+            categoriesLoading = true;
+            if (ctx.mounted) setS(() {});
+            try {
+              categoryOptions = buildCategoryOptions(await _api.getCategoryTree());
+              if (categoryOptions.isEmpty) categoriesError = 'Kategoriya topilmadi';
+            } catch (e) {
+              categoriesError = 'Kategoriyalarni yuklashda xato: $e';
+            }
+            categoriesLoading = false;
+            if (ctx.mounted) setS(() {});
+          }
+
+          Future<void> loadCategoryProducts(CategoryOption picked) async {
+            try {
+              final loaded = await _api.getProducts(categoryId: picked.id);
+              if (!ctx.mounted) return;
+              setS(() {
+                categoryProducts = loaded;
+                selectedBarcodes = buildBulkAttachCandidates(loaded, attachedBarcodes)
+                    .where((item) => !item.attached)
+                    .map((item) => item.barcode)
+                    .toSet();
+              });
+            } catch (e) {
+              if (mounted) _msg('Mahsulotlarni yuklashda xato: $e', err: true);
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('Mahsulot biriktirish', style: TextStyle(fontWeight: FontWeight.bold)),
+            content: SizedBox(
+              width: 400,
+              child: Form(
+                key: formKey,
+                child: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: SegmentedButton<int>(
+                        segments: const [
+                          ButtonSegment<int>(value: 0, label: Text('Bitta mahsulot')),
+                          ButtonSegment<int>(value: 1, label: Text("Kategoriya bo'yicha")),
+                        ],
+                        selected: {mode},
+                        onSelectionChanged: (values) {
+                          final next = values.first;
+                          setS(() => mode = next);
+                          if (next == 1) ensureCategories();
+                        },
+                      ),
                     ),
-                  ),
+                    if (mode == 0) ...[
+                      Autocomplete<Product>(
+                        displayStringForOption: (p) => p.name,
+                        optionsBuilder: (textEditingValue) {
+                          final q = textEditingValue.text.trim().toLowerCase();
+                          if (q.isEmpty) return const Iterable<Product>.empty();
+                          return allProducts.where((p) =>
+                            p.name.toLowerCase().contains(q) || p.barcode.contains(q));
+                        },
+                        onSelected: (p) => setS(() => selectedProduct = p),
+                        optionsViewBuilder: (context, onSelected, options) => Align(
+                          alignment: Alignment.topLeft,
+                          child: Material(
+                            elevation: 4,
+                            child: SizedBox(
+                              width: 352,
+                              height: 220,
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                itemCount: options.length,
+                                itemBuilder: (context, i) {
+                                  final p = options.elementAt(i);
+                                  return ListTile(
+                                    dense: true,
+                                    title: Text(p.name, style: const TextStyle(fontSize: 13)),
+                                    subtitle: Text(p.barcode, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                    onTap: () => onSelected(p),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                        fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextFormField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          decoration: const InputDecoration(
+                            labelText: 'Mahsulot nomi *',
+                            hintText: 'Qidirish uchun yozing...',
+                            border: OutlineInputBorder(), isDense: true,
+                          ),
+                          validator: (v) => selectedProduct == null ? "Ro'yxatdan mahsulot tanlang" : null,
+                        ),
+                      ),
+                      if (selectedProduct != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text('Barkod: ${selectedProduct!.barcode}',
+                              style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                        ),
+                    ],
+                    if (mode == 1) ...[
+                      ListTile(
+                        dense: true,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        title: Text(
+                          selectedCategory?.label ?? 'Kategoriya tanlang *',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        subtitle: selectedCategory == null
+                            ? const Text('Qidirish uchun bosing', style: TextStyle(fontSize: 11))
+                            : null,
+                        trailing: const Icon(Icons.search, size: 20),
+                        onTap: () async {
+                          await ensureCategories();
+                          if (categoriesError != null) {
+                            if (mounted) _msg(categoriesError!, err: true);
+                            return;
+                          }
+                          if (categoryOptions.isEmpty || !ctx.mounted) return;
+                          final picked = await showCategoryPicker(
+                            ctx,
+                            options: categoryOptions,
+                            current: selectedCategory,
+                          );
+                          if (picked == null || !ctx.mounted) return;
+                          setS(() {
+                            selectedCategory = picked;
+                            categoryProducts = const [];
+                            selectedBarcodes = <String>{};
+                            productSearchCtrl.clear();
+                          });
+                          await loadCategoryProducts(picked);
+                        },
+                      ),
+                      if (categoriesError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(categoriesError!,
+                              style: const TextStyle(fontSize: 11, color: Colors.red)),
+                        ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: productSearchCtrl,
+                        onChanged: (_) => setS(() {}),
+                        decoration: const InputDecoration(
+                          hintText: 'Mahsulot nomi yoki barkodi',
+                          prefixIcon: Icon(Icons.search, size: 20),
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(children: [
+                          Text('${selectedBarcodes.length} / ${candidates.length} tanlandi',
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: selectable.isEmpty
+                                ? null
+                                : () => setS(() {
+                                    if (allSelected) {
+                                      selectedBarcodes.clear();
+                                    } else {
+                                      selectedBarcodes.addAll(
+                                          selectable.map((item) => item.barcode));
+                                    }
+                                  }),
+                            child: Text(allSelected
+                                ? 'Hammasini olib tashlash'
+                                : 'Hammasini belgilash'),
+                          ),
+                        ]),
+                      ),
+                      SizedBox(
+                        height: 220,
+                        child: visible.isEmpty
+                            ? Center(
+                                child: Text(
+                                  selectedCategory == null
+                                      ? 'Avval kategoriya tanlang'
+                                      : "Bu kategoriyada mahsulot topilmadi",
+                                  style: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                itemCount: visible.length,
+                                itemBuilder: (context, index) {
+                                  final item = visible[index];
+                                  final checked = selectedBarcodes.contains(item.barcode);
+                                  return ListTile(
+                                    dense: true,
+                                    enabled: !item.attached,
+                                    selected: !item.attached && checked,
+                                    selectedTileColor: AppColors.indigo50,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    title: Text(item.name,
+                                        style: item.attached
+                                            ? const TextStyle(fontSize: 13, color: Colors.grey)
+                                            : const TextStyle(fontSize: 13)),
+                                    subtitle: Text(item.barcode,
+                                        style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                    trailing: item.attached
+                                        ? const Text('Biriktirilgan',
+                                            style: TextStyle(fontSize: 10, color: Colors.grey))
+                                        : Icon(
+                                            checked
+                                                ? Icons.check_box
+                                                : Icons.check_box_outline_blank,
+                                            color: AppColors.indigo600,
+                                            size: 20,
+                                          ),
+                                    onTap: item.attached
+                                        ? null
+                                        : () => setS(() {
+                                            if (!selectedBarcodes.add(item.barcode)) {
+                                              selectedBarcodes.remove(item.barcode);
+                                            }
+                                          }),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: gramsCtrl,
+                      decoration: const InputDecoration(
+                        labelText: '1 dona uchun necha gram *',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                        suffixText: 'g',
+                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: mode == 1
+                          ? const [_AmountInputFormatter()]
+                          : const <TextInputFormatter>[],
+                      validator: (v) => mode == 0
+                          ? (v == null || v.isEmpty ? 'Majburiy' : null)
+                          : (normalizeGramsText(v) == null
+                              ? "Musbat son, ko'pi bilan 3 xona"
+                              : null),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: dateCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Rasxod boshlanish sanasi (YYYY-MM-DD)',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                        hintText: 'masalan: 2026-03-01',
+                      ),
+                      validator: mode == 1 ? (v) => validateActiveFromText(v) : null,
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      title: const Text('Faol', style: TextStyle(fontSize: 14)),
+                      subtitle: Text(
+                        isActive ? 'Rasxod hisoblanadi' : 'Rasxod hisoblanmaydi',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: isActive,
+                      onChanged: (v) => setS(() => isActive = v),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
+                  ]),
                 ),
               ),
-              fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextFormField(
-                controller: controller,
-                focusNode: focusNode,
-                decoration: const InputDecoration(
-                  labelText: 'Mahsulot nomi *',
-                  hintText: 'Qidirish uchun yozing...',
-                  border: OutlineInputBorder(), isDense: true,
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primary,
+                  foregroundColor: Colors.white,
                 ),
-                validator: (v) => selectedProduct == null ? "Ro'yxatdan mahsulot tanlang" : null,
+                onPressed: () async {
+                  if (!formKey.currentState!.validate()) return;
+                  if (mode == 1) {
+                    if (selectedCategory == null) {
+                      _msg('Kategoriya tanlang', err: true);
+                      return;
+                    }
+                    final payloadResult = buildBulkAttachPayload(
+                      categoryId: selectedCategory!.id,
+                      gramsText: gramsCtrl.text,
+                      activeFromText: dateCtrl.text,
+                      isActive: isActive,
+                      candidates: candidates,
+                    );
+                    if (payloadResult.error != null) {
+                      _msg(payloadResult.error!, err: true);
+                      return;
+                    }
+                    try {
+                      final response = await _api.bulkAttachProducts(
+                        widget.material['id'] as int,
+                        payloadResult.payload!,
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (!mounted) return;
+                      await _load();
+                      if (mounted) _msg(bulkAttachMessage(response));
+                    } catch (e) {
+                      if (mounted) _msg('Xato: $e', err: true);
+                    }
+                    return;
+                  }
+                  try {
+                    await _api.createProductMaterial({
+                      'product_barcode': selectedProduct!.barcode,
+                      'raw_material_id': widget.material['id'],
+                      'grams_per_unit': double.parse(gramsCtrl.text),
+                      'is_active': isActive,
+                      'active_from': dateCtrl.text.trim().isEmpty ? null : dateCtrl.text.trim(),
+                    });
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    if (!mounted) return;
+                    await _load();
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Biriktirildi'), backgroundColor: Colors.green));
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Xato: $e'), backgroundColor: Colors.red));
+                    }
+                  }
+                },
+                child: Text(mode == 1
+                    ? '${selectedBarcodes.length} ta biriktirish'
+                    : 'Biriktirish'),
               ),
-            ),
-            if (selectedProduct != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text('Barkod: ${selectedProduct!.barcode}',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
-              ),
-            const SizedBox(height: 12),
-            TextFormField(controller: gramsCtrl, decoration: const InputDecoration(
-              labelText: '1 dona uchun necha gram *', border: OutlineInputBorder(),
-              isDense: true, suffixText: 'g'),
-              keyboardType: TextInputType.number,
-              validator: (v) => v == null || v.isEmpty ? 'Majburiy' : null),
-            const SizedBox(height: 12),
-            TextFormField(controller: dateCtrl, decoration: const InputDecoration(
-              labelText: 'Rasxod boshlanish sanasi (YYYY-MM-DD)',
-              border: OutlineInputBorder(), isDense: true,
-              hintText: 'masalan: 2026-03-01'),
-            ),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              title: const Text('Faol', style: TextStyle(fontSize: 14)),
-              subtitle: Text(isActive ? 'Rasxod hisoblanadi' : 'Rasxod hisoblanmaydi',
-                  style: const TextStyle(fontSize: 12)),
-              value: isActive,
-              onChanged: (v) => setS(() => isActive = v),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-            ),
-          ]),
-        ))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _primary, foregroundColor: Colors.white),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              try {
-                await _api.createProductMaterial({
-                  'product_barcode': selectedProduct!.barcode,
-                  'raw_material_id': widget.material['id'],
-                  'grams_per_unit': double.parse(gramsCtrl.text),
-                  'is_active': isActive,
-                  'active_from': dateCtrl.text.trim().isEmpty ? null : dateCtrl.text.trim(),
-                });
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (!mounted) return;
-                await _load();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Biriktirildi'), backgroundColor: Colors.green));
-                }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Xato: $e'), backgroundColor: Colors.red));
-                }
-              }
-            },
-            child: const Text('Biriktirish')),
-        ],
-      ),
-    ));
+            ],
+          );
+        },
+      );
+    });
   }
 
   Future<void> _editProductLink(Map<String, dynamic> link, double grams) async {
