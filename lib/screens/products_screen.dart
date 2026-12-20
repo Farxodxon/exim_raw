@@ -5,6 +5,7 @@ import '../models/product_category.dart';
 import '../services/api_service.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
+import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/product_form_dialog.dart';
 
 class ProductsScreen extends StatefulWidget {
@@ -118,32 +119,25 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }
   }
 
-  void _confirmDelete(Product p) {
-    showDialog(
+  Future<void> _confirmDelete(Product p) async {
+    final confirmed = await showConfirmDeleteDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("O'chirish"),
-        content: Text("«${p.name}» mahsulotini o'chirmoqchimisiz?"),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Yo'q")),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red, foregroundColor: Colors.white),
-            onPressed: () async {
-              Navigator.pop(ctx);
-              try {
-                await _api.deleteProduct(p.id);
-                _showMsg("O'chirildi");
-                _loadProducts();
-              } catch (e) {
-                _showMsg('Xato: $e', isError: true);
-              }
-            },
-            child: const Text("O'chirish"),
-          ),
-        ],
-      ),
+      title: "O'chirish",
+      children: [Text("«${p.name}» mahsulotini o'chirmoqchimisiz?")],
+      warningText: "Bu amalni qaytarib bo'lmaydi.",
+      confirmText: "O'chirish",
+      cancelText: "Yo'q",
     );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await _api.deleteProduct(p.id);
+      if (!mounted) return;
+      _showMsg("O'chirildi");
+      _loadProducts();
+    } catch (e) {
+      _showMsg('Xato: $e', isError: true);
+    }
   }
 
   @override

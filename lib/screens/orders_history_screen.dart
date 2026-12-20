@@ -5,6 +5,7 @@ import 'combined_documents_screen.dart';
 import '../services/api_service.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
+import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/expense_report_view.dart';
 
 class OrdersHistoryScreen extends StatefulWidget {
@@ -79,22 +80,24 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
       content: Text(text), backgroundColor: err ? Colors.red : Colors.green));
   }
 
-  void _confirmDelete(OrderModel o) {
-    showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text("O'chirish"),
-      content: Text("Buyurtma ${o.orderNumber} ni o'chirmoqchimisiz?"),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Yo'q")),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-          onPressed: () async {
-            Navigator.pop(ctx);
-            try { await _api.deleteOrder(o.id); _load(); } catch (e) { _msg('Xato: $e', err: true); }
-          },
-          child: const Text("O'chirish"),
-        ),
-      ],
-    ));
+  Future<void> _confirmDelete(OrderModel o) async {
+    final confirmed = await showConfirmDeleteDialog(
+      context: context,
+      title: "O'chirish",
+      children: [Text("Buyurtma ${o.orderNumber} ni o'chirmoqchimisiz?")],
+      warningText: "Bu amalni qaytarib bo'lmaydi.",
+      confirmText: "O'chirish",
+      cancelText: "Yo'q",
+    );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      await _api.deleteOrder(o.id);
+      if (!mounted) return;
+      _load();
+    } catch (e) {
+      _msg('Xato: $e', err: true);
+    }
   }
 
   Future<void> _showCalculateDialog(OrderModel o) async {
