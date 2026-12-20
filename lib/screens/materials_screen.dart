@@ -246,47 +246,6 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     }
   }
 
-  Future<void> _deleteMaterial(Map<String, dynamic> m) async {
-    final id = m['id'] as int;
-    if (_deletingId == id) {
-      return;
-    }
-    bool? confirmed = await showConfirmDeleteDialog(
-      context: context,
-      title: "Siryoni o'chirish",
-      children: [
-        _deleteInfoRow('Nomi', (m['name'] ?? '').toString()),
-        if ((m['code'] ?? '').toString().isNotEmpty)
-          _deleteInfoRow('Kod', (m['code'] ?? '').toString()),
-        _deleteInfoRow('Birlik', (m['unit'] ?? 'kg').toString()),
-      ],
-    );
-    if (confirmed != true) {
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    setState(() => _deletingId = id);
-    try {
-      await _api.deleteRawMaterial(id);
-      if (mounted) {
-        _loadAll();
-      }
-    } on ApiException catch (e) {
-      if (mounted) {
-        _msg(e.message, err: true);
-      }
-    } catch (e) {
-      if (mounted) {
-        _msg('Xato: $e', err: true);
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _deletingId = null);
-      }
-    }
-  }
 
   void _addMaterialDialog() {
     final nameCtrl = TextEditingController();
@@ -831,12 +790,6 @@ class _MaterialsScreenState extends State<MaterialsScreen>
               ]),
             ]),
             isThreeLine: true,
-            trailing: IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.red),
-              onPressed: () async {
-                await _deleteMaterial(m);
-              },
-            ),
           ),
           if (inStock)
             Positioned(

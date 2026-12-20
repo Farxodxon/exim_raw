@@ -296,16 +296,6 @@ class ApiService {
     throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
   }
 
-  Future<void> deleteRawMaterial(int id) async {
-    final res = await _send(
-      'DELETE',
-      Uri.parse('$baseUrl/api/raw-materials-catalog/$id'),
-    );
-    if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
-    }
-  }
-
   // ─── MATERIAL INCOMES ────────────────────────────────────────────────────────
 
   Future<List<Map<String, dynamic>>> getMaterialIncomes({int? materialId}) async {

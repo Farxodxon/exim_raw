@@ -118,8 +118,24 @@ void main() {
 
     test("kirim manbasi xato kodlari uchun o'zbekcha xabarlar", () {
       final expected = {
-        'INCOME_SOURCE_INVALID': "Kirim manbasi noto'g'ri",
+        'INCOME_SOURCE_INVALID':
+            "Kirim manbasi noto'g'ri. Faqat import kirim ruxsat etiladi",
         'DOC_NUMBER_TOO_LONG': "Hujjat raqami 100 belgidan oshmasligi kerak",
+      };
+      for (final entry in expected.entries) {
+        final result = ApiErrorMessage.response(
+          '{"code":"${entry.key}","error":"raw"}',
+          400,
+        );
+        expect(result, entry.value, reason: entry.key);
+      }
+    });
+
+    test("xom ashyo o'chirish va local kirim kodlari uchun xabarlar", () {
+      final expected = {
+        'RAW_MATERIAL_DELETE_FORBIDDEN':
+            "Xom ashyoni o'chirib bo'lmaydi, faqat tahrirlash mumkin",
+        'INCOME_LOCAL_REMOVED': "Mahalliy kirimlar olib tashlangan",
       };
       for (final entry in expected.entries) {
         final result = ApiErrorMessage.response(
