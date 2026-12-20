@@ -10,7 +10,6 @@ import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/declaration_number.dart';
 import '../core/income_delete.dart';
-import '../core/income_source.dart';
 
 import '../theme/app_theme.dart';
 import '../core/raw_material_search.dart';
@@ -293,9 +292,6 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   void _addIncomeDialog([Map<String, dynamic>? income]) {
     if (_materials.isEmpty) { _msg("Avval siryo qo'shing", err: true); return; }
     final editing = income != null;
-    var incomeSource = income != null
-        ? normalizeIncomeSource(income['source']?.toString())
-        : kIncomeSourceImport;
     final materialIds = _materials.map((m) => m['id'] as int).toSet();
     final incomeMatId = int.tryParse(income?['raw_material_id']?.toString() ?? '');
     int? selectedMat = editing && incomeMatId != null && materialIds.contains(incomeMatId)
@@ -332,9 +328,11 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     final nettoKey = GlobalKey<FormFieldState<String>>();
     final bruttoKey = GlobalKey<FormFieldState<String>>();
     final docKey = GlobalKey<FormFieldState<String>>();
+    final permitKey = GlobalKey<FormFieldState<String>>();
     final nettoFocus = FocusNode();
     final bruttoFocus = FocusNode();
     final docFocus = FocusNode();
+    final permitFocus = FocusNode();
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -378,36 +376,6 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text('Manba', style: TextStyle(fontWeight: FontWeight.w600)),
-                          ),
-                          const SizedBox(height: 6),
-                          SegmentedButton<String>(
-                            segments: [
-                              ButtonSegment<String>(
-                                value: kIncomeSourceImport,
-                                label: Text(incomeSourceLabel(kIncomeSourceImport)),
-                              ),
-                              ButtonSegment<String>(
-                                value: kIncomeSourceLocal,
-                                label: Text(incomeSourceLabel(kIncomeSourceLocal)),
-                              ),
-                            ],
-                            selected: {incomeSource},
-                            onSelectionChanged: editing
-                                ? null
-                                : (selected) {
-                                    final next = selected.first;
-                                    if (next == incomeSource) return;
-                                    setS(() {
-                                      incomeSource = next;
-                                      docCtrl.clear();
-                                    });
-                                    docKey.currentState?.reset();
-                                  },
-                          ),
-                          const SizedBox(height: 16),
                           const Align(
                             alignment: Alignment.centerLeft,
                             child: Text('Xom ashyo va miqdor',
@@ -494,78 +462,55 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                             child: Text('Hujjat', style: TextStyle(fontWeight: FontWeight.w600)),
                           ),
                           const SizedBox(height: 6),
-                          if (incomeSource == kIncomeSourceImport)
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                TextFormField(
-                                  key: docKey,
-                                  controller: docCtrl,
-                                  focusNode: docFocus,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: const [_DeclarationNumberInputFormatter()],
-                                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Deklaratsiya raqami *',
-                                    hintText: '26003/22.06.2026/0051840',
-                                    border: OutlineInputBorder(),
-                                    isDense: true,
-                                  ),
-                                  validator: declarationLiveError,
-                                  onChanged: (v) {
-                                    final parsed = parseDeclarationNumber(v);
-                                    if (parsed != null && !dateManuallyEdited) {
-                                      dateCtrl.text = _isoDate(parsed.date);
-                                    }
-                                  },
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              TextFormField(
+                                key: docKey,
+                                controller: docCtrl,
+                                focusNode: docFocus,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: const [_DeclarationNumberInputFormatter()],
+                                autovalidateMode: AutovalidateMode.onUserInteraction,
+                                decoration: const InputDecoration(
+                                  labelText: 'Deklaratsiya raqami *',
+                                  hintText: '26003/22.06.2026/0051840',
+                                  border: OutlineInputBorder(),
+                                  isDense: true,
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Format: post/sana/raqam (masalan: 26003/22.06.2026/0051840)',
-                                  style: TextStyle(
-                                    color: AppColors.secondaryText,
-                                    fontSize: 11,
-                                    fontStyle: FontStyle.italic,
-                                  ),
+                                validator: declarationLiveError,
+                                onChanged: (v) {
+                                  final parsed = parseDeclarationNumber(v);
+                                  if (parsed != null && !dateManuallyEdited) {
+                                    dateCtrl.text = _isoDate(parsed.date);
+                                  }
+                                },
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Format: post/sana/raqam (masalan: 26003/22.06.2026/0051840)',
+                                style: TextStyle(
+                                  color: AppColors.secondaryText,
+                                  fontSize: 11,
+                                  fontStyle: FontStyle.italic,
                                 ),
-                              ],
-                            )
-                          else
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                TextFormField(
-                                  key: docKey,
-                                  controller: docCtrl,
-                                  focusNode: docFocus,
-                                  inputFormatters: [LengthLimitingTextInputFormatter(100)],
-                                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Hujjat raqami (ixtiyoriy)',
-                                    border: OutlineInputBorder(),
-                                    isDense: true,
-                                  ),
-                                  validator: validateLocalDocNumber,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Maksimal 100 belgi',
-                                  style: TextStyle(
-                                    color: AppColors.secondaryText,
-                                    fontSize: 11,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
+                          ),
                           const SizedBox(height: 12),
                           TextFormField(
+                            key: permitKey,
                             controller: permitCtrl,
+                            focusNode: permitFocus,
+                            autovalidateMode: AutovalidateMode.onUserInteraction,
                             decoration: const InputDecoration(
-                              labelText: 'Ruxsatnoma raqami',
+                              labelText: 'Ruxsatnoma raqami *',
                               border: OutlineInputBorder(),
                               isDense: true,
                             ),
+                            validator: (v) => (v ?? '').trim().isEmpty
+                                ? "Ruxsatnoma raqami majburiy"
+                                : null,
                           ),
                           const SizedBox(height: 12),
                           TextFormField(
@@ -604,19 +549,15 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                               bruttoFocus.requestFocus();
                             } else if (docKey.currentState?.hasError ?? false) {
                               docFocus.requestFocus();
+                            } else if (permitKey.currentState?.hasError ?? false) {
+                              permitFocus.requestFocus();
                             }
                             return;
                           }
                           try {
-                            final String? docNumber;
-                            if (incomeSource == kIncomeSourceImport) {
-                              final declaration = parseDeclarationNumber(docCtrl.text);
-                              docNumber =
-                                  declaration?.normalized ?? docCtrl.text.trim();
-                            } else {
-                              final trimmedDoc = docCtrl.text.trim();
-                              docNumber = trimmedDoc.isEmpty ? null : trimmedDoc;
-                            }
+                            final declaration = parseDeclarationNumber(docCtrl.text);
+                            final docNumber =
+                                declaration?.normalized ?? docCtrl.text.trim();
                             final Map<String, dynamic> payload = {
                               'raw_material_id': selectedMat,
                               'netto_kg': parseKgInput(nettoCtrl.text),
@@ -624,7 +565,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                               'doc_number': docNumber,
                               'permit_number': permitCtrl.text.trim(),
                               'income_date': dateCtrl.text.trim(),
-                              if (!editing) 'source': incomeSource,
+                              'source': 'import',
                             };
                             dynamic result;
                             if (editing) {
@@ -820,7 +761,6 @@ class _MaterialsScreenState extends State<MaterialsScreen>
         itemCount: _incomes.length,
         itemBuilder: (ctx, i) {
           final inc = _incomes[i];
-          final incomeSource = normalizeIncomeSource(inc['source']?.toString());
           return FadeSlideIn(index: i, child: Container(
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12),
@@ -834,11 +774,6 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                   child: Text(inc['material_name'] ?? '',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-                const SizedBox(width: 6),
-                _badge(
-                  incomeSourceLabel(incomeSource),
-                  incomeSource == kIncomeSourceLocal ? Colors.orange : Colors.blue,
                 ),
               ]),
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
