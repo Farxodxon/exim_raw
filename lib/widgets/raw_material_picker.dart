@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/raw_material_suggest.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 
 class RawMaterialPickerResult {
   final int? rawMaterialId;
@@ -99,10 +99,10 @@ class _RawMaterialPickerDialogState extends State<_RawMaterialPickerDialog> {
             ),
             if (_suggestions.isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Takliflar',
                 style: TextStyle(
-                  color: AppColors.secondaryText,
+                  color: context.palette.secondaryText,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -132,11 +132,11 @@ class _RawMaterialPickerDialogState extends State<_RawMaterialPickerDialog> {
             SizedBox(
               height: 320,
               child: visibleItems.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
                         'Xom ashyo topilmadi',
                         style: TextStyle(
-                          color: AppColors.secondaryText,
+                          color: context.palette.secondaryText,
                           fontSize: 13,
                         ),
                       ),
@@ -151,16 +151,16 @@ class _RawMaterialPickerDialogState extends State<_RawMaterialPickerDialog> {
                         return ListTile(
                           dense: true,
                           selected: selected,
-                          selectedTileColor: AppColors.indigo50,
+                          selectedTileColor: context.palette.surfaceVariant,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                           title: Text(_nameOf(item)),
                           subtitle: code.isEmpty ? null : Text(code),
                           trailing: selected
-                              ? const Icon(
+                              ? Icon(
                                   Icons.check,
-                                  color: AppColors.indigo600,
+                                  color: context.palette.accent,
                                   size: 20,
                                 )
                               : null,

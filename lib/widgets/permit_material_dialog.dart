@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/api_error_message.dart';
 import '../core/permit_material_section.dart';
 import '../services/api_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 import 'raw_material_picker.dart';
 
 Future<bool?> showPermitMaterialDialog(
@@ -275,8 +275,8 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: _rawMaterialId == null
-                                ? AppColors.secondaryText
-                                : AppColors.text,
+                                ? context.palette.secondaryText
+                                : context.palette.primaryText,
                             fontSize: 13,
                           ),
                         ),
@@ -307,13 +307,13 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: context.palette.danger.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       _errorText!,
-                      style: const TextStyle(
-                        color: Color(0xFFB91C1C),
+                      style: TextStyle(
+                        color: context.palette.danger,
                         fontSize: 12,
                       ),
                     ),
@@ -331,17 +331,17 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.indigo600,
-            foregroundColor: Colors.white,
+            backgroundColor: context.palette.accent,
+            foregroundColor: context.palette.onAccent,
           ),
           onPressed: _saving ? null : _submit,
           child: _saving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: context.palette.onAccent,
                   ),
                 )
               : Text(_editing ? 'Saqlash' : "Qo'shish"),

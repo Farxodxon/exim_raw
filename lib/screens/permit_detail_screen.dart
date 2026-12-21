@@ -11,7 +11,7 @@ import '../core/permit_materials_view.dart';
 import '../core/permit_status.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 import '../utils/date_format.dart';
 import '../widgets/app_card.dart';
 import '../widgets/permit_material_dialog.dart';
@@ -73,7 +73,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   void _showError(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
+      SnackBar(content: Text(message), backgroundColor: context.palette.danger),
     );
   }
 
@@ -267,8 +267,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-              foregroundColor: Colors.white,
+              backgroundColor: context.palette.danger,
+              foregroundColor: context.palette.surface,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text("O'chirish"),
@@ -334,8 +334,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
-                foregroundColor: Colors.white,
+                backgroundColor: context.palette.danger,
+                foregroundColor: context.palette.surface,
               ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text("O'chirish"),
@@ -401,18 +401,18 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             children: [
               Text(
                 result.summary,
-                style: const TextStyle(
-                  color: AppColors.text,
+                style: TextStyle(
+                  color: context.palette.primaryText,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               if (result.errors.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Xatolar:',
                   style: TextStyle(
-                    color: AppColors.secondaryText,
+                    color: context.palette.secondaryText,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -429,8 +429,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
                               '${error.barcode} - ${error.message}',
-                              style: const TextStyle(
-                                color: Color(0xFFB91C1C),
+                              style: TextStyle(
+                                color: context.palette.danger,
                                 fontSize: 12,
                               ),
                             ),
@@ -498,8 +498,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
-                foregroundColor: Colors.white,
+                backgroundColor: context.palette.danger,
+                foregroundColor: context.palette.surface,
               ),
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text("O'chirish"),
@@ -522,8 +522,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   Widget build(BuildContext context) {
     final permit = _permit;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.background,
       appBar: AppBar(
+        backgroundColor: context.palette.surface,
+        foregroundColor: context.palette.primaryText,
         title: Text(
           permit == null
               ? 'Ruxsatnoma'
@@ -556,7 +558,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+          Icon(Icons.error_outline, size: 48, color: context.palette.danger),
           const SizedBox(height: 12),
           Text(_error ?? "Xatolik yuz berdi"),
           const SizedBox(height: 12),
@@ -613,8 +615,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             children: [
               Text(
                 "Bog'lanmagan: $unlinkedCount / ${materials.length}",
-                style: const TextStyle(
-                  color: AppColors.secondaryText,
+                style: TextStyle(
+                  color: context.palette.secondaryText,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
@@ -687,8 +689,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               Expanded(
                 child: Text(
                   'Ruxsatnoma ${_text(permit['permit_number'])}',
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  style: TextStyle(
+                    color: context.palette.primaryText,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
@@ -725,15 +727,15 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.secondaryText,
+          style: TextStyle(
+            color: context.palette.secondaryText,
             fontSize: 11,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(color: AppColors.text, fontSize: 13),
+          style: TextStyle(color: context.palette.primaryText, fontSize: 13),
         ),
       ],
     );
@@ -756,8 +758,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
-                    color: AppColors.text,
+                  style: TextStyle(
+                    color: context.palette.primaryText,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -767,13 +769,13 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.indigo50,
+                    color: context.palette.surfaceVariant,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     '$count',
-                    style: const TextStyle(
-                      color: AppColors.indigo700,
+                    style: TextStyle(
+                      color: context.palette.accent,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -784,7 +786,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: context.palette.border),
           child,
         ],
       ),
@@ -800,7 +802,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           flex,
         ),
         for (var i = 0; i < lines.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.border),
+          if (i > 0) Divider(height: 1, color: context.palette.border),
           _tableRow(
             [
               _cell(_text(lines[i]['line_name'])),
@@ -832,10 +834,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         IconButton(
           tooltip: "O'chirish",
           onPressed: _lineBusy ? null : () => _confirmDeleteLine(line),
-          icon: const Icon(
+          icon: Icon(
             Icons.delete_outline,
             size: 18,
-            color: Color(0xFFDC2626),
+            color: context.palette.danger,
           ),
           visualDensity: VisualDensity.compact,
           constraints: const BoxConstraints(),
@@ -854,7 +856,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           flex,
         ),
         for (var i = 0; i < materials.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.border),
+          if (i > 0) Divider(height: 1, color: context.palette.border),
           _tableRow(
             [
               _cell(_text(materials[i]['line_no'])),
@@ -903,10 +905,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           tooltip: "O'chirish",
           onPressed:
               _materialBusy ? null : () => _confirmDeleteMaterial(material),
-          icon: const Icon(
+          icon: Icon(
             Icons.delete_outline,
             size: 18,
-            color: Color(0xFFDC2626),
+            color: context.palette.danger,
           ),
           visualDensity: VisualDensity.compact,
           constraints: const BoxConstraints(),
@@ -936,7 +938,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           flex,
         ),
         for (var i = 0; i < products.length; i++) ...[
-          if (i > 0) const Divider(height: 1, color: AppColors.border),
+          if (i > 0) Divider(height: 1, color: context.palette.border),
           _tableRow(
             _productCells(products[i], catalog, lineNames),
             flex,
@@ -971,7 +973,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         text,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: AppColors.text, fontSize: 12),
+        style: TextStyle(color: context.palette.primaryText, fontSize: 12),
       ),
     );
   }
@@ -987,7 +989,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         value.isEmpty ? '-' : value,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Color(0xFFD97706), fontSize: 12),
+        style: TextStyle(color: context.palette.warning, fontSize: 12),
       ),
     );
   }
@@ -1008,10 +1010,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           tooltip: "O'chirish",
           onPressed:
               _productBusy ? null : () => _confirmDeleteProduct(product),
-          icon: const Icon(
+          icon: Icon(
             Icons.delete_outline,
             size: 18,
-            color: Color(0xFFDC2626),
+            color: context.palette.danger,
           ),
           visualDensity: VisualDensity.compact,
           constraints: const BoxConstraints(),
@@ -1023,7 +1025,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
 
   Widget _tableHeader(List<String> labels, List<int> flex) {
     return Container(
-      color: const Color(0xFFF8FAFC),
+      color: context.palette.surfaceVariant,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
@@ -1032,8 +1034,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               flex: flex[i],
               child: Text(
                 labels[i],
-                style: const TextStyle(
-                  color: AppColors.secondaryText,
+                style: TextStyle(
+                  color: context.palette.secondaryText,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1061,7 +1063,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       text.isEmpty ? '-' : text,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: AppColors.text, fontSize: 12),
+      style: TextStyle(color: context.palette.primaryText, fontSize: 12),
     );
   }
 
@@ -1074,7 +1076,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   }
 
   Widget _linkedBadge(bool linked) {
-    final color = linked ? const Color(0xFF16A34A) : const Color(0xFFD97706);
+    final color = linked ? context.palette.success : context.palette.warning;
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
@@ -1096,7 +1098,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   }
 
   Widget _statusBadge(PermitStatus status) {
-    final color = _statusColor(status);
+    final color = _statusColor(status, context.palette);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -1130,7 +1132,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       padding: const EdgeInsets.all(16),
       child: Text(
         text,
-        style: const TextStyle(color: AppColors.secondaryText, fontSize: 13),
+        style: TextStyle(color: context.palette.secondaryText, fontSize: 13),
       ),
     );
   }
@@ -1295,13 +1297,13 @@ class _PermitHeaderDialogState extends State<_PermitHeaderDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: context.palette.danger.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       _errorText!,
-                      style: const TextStyle(
-                        color: Color(0xFFB91C1C),
+                      style: TextStyle(
+                        color: context.palette.danger,
                         fontSize: 12,
                       ),
                     ),
@@ -1319,17 +1321,17 @@ class _PermitHeaderDialogState extends State<_PermitHeaderDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.indigo600,
-            foregroundColor: Colors.white,
+            backgroundColor: context.palette.accent,
+            foregroundColor: context.palette.onAccent,
           ),
           onPressed: _saving ? null : _submit,
           child: _saving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: context.palette.onAccent,
                   ),
                 )
               : const Text('Saqlash'),
@@ -1528,13 +1530,13 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEE2E2),
+                      color: context.palette.danger.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       _errorText!,
-                      style: const TextStyle(
-                        color: Color(0xFFB91C1C),
+                      style: TextStyle(
+                        color: context.palette.danger,
                         fontSize: 12,
                       ),
                     ),
@@ -1552,17 +1554,17 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.indigo600,
-            foregroundColor: Colors.white,
+            backgroundColor: context.palette.accent,
+            foregroundColor: context.palette.onAccent,
           ),
           onPressed: _saving ? null : _submit,
           child: _saving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: context.palette.onAccent,
                   ),
                 )
               : Text(_editing ? 'Saqlash' : "Qo'shish"),
@@ -1682,11 +1684,11 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
             SizedBox(
               height: 300,
               child: visible.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
                         'Mahsulot topilmadi',
                         style: TextStyle(
-                          color: AppColors.secondaryText,
+                          color: context.palette.secondaryText,
                           fontSize: 13,
                         ),
                       ),
@@ -1736,10 +1738,10 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
                   : (value) => setState(() => _lineChoice = value ?? 0),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               "Qator tanlanmasa, mahsulot qatorsiz qo'shiladi",
               style: TextStyle(
-                color: AppColors.secondaryText,
+                color: context.palette.secondaryText,
                 fontSize: 11,
               ),
             ),
@@ -1753,17 +1755,17 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.indigo600,
-            foregroundColor: Colors.white,
+            backgroundColor: context.palette.accent,
+            foregroundColor: context.palette.onAccent,
           ),
           onPressed: _saving || _selected.isEmpty ? null : _submit,
           child: _saving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: context.palette.onAccent,
                   ),
                 )
               : Text("Qo'shish (${_selected.length})"),
@@ -1844,8 +1846,8 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
           children: [
             Text(
               'Shtrixkod: ${_text(widget.product['product_barcode'])}',
-              style: const TextStyle(
-                color: AppColors.secondaryText,
+              style: TextStyle(
+                color: context.palette.secondaryText,
                 fontSize: 12,
               ),
             ),
@@ -1867,13 +1869,13 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEE2E2),
+                  color: context.palette.danger.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   _errorText!,
-                  style: const TextStyle(
-                    color: Color(0xFFB91C1C),
+                  style: TextStyle(
+                    color: context.palette.danger,
                     fontSize: 12,
                   ),
                 ),
@@ -1889,17 +1891,17 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
         ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.indigo600,
-            foregroundColor: Colors.white,
+            backgroundColor: context.palette.accent,
+            foregroundColor: context.palette.onAccent,
           ),
           onPressed: _saving ? null : _submit,
           child: _saving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: context.palette.onAccent,
                   ),
                 )
               : const Text('Saqlash'),
@@ -2046,15 +2048,15 @@ String _statusLabel(PermitStatus status) {
   }
 }
 
-Color _statusColor(PermitStatus status) {
+Color _statusColor(PermitStatus status, AppPalette palette) {
   switch (status) {
     case PermitStatus.expired:
-      return const Color(0xFFDC2626);
+      return palette.danger;
     case PermitStatus.soon:
-      return const Color(0xFFD97706);
+      return palette.warning;
     case PermitStatus.active:
-      return const Color(0xFF16A34A);
+      return palette.success;
     case PermitStatus.unknown:
-      return const Color(0xFF94A3B8);
+      return palette.muted;
   }
 }
