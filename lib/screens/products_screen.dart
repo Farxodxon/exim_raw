@@ -4,6 +4,7 @@ import '../core/app_shell_controller.dart';
 import '../models/product_category.dart';
 import '../services/api_service.dart';
 import '../widgets/app_motion.dart';
+import '../core/product_search.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/product_form_dialog.dart';
@@ -18,6 +19,7 @@ class ProductsScreen extends StatefulWidget {
 class _ProductsScreenState extends State<ProductsScreen> {
   final ApiService _api = ApiService();
   List<Product> _products = [];
+  List<Product> _allProducts = [];
   List<ProductCategory> _categoryTree = [];
   bool _isLoading = false;
   int? _selectedMainCategoryId;
@@ -76,14 +78,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Future<void> _loadProducts() async {
     setState(() => _isLoading = true);
     try {
-      final list = await _api.getProducts(
-        search: _searchCtrl.text.trim(),
-        categoryId: _selectedSeriesId,
-        mainCategoryId: _selectedSeriesId == null ? _selectedMainCategoryId : null,
-      );
+      final list = await _api.getProducts();
       if (mounted) {
         setState(() {
-          _products = list;
+          _allProducts = list;
+          _products = _filterProducts(list);
           _isLoading = false;
           _productsLoaded = true;
         });
@@ -95,6 +94,37 @@ class _ProductsScreenState extends State<ProductsScreen> {
         _showMsg('Xato: $e', isError: true);
       }
     }
+  }
+
+  List<Product> _filterProducts(List<Product> list) {
+    final query = _searchCtrl.text.trim();
+    return list.where((p) {
+      if (_selectedSeriesId != null && p.categoryId != _selectedSeriesId) {
+        return false;
+      }
+      if (_selectedSeriesId == null &&
+          _selectedMainCategoryId != null &&
+          p.mainCategoryId != _selectedMainCategoryId) {
+        return false;
+      }
+      return matchesProductQuery(p.name, p.barcode, p.tnved, query);
+    }).toList();
+  }
+
+  void _applyFiltersAndSearch() {
+    if (!mounted) return;
+    setState(() {
+      _products = _filterProducts(_allProducts);
+    });
+  }
+
+  void _clearFilters() {
+    if (!mounted) return;
+    setState(() {
+      _selectedMainCategoryId = null;
+      _selectedSeriesId = null;
+    });
+    _applyFiltersAndSearch();
   }
 
   void _showMsg(String msg, {bool isError = false}) {
@@ -151,12 +181,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
           child: TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: 'Nomi yoki barcode...',
+              hintText: 'Nomi, barkod yoki TN VED...',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
                       icon: const Icon(Icons.clear),
-                      onPressed: () { _searchCtrl.clear(); _loadProducts(); })
+                      onPressed: () { _searchCtrl.clear(); _applyFiltersAndSearch(); })
                   : null,
               filled: true,
               fillColor: Colors.white,
@@ -165,7 +195,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                   borderSide: BorderSide.none),
               contentPadding: const EdgeInsets.symmetric(vertical: 0),
             ),
-            onChanged: (_) => _loadProducts(),
+            onChanged: (_) => _applyFiltersAndSearch(),
           ),
         ),
         if (_categoryTree.isNotEmpty)
@@ -200,12 +230,37 @@ class _ProductsScreenState extends State<ProductsScreen> {
               ? const SkeletonList()
               : _products.isEmpty
                   ? Center(
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Icons.inventory_2_outlined, size: 60, color: Colors.grey[400]),
-                        const SizedBox(height: 12),
-                        Text('Mahsulot topilmadi',
-                            style: TextStyle(color: Colors.grey[500])),
-                      ]))
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 60,
+                            color: Colors.grey[400],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _searchCtrl.text.isNotEmpty &&
+                                    (_selectedMainCategoryId != null ||
+                                        _selectedSeriesId != null)
+                                ? 'Filtrlar yoqilgan'
+                                : 'Mahsulot topilmadi',
+                            style: TextStyle(color: Colors.grey[500]),
+                          ),
+                          if (_searchCtrl.text.isNotEmpty &&
+                              (_selectedMainCategoryId != null ||
+                                  _selectedSeriesId != null))
+                            const SizedBox(height: 12),
+                          if (_searchCtrl.text.isNotEmpty &&
+                              (_selectedMainCategoryId != null ||
+                                  _selectedSeriesId != null))
+                            FilledButton.tonal(
+                              onPressed: _clearFilters,
+                              child: const Text('Filtrlarni tozalash'),
+                            ),
+                        ],
+                      ),
+                    )
                   : RefreshIndicator(
                       onRefresh: _loadProducts,
                       child: ListView.builder(
@@ -230,7 +285,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         backgroundColor: Colors.white,
         onSelected: (_) {
           setState(() { _selectedMainCategoryId = value; _selectedSeriesId = null; });
-          _loadProducts();
+          _applyFiltersAndSearch();
         },
       ),
     );
@@ -248,7 +303,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         backgroundColor: Colors.white,
         onSelected: (_) {
           setState(() => _selectedSeriesId = value);
-          _loadProducts();
+          _applyFiltersAndSearch();
         },
       ),
     );

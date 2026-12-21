@@ -167,6 +167,21 @@ void main() {
       }
     });
 
+    test("mahsulot TN VED xato kodlari uchun o'zbekcha xabarlar", () {
+      final expected = {
+        'PRODUCT_TNVED_MISSING': "Mahsulotning TN VED kodi kiritilmagan",
+        'PRODUCT_TNVED_NOT_IN_PERMIT': "Mahsulot TN VED kodi bu ruxsatnomada yo\u0027q",
+        'PERMIT_TNVED_MISMATCH': "Mahsulot TN VED kodiga mos ruxsatnoma topilmadi",
+      };
+      for (final entry in expected.entries) {
+        final result = ApiErrorMessage.response(
+          '{"code":"${entry.key}","error":"raw"}',
+          400,
+        );
+        expect(result, entry.value, reason: entry.key);
+      }
+    });
+
   test("RAW_MATERIAL_IN_USE xabarini tushunarli ko'rsatadi", () {
     final result = ApiErrorMessage.response(
       '{"code":"RAW_MATERIAL_IN_USE","error":"used"}',
