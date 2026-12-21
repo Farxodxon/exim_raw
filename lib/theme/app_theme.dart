@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'app_palette.dart';
 
 class AppColors {
   static const Color background = Color(0xFFF8FAFC);
@@ -165,4 +166,186 @@ class AppTheme {
       ),
     );
   }
+
+  static ThemeData _theme(AppPalette palette, Brightness brightness) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: palette.accent,
+      brightness: brightness,
+    ).copyWith(
+      primary: palette.accent,
+      onPrimary: palette.onAccent,
+      secondary: palette.accent,
+      surface: palette.surface,
+      onSurface: palette.primaryText,
+      outline: palette.border,
+    );
+    final roundedButtonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+    );
+    const targets = <TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.fuchsia,
+      TargetPlatform.iOS,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    };
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      extensions: [palette],
+      scaffoldBackgroundColor: palette.background,
+      appBarTheme: const AppBarTheme(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+      ),
+      fontFamily: 'Segoe UI',
+      textTheme: TextTheme(
+        bodyLarge: TextStyle(color: palette.primaryText),
+        bodyMedium: TextStyle(color: palette.primaryText),
+        titleLarge: TextStyle(
+          color: palette.primaryText,
+          fontWeight: FontWeight.w600,
+        ),
+        titleMedium: TextStyle(
+          color: palette.primaryText,
+          fontWeight: FontWeight.w600,
+        ),
+        labelLarge: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      cardTheme: CardThemeData(
+        color: palette.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: palette.border),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: palette.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: palette.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: palette.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: palette.accent, width: 1.5),
+        ),
+        hintStyle: TextStyle(color: palette.secondaryText),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: palette.accent,
+          foregroundColor: palette.onAccent,
+          shape: roundedButtonShape,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: palette.accent,
+          foregroundColor: palette.onAccent,
+          elevation: 0,
+          shape: roundedButtonShape,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: palette.primaryText,
+          side: BorderSide(color: palette.border),
+          shape: roundedButtonShape,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: palette.accent,
+          shape: roundedButtonShape,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.surfaceVariant,
+        color: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return palette.accent;
+          }
+          return palette.surfaceVariant;
+        }),
+        labelStyle: TextStyle(color: palette.primaryText),
+        secondaryLabelStyle: TextStyle(color: palette.secondaryText),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: SegmentedButton.styleFrom(
+          backgroundColor: palette.surfaceVariant,
+          foregroundColor: palette.primaryText,
+          selectedBackgroundColor: palette.accent,
+          selectedForegroundColor: palette.onAccent,
+          side: BorderSide(color: palette.border),
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: palette.border,
+        thickness: 1,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titleTextStyle: TextStyle(
+          color: palette.primaryText,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: palette.primaryText,
+        contentTextStyle: const TextStyle(color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thickness: const WidgetStatePropertyAll(8),
+        radius: const Radius.circular(8),
+        thumbColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.hovered)
+                ? palette.secondaryText
+                : palette.border),
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: palette.accent,
+        unselectedLabelColor: palette.secondaryText,
+        indicatorColor: palette.accent,
+        dividerColor: palette.border,
+        overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+          if (states.contains(WidgetState.pressed)) {
+            return palette.surfaceVariant;
+          }
+          if (states.contains(WidgetState.hovered) ||
+              states.contains(WidgetState.focused)) {
+            return palette.surfaceVariant;
+          }
+          return Colors.transparent;
+        }),
+        splashBorderRadius: BorderRadius.circular(8),
+      ),
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final target in targets)
+            target: const FadeUpwardsPageTransitionsBuilder(),
+        },
+      ),
+    );
+  }
+
+  static ThemeData get lightTheme =>
+      _theme(AppPalette.light(), Brightness.light);
+  static ThemeData get darkTheme => _theme(AppPalette.dark(), Brightness.dark);
 }

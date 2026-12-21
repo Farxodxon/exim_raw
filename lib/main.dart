@@ -8,6 +8,7 @@ import 'package:exim_raw/screens/own_company_screen.dart';
 import 'package:exim_raw/screens/customs_posts_screen.dart';
 import 'package:exim_raw/screens/login_screen.dart';
 import 'package:exim_raw/core/app_shell_controller.dart';
+import 'package:exim_raw/core/theme_controller.dart';
 import 'package:exim_raw/theme/app_theme.dart';
 import 'package:exim_raw/widgets/app_shell.dart';
 import 'package:exim_raw/services/api_service.dart';
@@ -26,6 +27,7 @@ void main() async {
       (route) => false,
     );
   };
+  await ThemeController.instance.loadThemeMode();
   runApp(const MyApp());
 }
 
@@ -34,16 +36,21 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ListenableBuilder(
+      listenable: ThemeController.instance,
+      builder: (context, child) => MaterialApp(
       navigatorKey: navigatorKey,
       title: 'Exim Raw Control',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeController.instance.themeMode,
       home: const AuthGate(),
       routes: {
         '/login': (_) => const LoginScreen(),
         '/home': (_) => const HomeScreen(),
       },
+    ),
     );
   }
 }

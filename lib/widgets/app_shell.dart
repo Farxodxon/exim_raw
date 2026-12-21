@@ -3,7 +3,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_shell_controller.dart';
-import '../theme/app_theme.dart';
+import '../core/theme_controller.dart';
+import '../theme/app_palette.dart';
 
 class NavItem {
   final String id;
@@ -29,6 +30,7 @@ class AppShell extends StatefulWidget {
   final String profileTooltip;
   final VoidCallback onLogout;
   final String legacyTitle;
+  final ThemeController? themeController;
 
   const AppShell({
     super.key,
@@ -39,6 +41,7 @@ class AppShell extends StatefulWidget {
     required this.profileTooltip,
     required this.onLogout,
     this.legacyTitle = 'Exim Raw Control',
+    this.themeController,
   });
 
   @override
@@ -51,10 +54,14 @@ class _AppShellState extends State<AppShell>
   bool _pendingPageTransition = false;
   int _transitionGeneration = 0;
   late final AnimationController _pageTransition;
+  late final ThemeController _themeController;
+  bool _ownsThemeController = false;
 
   @override
   void initState() {
     super.initState();
+    _themeController = ThemeController.instance;
+    _ownsThemeController = false;
     _pageTransition = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 200),
@@ -93,6 +100,9 @@ class _AppShellState extends State<AppShell>
   void dispose() {
     _transitionGeneration++;
     _pageTransition.dispose();
+    if (_ownsThemeController) {
+      _themeController.dispose();
+    }
     super.dispose();
   }
 
@@ -100,6 +110,21 @@ class _AppShellState extends State<AppShell>
     if (widget.selectedIndex >= 0 && widget.selectedIndex < widget.navItems.length) {
       widget.controller.activate(widget.navItems[widget.selectedIndex].id);
     }
+  }
+
+  Widget _themeToggleButton() {
+    final (IconData icon, String tooltip) = switch (_themeController.themeMode) {
+      ThemeMode.system => (Icons.auto_mode, 'Avto'),
+      ThemeMode.light => (Icons.light_mode, "Yorug'"),
+      ThemeMode.dark => (Icons.dark_mode, "Qorong'i"),
+    };
+    return Tooltip(
+      message: tooltip,
+      child: IconButton(
+        icon: Icon(icon, color: context.palette.accent),
+        onPressed: _themeController.toggleTheme,
+      ),
+    );
   }
 
   Widget _legacyHeader() => AppBar(
@@ -116,6 +141,8 @@ class _AppShellState extends State<AppShell>
               child: Icon(Icons.person_outline),
             ),
           ),
+          _themeToggleButton(),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: 'Chiqish',
             icon: const Icon(Icons.logout),
@@ -123,10 +150,11 @@ class _AppShellState extends State<AppShell>
           ),
           const SizedBox(width: 8),
         ],
+        backgroundColor: context.palette.surface,
       );
 
   Widget _pageHeader(PageChrome chrome) => Material(
-        color: AppColors.surface,
+        color: context.palette.surface,
         child: SizedBox(
           height: 64,
           child: Padding(
@@ -149,13 +177,13 @@ class _AppShellState extends State<AppShell>
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.indigo50,
+                            color: context.palette.surfaceVariant,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             '${chrome.count}',
-                            style: const TextStyle(
-                              color: AppColors.indigo700,
+                            style: TextStyle(
+                              color: context.palette.accent,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -187,11 +215,16 @@ class _AppShellState extends State<AppShell>
                   message: widget.profileTooltip.isEmpty
                       ? 'Foydalanuvchi'
                       : widget.profileTooltip,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(Icons.person_outline, color: AppColors.secondaryText),
+                    child: Icon(
+                      Icons.person_outline,
+                      color: context.palette.secondaryText,
+                    ),
                   ),
                 ),
+                _themeToggleButton(),
+                const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Chiqish',
                   onPressed: widget.onLogout,
@@ -233,9 +266,9 @@ class _AppShellState extends State<AppShell>
 
   Widget _navGroupHeader(String label, bool collapsed) {
     if (collapsed) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.fromLTRB(8, 10, 8, 10),
-        child: Divider(height: 1, color: AppColors.border),
+        child: Divider(height: 1, color: context.palette.border),
       );
     }
     return Padding(
@@ -244,8 +277,8 @@ class _AppShellState extends State<AppShell>
         label.toUpperCase(),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: AppColors.secondaryText,
+        style: TextStyle(
+          color: context.palette.secondaryText,
           fontSize: 10,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.6,
@@ -262,7 +295,7 @@ class _AppShellState extends State<AppShell>
         final collapsed = _collapsed || constraints.maxWidth < 1000;
         final sidebarWidth = collapsed ? 80.0 : 256.0;
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: context.palette.background,
           body: Row(
             children: [
               AnimatedContainer(
@@ -286,7 +319,7 @@ class _AppShellState extends State<AppShell>
                           ? _legacyHeader()
                           : _pageHeader(chrome),
                     ),
-                    const Divider(height: 1, color: AppColors.border),
+                    Divider(height: 1, color: context.palette.border),
                     Expanded(
                       child: ClipRect(
                         child: AppShellControllerScope(
@@ -346,10 +379,10 @@ class _Sidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: context.palette.surface,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(right: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          border: Border(right: BorderSide(color: context.palette.border)),
         ),
         child: Column(
           children: [
@@ -362,8 +395,8 @@ class _Sidebar extends StatelessWidget {
                     left: collapsed ? 4 : 18,
                     top: 0,
                     bottom: 0,
-                    child: const Center(
-                      child: Icon(Icons.inventory_2_outlined, color: AppColors.indigo600),
+                    child: Center(
+                      child: Icon(Icons.inventory_2_outlined, color: context.palette.accent),
                     ),
                   ),
                   if (!collapsed)
@@ -401,7 +434,7 @@ class _Sidebar extends StatelessWidget {
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: context.palette.border),
             const SizedBox(height: 12),
             Expanded(
               child: ListView(
@@ -438,11 +471,11 @@ class _NavButtonState extends State<_NavButton> {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = widget.selected ? AppColors.indigo700 : AppColors.secondaryText;
+    final foreground = widget.selected ? context.palette.accent : context.palette.secondaryText;
     final background = widget.selected
-        ? AppColors.indigo50
+        ? context.palette.surfaceVariant
         : _hovered
-            ? const Color(0xFFF1F5F9)
+            ? context.palette.border.withOpacity(0.06)
             : Colors.transparent;
     final button = MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -489,7 +522,7 @@ class _NavButtonState extends State<_NavButton> {
                       height: 22,
                       margin: const EdgeInsets.only(right: 8),
                       decoration: BoxDecoration(
-                        color: AppColors.indigo600,
+                        color: context.palette.accent,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
