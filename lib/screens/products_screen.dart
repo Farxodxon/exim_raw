@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_palette.dart';
 import '../models/product.dart';
 import '../core/app_shell_controller.dart';
 import '../models/product_category.dart';
@@ -27,8 +28,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
   final _searchCtrl = TextEditingController();
   AppShellController? _shellController;
   bool _productsLoaded = false;
-
-  static const Color _primary = Color(0xFF1565C0);
 
   @override
   void initState() {
@@ -131,7 +130,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.red : Colors.green,
+      backgroundColor: isError ? context.palette.danger : context.palette.success,
     ));
   }
 
@@ -189,7 +188,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       onPressed: () { _searchCtrl.clear(); _applyFiltersAndSearch(); })
                   : null,
               filled: true,
-              fillColor: Colors.white,
+              fillColor: context.palette.surface,
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide.none),
@@ -236,7 +235,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           Icon(
                             Icons.inventory_2_outlined,
                             size: 60,
-                            color: Colors.grey[400],
+                            color: context.palette.muted,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -245,7 +244,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                         _selectedSeriesId != null)
                                 ? 'Filtrlar yoqilgan'
                                 : 'Mahsulot topilmadi',
-                            style: TextStyle(color: Colors.grey[500]),
+                            style: TextStyle(color: context.palette.muted),
                           ),
                           if (_searchCtrl.text.isNotEmpty &&
                               (_selectedMainCategoryId != null ||
@@ -279,10 +278,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
         label: Text(label,
-            style: TextStyle(fontSize: 12, color: selected ? Colors.white : Colors.black87)),
+            style: TextStyle(fontSize: 12, color: selected ? context.palette.onAccent : context.palette.primaryText)),
         selected: selected,
-        selectedColor: _primary,
-        backgroundColor: Colors.white,
+        selectedColor: context.palette.brand,
+        backgroundColor: context.palette.surface,
         onSelected: (_) {
           setState(() { _selectedMainCategoryId = value; _selectedSeriesId = null; });
           _applyFiltersAndSearch();
@@ -297,10 +296,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
         label: Text(label,
-            style: TextStyle(fontSize: 11, color: selected ? Colors.white : Colors.black87)),
+            style: TextStyle(fontSize: 11, color: selected ? context.palette.onAccent : context.palette.primaryText)),
         selected: selected,
-        selectedColor: Colors.orange,
-        backgroundColor: Colors.white,
+        selectedColor: context.palette.chipOrange,
+        backgroundColor: context.palette.surface,
         onSelected: (_) {
           setState(() => _selectedSeriesId = value);
           _applyFiltersAndSearch();
@@ -313,18 +312,19 @@ class _ProductsScreenState extends State<ProductsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [BoxShadow(
+            // keep: transparent black overlay (card shadow)
             color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6, offset: const Offset(0, 2))],
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         leading: CircleAvatar(
-          backgroundColor: _primary.withValues(alpha: 0.1),
+          backgroundColor: context.palette.brand.withValues(alpha: 0.1),
           child: Text(p.name.isNotEmpty ? p.name[0].toUpperCase() : '?',
-              style: const TextStyle(color: _primary, fontWeight: FontWeight.bold)),
+              style: TextStyle(color: context.palette.brand, fontWeight: FontWeight.bold)),
         ),
         title: Text(p.name,
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
@@ -332,16 +332,16 @@ class _ProductsScreenState extends State<ProductsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Barcode: ${p.barcode}',
-                style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                style: TextStyle(fontSize: 12, color: context.palette.muted)),
             if (p.categoryLabel.isNotEmpty)
               Text(p.categoryLabel,
-                  style: const TextStyle(fontSize: 12, color: Colors.blueGrey)),
+                  style: TextStyle(fontSize: 12, color: context.palette.muted)),
             const SizedBox(height: 2),
             Wrap(spacing: 6, runSpacing: 4, children: [
-              if (p.pcsInBox != null) _badge('${p.pcsInBox} dona/quti', Colors.blue),
-              if (p.priceUsd != null) _badge('\$${p.priceUsd!.toStringAsFixed(2)}', Colors.green),
-              if (p.tnved != null) _badge('TN: ${p.tnved}', Colors.orange),
-              if (p.boxVolumeM3 != null) _badge('${p.boxVolumeM3!.toStringAsFixed(4)} m³/quti', Colors.purple),
+              if (p.pcsInBox != null) _badge('${p.pcsInBox} dona/quti', context.palette.chipBlue),
+              if (p.priceUsd != null) _badge('\$${p.priceUsd!.toStringAsFixed(2)}', context.palette.chipGreen),
+              if (p.tnved != null) _badge('TN: ${p.tnved}', context.palette.chipOrange),
+              if (p.boxVolumeM3 != null) _badge('${p.boxVolumeM3!.toStringAsFixed(4)} m³/quti', context.palette.chipPurple),
               if (p.boxLengthCm == null && p.boxWidthCm == null && p.boxHeightCm == null)
                 _missingDimBadge(),
             ]),
@@ -354,12 +354,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
             if (v == 'delete') _confirmDelete(p);
           },
           itemBuilder: (_) => [
-            const PopupMenuItem(value: 'edit', child: Row(children: [
-              Icon(Icons.edit, size: 18, color: Colors.blue),
+            PopupMenuItem(value: 'edit', child: Row(children: [
+              Icon(Icons.edit, size: 18, color: context.palette.chipBlue),
               SizedBox(width: 8), Text('Tahrirlash'),
             ])),
-            const PopupMenuItem(value: 'delete', child: Row(children: [
-              Icon(Icons.delete, size: 18, color: Colors.red),
+            PopupMenuItem(value: 'delete', child: Row(children: [
+              Icon(Icons.delete, size: 18, color: context.palette.danger),
               SizedBox(width: 8), Text("O'chirish"),
             ])),
           ],
@@ -373,20 +373,22 @@ class _ProductsScreenState extends State<ProductsScreen> {
       margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
+        // keep: semi-transparent black border
         border: Border.all(color: Colors.black45),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const Text("O'lchami yo'q",
-          style: TextStyle(fontSize: 10, color: Colors.black87, fontWeight: FontWeight.w600)),
+      child: Text("O'lchami yo'q",
+          style: TextStyle(fontSize: 10, color: context.palette.primaryText, fontWeight: FontWeight.w600)),
     );
   }
 
   Widget _badge(String text, Color color) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: color.withValues(alpha: isDark ? 0.17 : 0.1),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(text,

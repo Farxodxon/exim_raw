@@ -6,7 +6,7 @@ import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/permit_status.dart';
 import '../services/api_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 import '../utils/date_format.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_motion.dart';
@@ -85,7 +85,7 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
   void _showSnack(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), backgroundColor: Colors.green),
+      SnackBar(content: Text(text), backgroundColor: context.palette.success),
     );
   }
 
@@ -93,7 +93,7 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
     if (!mounted) return;
     final message = ApiErrorMessage.exceptionFromError(error).message;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: Colors.red),
+      SnackBar(content: Text(message), backgroundColor: context.palette.danger),
     );
   }
 
@@ -164,11 +164,11 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.description_outlined, size: 60, color: Colors.grey[300]),
+          Icon(Icons.description_outlined, size: 60, color: context.palette.muted),
           const SizedBox(height: 12),
           Text(
             hasQuery ? 'Ruxsatnomalar topilmadi' : "Ruxsatnomalar yo'q",
-            style: TextStyle(color: Colors.grey[500], fontSize: 15),
+            style: TextStyle(color: context.palette.muted, fontSize: 15),
           ),
         ],
       ),
@@ -202,8 +202,8 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
                         'Ruxsatnoma ${_text(permit['permit_number'])}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.text,
+                        style: TextStyle(
+                          color: context.palette.primaryText,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
@@ -220,15 +220,15 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
                   children: [
                     Text(
                       'Sana: ${_dateText(permit['permit_date'])}',
-                      style: const TextStyle(
-                        color: AppColors.secondaryText,
+                      style: TextStyle(
+                        color: context.palette.secondaryText,
                         fontSize: 12,
                       ),
                     ),
                     Text(
                       'Amal qiladi: ${_dateText(permit['valid_until'])}',
-                      style: const TextStyle(
-                        color: AppColors.secondaryText,
+                      style: TextStyle(
+                        color: context.palette.secondaryText,
                         fontSize: 12,
                       ),
                     ),
@@ -238,8 +238,8 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
                   const SizedBox(height: 6),
                   Text(
                     counts.join(' / '),
-                    style: const TextStyle(
-                      color: AppColors.secondaryText,
+                    style: TextStyle(
+                      color: context.palette.secondaryText,
                       fontSize: 12,
                     ),
                   ),
@@ -251,7 +251,7 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
             tooltip: "O'chirish",
             onPressed: () => _confirmDelete(permit),
             icon: const Icon(Icons.delete_outline, size: 20),
-            color: Colors.red.shade400,
+            color: context.palette.danger,
           ),
         ],
       ),
@@ -259,11 +259,12 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
   }
 
   Widget _statusBadge(PermitStatus status) {
-    final color = _statusColor(status);
+    final color = _statusColor(status, context.palette);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: isDark ? 0.17 : 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -414,8 +415,8 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             dateError!,
-                            style: const TextStyle(
-                              color: Colors.red,
+                            style: TextStyle(
+                              color: context.palette.danger,
                               fontSize: 12,
                             ),
                           ),
@@ -532,7 +533,7 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
         ),
         child: Text(
           value == null ? 'Tanlanmagan' : fmtDate(value),
-          style: const TextStyle(fontSize: 13, color: AppColors.text),
+          style: TextStyle(fontSize: 13, color: context.palette.primaryText),
         ),
       ),
     );
@@ -572,15 +573,15 @@ String _statusLabel(PermitStatus status) {
   }
 }
 
-Color _statusColor(PermitStatus status) {
+Color _statusColor(PermitStatus status, AppPalette palette) {
   switch (status) {
     case PermitStatus.expired:
-      return const Color(0xFFDC2626);
+      return palette.danger;
     case PermitStatus.soon:
-      return const Color(0xFFD97706);
+      return palette.warning;
     case PermitStatus.active:
-      return const Color(0xFF16A34A);
+      return palette.success;
     case PermitStatus.unknown:
-      return const Color(0xFF94A3B8);
+      return palette.muted;
   }
 }

@@ -19,6 +19,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.danger,
     required this.success,
     required this.shadow,
+    required this.brand,
+    required this.muted,
+    required this.chipBlue,
+    required this.chipGreen,
+    required this.chipOrange,
+    required this.chipPurple,
+    required this.warning,
   });
 
   final Color background;
@@ -32,6 +39,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color danger;
   final Color success;
   final Color shadow;
+  final Color brand;
+  final Color muted;
+  final Color chipBlue;
+  final Color chipGreen;
+  final Color chipOrange;
+  final Color chipPurple;
+  final Color warning;
 
   @override
   AppPalette copyWith({
@@ -46,6 +60,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? danger,
     Color? success,
     Color? shadow,
+    Color? brand,
+    Color? muted,
+    Color? chipBlue,
+    Color? chipGreen,
+    Color? chipOrange,
+    Color? chipPurple,
+    Color? warning,
   }) {
     return AppPalette(
       background: background ?? this.background,
@@ -59,6 +80,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
       danger: danger ?? this.danger,
       success: success ?? this.success,
       shadow: shadow ?? this.shadow,
+      brand: brand ?? this.brand,
+      muted: muted ?? this.muted,
+      chipBlue: chipBlue ?? this.chipBlue,
+      chipGreen: chipGreen ?? this.chipGreen,
+      chipOrange: chipOrange ?? this.chipOrange,
+      chipPurple: chipPurple ?? this.chipPurple,
+      warning: warning ?? this.warning,
     );
   }
 
@@ -79,6 +107,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
       danger: Color.lerp(danger, other.danger, t)!,
       success: Color.lerp(success, other.success, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
+      brand: Color.lerp(brand, other.brand, t)!,
+      muted: Color.lerp(muted, other.muted, t)!,
+      chipBlue: Color.lerp(chipBlue, other.chipBlue, t)!,
+      chipGreen: Color.lerp(chipGreen, other.chipGreen, t)!,
+      chipOrange: Color.lerp(chipOrange, other.chipOrange, t)!,
+      chipPurple: Color.lerp(chipPurple, other.chipPurple, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
     );
   }
 
@@ -94,6 +129,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
         danger: Color(0xFFDC2626),
         success: Color(0xFF15803D),
         shadow: Color(0x1A000000),
+        brand: Color(0xFF1565C0),
+        muted: Color(0xFF9E9E9E),
+        chipBlue: Color(0xFF0000FF),
+        chipGreen: Color(0xFF008000),
+        chipOrange: Color(0xFFFFA500),
+        chipPurple: Color(0xFF800080),
+        warning: Color(0xFFD97706),
       );
 
   static AppPalette dark() => const AppPalette(
@@ -108,6 +150,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
         danger: Color(0xFFEF4444),
         success: Color(0xFF22C55E),
         shadow: Color(0x66000000),
+        brand: Color(0xFF60A5FA),
+        muted: Color(0xFFCBD5E1),
+        chipBlue: Color(0xFF60A5FA),
+        chipGreen: Color(0xFF22C55E),
+        chipOrange: Color(0xFFFBBF24),
+        chipPurple: Color(0xFFA78BFA),
+        warning: Color(0xFFFBBF24),
       );
 }
 
