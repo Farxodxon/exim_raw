@@ -7,7 +7,7 @@ import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/customs_post_form.dart';
 import '../services/api_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
@@ -101,7 +101,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(text),
-        backgroundColor: isError ? Colors.red : Colors.green,
+        backgroundColor: isError ? context.palette.danger : context.palette.success,
       ),
     );
   }
@@ -132,7 +132,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(backgroundColor: context.palette.danger),
             child: const Text("O'chirish"),
           ),
         ],
@@ -323,13 +323,13 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: Colors.red.withValues(alpha: 0.08),
+                            color: context.palette.danger.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             serverError!,
-                            style: const TextStyle(
-                              color: Colors.red,
+                            style: TextStyle(
+                              color: context.palette.danger,
                               fontSize: 12,
                             ),
                           ),
@@ -399,12 +399,12 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 56, color: Colors.red[300]),
+            Icon(Icons.error_outline, size: 56, color: context.palette.danger),
             const SizedBox(height: 12),
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey[700], fontSize: 15),
+              style: TextStyle(color: context.palette.secondaryText, fontSize: 15),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -423,11 +423,11 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.warehouse_outlined, size: 60, color: Colors.grey[300]),
+          Icon(Icons.warehouse_outlined, size: 60, color: context.palette.muted),
           const SizedBox(height: 12),
           Text(
             "Bojxona postlari yo'q",
-            style: TextStyle(color: Colors.grey[500], fontSize: 15),
+            style: TextStyle(color: context.palette.muted, fontSize: 15),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
@@ -469,13 +469,13 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.indigo50,
+                  color: context.palette.surfaceVariant,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   code,
-                  style: const TextStyle(
-                    color: AppColors.indigo700,
+                  style: TextStyle(
+                    color: context.palette.accent,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -490,8 +490,8 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                       name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppColors.text,
+                      style: TextStyle(
+                        color: context.palette.primaryText,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
@@ -502,8 +502,8 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                         department,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.secondaryText,
+                        style: TextStyle(
+                          color: context.palette.secondaryText,
                           fontSize: 12,
                         ),
                       ),
@@ -520,7 +520,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                 tooltip: "O'chirish",
                 onPressed: () => _confirmDelete(post),
                 icon: const Icon(Icons.delete_outline, size: 20),
-                color: Colors.red.shade400,
+                color: context.palette.danger,
               ),
             ],
           ),
@@ -556,8 +556,8 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
                           detail,
-                          style: const TextStyle(
-                            color: AppColors.secondaryText,
+                          style: TextStyle(
+                            color: context.palette.secondaryText,
                             fontSize: 12,
                           ),
                         ),

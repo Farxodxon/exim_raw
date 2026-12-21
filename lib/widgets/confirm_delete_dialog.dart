@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 
 /// Umumiy tasdiqlash dialogi (kirim, katalog, bog'lanish o'chirish).
 ///
@@ -20,7 +20,7 @@ Future<bool?> showConfirmDeleteDialog({
   return showDialog<bool>(
     context: context,
     builder: (ctx) => Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -32,7 +32,7 @@ Future<bool?> showConfirmDeleteDialog({
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Icon(icon, color: Colors.orange, size: 28),
+                  Icon(icon, color: context.palette.warning, size: 28),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -54,10 +54,10 @@ Future<bool?> showConfirmDeleteDialog({
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              color: Colors.red.shade50,
+              color: context.palette.danger.withValues(alpha: 0.1),
               child: Text(
                 warningText,
-                style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.w600),
+                style: TextStyle(color: context.palette.danger, fontWeight: FontWeight.w600),
               ),
             ),
             Padding(
@@ -72,8 +72,8 @@ Future<bool?> showConfirmDeleteDialog({
                   const SizedBox(width: 8),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.red,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.palette.danger,
+                      foregroundColor: context.palette.onAccent,
                     ),
                     onPressed: () => Navigator.pop(ctx, true),
                     child: Text(confirmText),

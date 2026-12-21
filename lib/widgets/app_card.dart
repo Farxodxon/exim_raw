@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 
 class AppCard extends StatefulWidget {
   final Widget child;
@@ -35,13 +35,13 @@ class _AppCardState extends State<AppCard> {
         transform: Matrix4.translationValues(0, _hovered ? -2 : 0, 0),
         padding: widget.padding,
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.palette.border),
           boxShadow: _hovered
               ? [
                   BoxShadow(
-                    color: AppColors.text.withValues(alpha: 0.06),
+                    color: context.palette.shadow,
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),

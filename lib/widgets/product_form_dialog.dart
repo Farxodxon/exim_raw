@@ -3,6 +3,7 @@ import '../models/product.dart';
 import '../models/product_category.dart';
 import '../services/api_service.dart';
 import '../utils/box_volume.dart';
+import '../theme/app_palette.dart';
 
 /// Mahsulot qo'shish/tahrirlash formasi. products_screen va order_screen
 /// tomonidan bir xil ko'rinish va mantiq bilan ishlatiladi.
@@ -55,7 +56,6 @@ class ProductFormDialog extends StatefulWidget {
 }
 
 class _ProductFormDialogState extends State<ProductFormDialog> {
-  static const Color _primary = Color(0xFF1565C0);
 
   late final TextEditingController barcodeCtrl;
   late final TextEditingController nameCtrl;
@@ -167,13 +167,16 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       validator: validator,
       readOnly: readOnly,
       onChanged: onChanged,
+      style: readOnly
+          ? TextStyle(color: context.palette.muted)
+          : null,
       decoration: InputDecoration(
         labelText: label,
         border: const OutlineInputBorder(),
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         isDense: true,
         filled: readOnly,
-        fillColor: readOnly ? Colors.grey[100] : null,
+        fillColor: readOnly ? context.palette.surfaceVariant : null,
       ),
     );
   }
@@ -237,7 +240,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('Xato: $e'),
-        backgroundColor: Colors.red,
+        backgroundColor: context.palette.danger,
       ));
       setState(() => saving = false);
     }
@@ -262,18 +265,18 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.orange.shade50,
+                    color: context.palette.warning.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.orange.shade300),
+                    border: Border.all(color: context.palette.warning),
                   ),
                   child: Row(children: [
                     Icon(Icons.warning_amber_rounded,
-                        color: Colors.orange.shade800, size: 18),
+                        color: context.palette.warning, size: 18),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(_barcodeWarning!,
                           style: TextStyle(
-                              fontSize: 11, color: Colors.orange.shade900)),
+                              fontSize: 11, color: context.palette.warning)),
                     ),
                   ]),
                 ),
@@ -350,7 +353,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                       style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey[700]))),
+                          color: context.palette.secondaryText))),
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
@@ -403,14 +406,14 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
             child: const Text('Bekor')),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-              backgroundColor: _primary, foregroundColor: Colors.white),
+              backgroundColor: context.palette.accent, foregroundColor: context.palette.onAccent),
           onPressed: saving ? null : _save,
           child: saving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white))
+                      strokeWidth: 2, color: context.palette.onAccent))
               : Text(widget.product == null ? "Qo'shish" : 'Saqlash'),
         ),
       ],

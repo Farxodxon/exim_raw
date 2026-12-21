@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/raw_material_search.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 
 Future<int?> showRawMaterialSearchDialog({
   required BuildContext context,
@@ -98,14 +98,14 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.indigo50,
+            color: context.palette.surfaceVariant,
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: AppColors.indigo100, width: 1),
+            border: Border.all(color: context.palette.border, width: 1),
           ),
           child: Text(
             code,
-            style: const TextStyle(
-              color: AppColors.indigo600,
+            style: TextStyle(
+              color: context.palette.accent,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -119,7 +119,7 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -158,18 +158,18 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
                           )
                         : null,
                     filled: true,
-                    fillColor: AppColors.surface,
+                    fillColor: context.palette.surface,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: context.palette.border),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: context.palette.border),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: context.palette.border),
                     ),
                     isDense: true,
                   ),
@@ -182,7 +182,7 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
                   child: Text(
                     '${_visibleItems.length} ta topildi',
                     style: TextStyle(
-                      color: AppColors.secondaryText,
+                      color: context.palette.secondaryText,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -194,13 +194,13 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
                   maxHeight: MediaQuery.of(context).size.height * 0.35,
                 ),
                 child: _visibleItems.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: Text(
                             'Hech narsa topilmadi',
                             style: TextStyle(
-                              color: AppColors.secondaryText,
+                              color: context.palette.secondaryText,
                               fontSize: 13,
                             ),
                           ),

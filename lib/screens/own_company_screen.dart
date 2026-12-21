@@ -6,7 +6,7 @@ import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/own_company_form.dart';
 import '../services/api_service.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_skeleton.dart';
 
@@ -149,7 +149,7 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(text),
-        backgroundColor: isError ? Colors.red : Colors.green,
+        backgroundColor: isError ? context.palette.danger : context.palette.success,
       ),
     );
   }
@@ -224,7 +224,7 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("O'chirish", style: TextStyle(color: Colors.red)),
+            child: Text("O'chirish", style: TextStyle(color: context.palette.danger)),
           ),
         ],
       ),
@@ -290,12 +290,12 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 56, color: Colors.red[300]),
+            Icon(Icons.error_outline, size: 56, color: context.palette.danger),
             const SizedBox(height: 12),
             Text(
               _error!,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey[700], fontSize: 15),
+              style: TextStyle(color: context.palette.secondaryText, fontSize: 15),
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
@@ -314,11 +314,11 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.business_outlined, size: 60, color: Colors.grey[300]),
+          Icon(Icons.business_outlined, size: 60, color: context.palette.muted),
           const SizedBox(height: 12),
           Text(
             "Kompaniya ma'lumotlari kiritilmagan",
-            style: TextStyle(color: Colors.grey[500], fontSize: 15),
+            style: TextStyle(color: context.palette.muted, fontSize: 15),
           ),
           const SizedBox(height: 16),
           FilledButton(
@@ -351,8 +351,8 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
                             _company == null
                                 ? 'Yangi kompaniya'
                                 : 'Kompaniya rekvizitlari',
-                            style: const TextStyle(
-                              color: AppColors.text,
+                            style: TextStyle(
+                              color: context.palette.primaryText,
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
@@ -366,7 +366,7 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
                             icon: const Icon(Icons.delete_outline, size: 18),
                             label: const Text("O'chirish"),
                             style: TextButton.styleFrom(
-                              foregroundColor: Colors.red,
+                              foregroundColor: context.palette.danger,
                             ),
                           ),
                       ],
@@ -409,12 +409,12 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
                         FilledButton.icon(
                           onPressed: _isSaving || _isDeleting ? null : _save,
                           icon: _isSaving
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 16,
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: context.palette.onAccent,
                                   ),
                                 )
                               : const Icon(Icons.save_outlined, size: 18),
@@ -437,8 +437,8 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
       padding: const EdgeInsets.only(top: 18, bottom: 10),
       child: Text(
         title,
-        style: const TextStyle(
-          color: AppColors.secondaryText,
+        style: TextStyle(
+          color: context.palette.secondaryText,
           fontSize: 12,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.4,

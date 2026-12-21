@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_palette.dart';
 
 class LinkedProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
@@ -53,8 +54,8 @@ class LinkedProductCard extends StatelessWidget {
               child: const Text('Bekor')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1565C0),
-              foregroundColor: Colors.white,
+              backgroundColor: context.palette.accent,
+              foregroundColor: context.palette.onAccent,
             ),
             onPressed: () {
               if (!formKey.currentState!.validate()) return;
@@ -84,8 +85,8 @@ class LinkedProductCard extends StatelessWidget {
               child: const Text('Bekor')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              backgroundColor: context.palette.danger,
+              foregroundColor: context.palette.onAccent,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text("O'chirish"),
@@ -112,12 +113,12 @@ class LinkedProductCard extends StatelessWidget {
       margin: const EdgeInsets.only(right: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: active ? Colors.white : Colors.grey[100],
+        color: active ? context.palette.surface : context.palette.surfaceVariant,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: active
-              ? Colors.green.withValues(alpha: 0.4)
-              : Colors.grey.withValues(alpha: 0.3),
+              ? context.palette.success.withValues(alpha: 0.4)
+              : context.palette.muted.withValues(alpha: 0.3),
         ),
       ),
       child: Column(
@@ -129,7 +130,7 @@ class LinkedProductCard extends StatelessWidget {
               Icon(
                 active ? Icons.check_circle : Icons.pause_circle,
                 size: 14,
-                color: active ? Colors.green : Colors.grey,
+                color: active ? context.palette.success : context.palette.muted,
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -145,7 +146,7 @@ class LinkedProductCard extends StatelessWidget {
               if (onEdit != null)
                 IconButton(
                   icon: const Icon(Icons.edit_outlined, size: 14),
-                  color: const Color(0xFF1565C0),
+                  color: context.palette.brand,
                   tooltip: 'Tahrirlash',
                   padding: EdgeInsets.zero,
                   constraints:
@@ -156,7 +157,7 @@ class LinkedProductCard extends StatelessWidget {
               if (onDelete != null)
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 14),
-                  color: Colors.red,
+                  color: context.palette.danger,
                   tooltip: "O'chirish",
                   padding: EdgeInsets.zero,
                   constraints:
@@ -169,26 +170,26 @@ class LinkedProductCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             name,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Colors.blueGrey,
+              color: context.palette.muted,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             '$grams g/dona',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF1565C0),
+              color: context.palette.brand,
             ),
           ),
           if (activeFrom.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
               '$activeFrom dan',
-              style: const TextStyle(fontSize: 9, color: Colors.grey),
+              style: TextStyle(fontSize: 9, color: context.palette.muted),
             ),
           ],
         ],

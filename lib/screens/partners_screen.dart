@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/partner.dart';
 import '../core/app_shell_controller.dart';
 import '../services/api_service.dart';
+import '../theme/app_palette.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
 
@@ -14,7 +15,6 @@ class PartnersScreen extends StatefulWidget {
 
 class _PartnersScreenState extends State<PartnersScreen> {
   final ApiService _api = ApiService();
-  static const Color _primary = Color(0xFF1565C0);
   List<PartnerModel> _partners = [];
   Map<int, int> _orderCounts = {};
   bool _ordersLoaded = false;
@@ -114,7 +114,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.red : Colors.green,
+      backgroundColor: isError ? context.palette.danger : context.palette.success,
     ));
   }
 
@@ -190,7 +190,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
                   const SizedBox(height: 16),
                   Align(alignment: Alignment.centerLeft,
                       child: Text('Rekvizitlar (hujjatlar uchun) — ixtiyoriy',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[700]))),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.secondaryText))),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: yuridikManzilCtrl,
@@ -284,7 +284,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
                     Switch(
                       value: faolligi,
                       onChanged: (v) => setS(() => faolligi = v),
-                      activeColor: _primary,
+                      activeColor: context.palette.accent,
                     ),
                     Text(faolligi ? 'Faol' : 'Nofaol'),
                   ]),
@@ -295,7 +295,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: _primary, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: context.palette.accent, foregroundColor: context.palette.onAccent),
               onPressed: isSaving
                   ? null
                   : () async {
@@ -332,10 +332,10 @@ class _PartnersScreenState extends State<PartnersScreen> {
                       }
                     },
               child: isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.onAccent))
                   : Text(existing == null ? "Qo'shish" : 'Saqlash'),
             ),
           ],
@@ -354,7 +354,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Bekor')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("O'chirish", style: TextStyle(color: Colors.red)),
+            child: Text("O'chirish", style: TextStyle(color: context.palette.danger)),
           ),
         ],
       ),
@@ -378,14 +378,14 @@ class _PartnersScreenState extends State<PartnersScreen> {
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: _primary.withValues(alpha: 0.08),
+        color: context.palette.accent.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10,
-          color: _primary,
+          color: context.palette.accent,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -401,9 +401,9 @@ class _PartnersScreenState extends State<PartnersScreen> {
               : _partners.isEmpty
                   ? Center(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(Icons.handshake_outlined, size: 60, color: Colors.grey[300]),
+                        Icon(Icons.handshake_outlined, size: 60, color: context.palette.muted),
                         const SizedBox(height: 12),
-                        Text('Hamkorlar mavjud emas', style: TextStyle(color: Colors.grey[400], fontSize: 15)),
+                        Text('Hamkorlar mavjud emas', style: TextStyle(color: context.palette.secondaryText, fontSize: 15)),
                       ]),
                     )
                   : RefreshIndicator(
@@ -421,14 +421,14 @@ class _PartnersScreenState extends State<PartnersScreen> {
                           return FadeSlideIn(index: i, child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.palette.surface,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: _primary.withValues(alpha: 0.15)),
+                              border: Border.all(color: context.palette.accent.withValues(alpha: 0.15)),
                             ),
                             child: ListTile(
                               leading: CircleAvatar(
-                                backgroundColor: p.faolligi ? Colors.green.shade50 : Colors.grey.shade200,
-                                child: Icon(Icons.business, color: p.faolligi ? Colors.green.shade700 : Colors.grey),
+                                backgroundColor: p.faolligi ? context.palette.success.withValues(alpha: 0.12) : context.palette.surfaceVariant,
+                                child: Icon(Icons.business, color: p.faolligi ? context.palette.success : context.palette.muted),
                               ),
                               title: Text(p.firmaNomi, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                               subtitle: Column(
@@ -445,17 +445,17 @@ class _PartnersScreenState extends State<PartnersScreen> {
                                     margin: const EdgeInsets.only(right: 6),
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: Colors.grey.shade200,
+                                      color: context.palette.surfaceVariant,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: const Text('Nofaol', style: TextStyle(fontSize: 10)),
                                   ),
                                 IconButton(
-                                  icon: const Icon(Icons.edit, size: 20, color: _primary),
+                                  icon: Icon(Icons.edit, size: 20, color: context.palette.accent),
                                   onPressed: () => _showPartnerDialog(existing: p),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
+                                  icon: Icon(Icons.delete_outline, size: 20, color: context.palette.danger),
                                   onPressed: () => _confirmDelete(p),
                                 ),
                               ]),

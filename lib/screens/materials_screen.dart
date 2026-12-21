@@ -13,7 +13,7 @@ import '../core/app_shell_controller.dart';
 import '../core/declaration_number.dart';
 import '../core/income_delete.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 import '../core/raw_material_search.dart';
 import '../widgets/raw_material_search_dialog.dart';
 import '../widgets/confirm_delete_dialog.dart';
@@ -25,7 +25,7 @@ String _fmtDate(dynamic value) {
 }
 
 /// Kirim/katalog/bog'lanish o'chirish dialogida label: qiymat qator.
-Widget _deleteInfoRow(String label, String value) {
+Widget _deleteInfoRow(BuildContext context, String label, String value) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
@@ -35,7 +35,7 @@ Widget _deleteInfoRow(String label, String value) {
           width: 120,
           child: Text(
             label,
-            style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+            style: TextStyle(color: context.palette.secondaryText, fontSize: 13),
           ),
         ),
         Expanded(
@@ -120,7 +120,6 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   AppShellController? _shellController;
   int? _chromeTabIndex;
   int? _deletingId;
-  static const Color _primary = Color(0xFF1565C0);
 
   @override
   void initState() {
@@ -193,7 +192,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   void _msg(String text, {bool err = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text), backgroundColor: err ? Colors.red : Colors.green));
+      content: Text(text), backgroundColor: err ? context.palette.danger : context.palette.success));
   }
 
   void _showWarnings(dynamic result) {
@@ -217,7 +216,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
       context: context,
       title: "Kirimni o'chirish",
       children: info
-          .map((row) => _deleteInfoRow(row['label']!, row['value']!))
+          .map((row) => _deleteInfoRow(context, row['label']!, row['value']!))
           .toList(),
     );
     if (confirmed != true) {
@@ -275,7 +274,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: _primary, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: context.palette.accent, foregroundColor: context.palette.onAccent),
             onPressed: () async {
               if (!formKey.currentState!.validate()) return;
               try {
@@ -339,7 +338,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => Dialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.palette.surface,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: ConstrainedBox(
             constraints: BoxConstraints(
@@ -394,7 +393,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                               suffixIcon: editing ? null : Icon(Icons.search),
                               filled: editing ? true : null,
                               fillColor: editing
-                                  ? AppColors.skeletonBase
+                                  ? context.palette.surfaceVariant
                                   : null,
                             ),
                             onTap: editing
@@ -492,7 +491,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                               Text(
                                 'Format: post/sana/raqam (masalan: 26003/22.06.2026/0051840)',
                                 style: TextStyle(
-                                  color: AppColors.secondaryText,
+                                  color: context.palette.secondaryText,
                                   fontSize: 11,
                                   fontStyle: FontStyle.italic,
                                 ),
@@ -540,8 +539,8 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                       const SizedBox(width: 8),
                       ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.indigo600,
-                          foregroundColor: Colors.white,
+                          backgroundColor: context.palette.accent,
+                          foregroundColor: context.palette.onAccent,
                         ),
                         onPressed: () async {
                           if (!formKey.currentState!.validate()) {
@@ -600,12 +599,12 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     return Column(
       children: [
         Material(
-          color: AppColors.surface,
+          color: context.palette.surface,
           child: TabBar(
             controller: _tabs,
-            indicatorColor: AppColors.indigo600,
-            labelColor: AppColors.indigo700,
-            unselectedLabelColor: AppColors.secondaryText,
+            indicatorColor: context.palette.accent,
+            labelColor: context.palette.accent,
+            unselectedLabelColor: context.palette.secondaryText,
             tabs: const [Tab(text: 'Katalog'), Tab(text: 'Kirimlar')],
           ),
         ),
@@ -660,12 +659,12 @@ class _MaterialsScreenState extends State<MaterialsScreen>
           label: const Text('Hammasi'),
           selected: !_stockOnly,
           showCheckmark: false,
-          selectedColor: _primary.withValues(alpha: 0.15),
-          side: BorderSide(color: !_stockOnly ? _primary : Colors.grey.shade300),
+          selectedColor: context.palette.accent.withValues(alpha: 0.15),
+          side: BorderSide(color: !_stockOnly ? context.palette.accent : context.palette.border),
           labelStyle: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: !_stockOnly ? _primary : Colors.black87,
+            color: context.palette.primaryText,
           ),
           onSelected: (_) => setState(() => _stockOnly = false),
         ),
@@ -674,12 +673,12 @@ class _MaterialsScreenState extends State<MaterialsScreen>
           label: const Text('Qoldiqda bor'),
           selected: _stockOnly,
           showCheckmark: false,
-          selectedColor: _primary.withValues(alpha: 0.15),
-          side: BorderSide(color: _stockOnly ? _primary : Colors.grey.shade300),
+          selectedColor: context.palette.accent.withValues(alpha: 0.15),
+          side: BorderSide(color: _stockOnly ? context.palette.accent : context.palette.border),
           labelStyle: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: _stockOnly ? _primary : Colors.black87,
+            color: context.palette.primaryText,
           ),
           onSelected: (_) => setState(() => _stockOnly = true),
         ),
@@ -693,21 +692,24 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     final balance = income - expense;
     final inStock = balance > 0;
     return Opacity(
-      opacity: inStock ? 1 : 0.5,
+      opacity: inStock || Theme.of(context).brightness == Brightness.dark ? 1 : 0.5,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.palette.surface,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6)],
+          boxShadow: [BoxShadow(
+              // keep: shaffof qora soya (karta sayosi)
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 6)],
         ),
         child: Stack(children: [
           ListTile(
             onTap: () => Navigator.push(context, MaterialPageRoute(
               builder: (_) => MaterialDetailScreen(material: m))),
             leading: CircleAvatar(
-              backgroundColor: _primary.withValues(alpha: 0.1),
-              child: const Icon(Icons.science, color: _primary)),
+              backgroundColor: context.palette.brand.withValues(alpha: 0.1),
+              child: Icon(Icons.science, color: context.palette.brand)),
             title: Row(children: [
               Expanded(child: Text(m['name'], style: TextStyle(
                 fontWeight: inStock ? FontWeight.bold : FontWeight.w500))),
@@ -716,20 +718,20 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                   margin: const EdgeInsets.only(left: 6),
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.green.withValues(alpha: 0.12),
+                    color: context.palette.success.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Text('Mavjud', style: TextStyle(
-                    fontSize: 9, color: Colors.green, fontWeight: FontWeight.bold)),
+                  child: Text('Mavjud', style: TextStyle(
+                    fontSize: 9, color: context.palette.success, fontWeight: FontWeight.bold)),
                 ),
             ]),
             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if ((m['code'] ?? '').toString().isNotEmpty)
-                Text('Kod: ${m['code']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                Text('Kod: ${m['code']}', style: TextStyle(fontSize: 12, color: context.palette.muted)),
               Wrap(spacing: 4, runSpacing: 4, children: [
-                _badge('Kirim: ${income.toStringAsFixed(1)} ${m['unit']}', Colors.green),
-                _badge('Rasxod: ${expense.toStringAsFixed(1)} ${m['unit']}', Colors.orange),
-                _badge('Qoldiq: ${balance.toStringAsFixed(1)} ${m['unit']}', balance < 0 ? Colors.red : Colors.blue),
+                _badge('Kirim: ${income.toStringAsFixed(1)} ${m['unit']}', context.palette.success),
+                _badge('Rasxod: ${expense.toStringAsFixed(1)} ${m['unit']}', context.palette.warning),
+                _badge('Qoldiq: ${balance.toStringAsFixed(1)} ${m['unit']}', balance < 0 ? context.palette.danger : context.palette.brand),
               ]),
             ]),
             isThreeLine: true,
@@ -742,7 +744,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
               child: Container(
                 width: 4,
                 decoration: BoxDecoration(
-                  color: Colors.green,
+                  color: context.palette.success,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -765,12 +767,15 @@ class _MaterialsScreenState extends State<MaterialsScreen>
           final inc = _incomes[i];
           return FadeSlideIn(index: i, child: Container(
             margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6)]),
+            decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(12),
+              boxShadow: [BoxShadow(
+                  // keep: shaffof qora soya
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 6)]),
             child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFE8F5E9),
-                child: Icon(Icons.arrow_downward, color: Colors.green)),
+              leading: CircleAvatar(
+                backgroundColor: context.palette.success.withValues(alpha: 0.12),
+                child: Icon(Icons.arrow_downward, color: context.palette.success)),
               title: Row(children: [
                 Expanded(
                   child: Text(inc['material_name'] ?? '',
@@ -782,19 +787,19 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                 Text('Netto: ${inc['netto_kg']} kg  |  Brutto: ${inc['brutto_kg'] ?? '-'} kg',
                     style: const TextStyle(fontSize: 12)),
                 Text('Deklaratsiya: ${inc['doc_number']}  |  Ruxsatnoma: ${inc['permit_number'] ?? '-'}',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    style: TextStyle(fontSize: 11, color: context.palette.muted)),
                 Text('Sana: ${_fmtDate(inc['income_date'])}',
-                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    style: TextStyle(fontSize: 11, color: context.palette.muted)),
               ]),
               isThreeLine: true,
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(
                   tooltip: 'Tahrirlash',
-                  icon: const Icon(Icons.edit_outlined, color: Colors.blue),
+                  icon: Icon(Icons.edit_outlined, color: context.palette.chipBlue),
                   onPressed: () => _addIncomeDialog(inc),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  icon: Icon(Icons.delete_outlined, color: context.palette.danger),
                   onPressed: () async {
                     if (_deletingId == inc['id']) {
                       return;
@@ -812,15 +817,22 @@ class _MaterialsScreenState extends State<MaterialsScreen>
 
   Widget _empty(String text, IconData icon) => Center(child: Column(
     mainAxisAlignment: MainAxisAlignment.center,
-    children: [Icon(icon, size: 60, color: Colors.grey[400]),
+    children: [Icon(icon, size: 60, color: context.palette.muted),
       const SizedBox(height: 12),
-      Text(text, style: TextStyle(color: Colors.grey[500]))]));
+      Text(text, style: TextStyle(color: context.palette.muted))]));
 
-  Widget _badge(String text, Color color) => Container(
-    margin: const EdgeInsets.only(right: 4, top: 3),
-    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
-    child: Text(text, style: TextStyle(fontSize: 9, color: color, fontWeight: FontWeight.w600)));
+  Widget _badge(String text, Color color) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(right: 4, top: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.17 : 0.1),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(text,
+          style: TextStyle(fontSize: 9, color: color, fontWeight: FontWeight.w600)));
+  }
 }
 
 // ─── MATERIAL DETAIL SCREEN ──────────────────────────────────────────────────
@@ -836,7 +848,6 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   final ApiService _api = ApiService();
   List<Map<String, dynamic>> _expenses = [];
   bool _loading = true;
-  static const Color _primary = Color(0xFF1565C0);
 
   @override
   void initState() {
@@ -865,7 +876,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   void _msg(String text, {bool err = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text), backgroundColor: err ? Colors.red : Colors.green));
+      content: Text(text), backgroundColor: err ? context.palette.danger : context.palette.success));
   }
 
   List<Map<String, dynamic>> get _groupedExpenses {
@@ -895,7 +906,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Mahsulotlarni yuklashda xato: $e'), backgroundColor: Colors.red));
+          SnackBar(content: Text('Mahsulotlarni yuklashda xato: $e'), backgroundColor: context.palette.danger));
       }
       return;
     }
@@ -1017,7 +1028,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                   return ListTile(
                                     dense: true,
                                     title: Text(p.name, style: const TextStyle(fontSize: 13)),
-                                    subtitle: Text(p.barcode, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                    subtitle: Text(p.barcode, style: TextStyle(fontSize: 11, color: context.palette.muted)),
                                     onTap: () => onSelected(p),
                                   );
                                 },
@@ -1040,7 +1051,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text('Barkod: ${selectedProduct!.barcode}',
-                              style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                              style: TextStyle(fontSize: 11, color: context.palette.muted)),
                         ),
                     ],
                     if (mode == 1) ...[
@@ -1048,7 +1059,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         dense: true,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
-                          side: BorderSide(color: Colors.grey.shade300),
+                          side: BorderSide(color: context.palette.border),
                         ),
                         title: Text(
                           selectedCategory?.label ?? 'Kategoriya tanlang *',
@@ -1084,7 +1095,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(categoriesError!,
-                              style: const TextStyle(fontSize: 11, color: Colors.red)),
+                              style: TextStyle(fontSize: 11, color: context.palette.danger)),
                         ),
                       const SizedBox(height: 8),
                       TextField(
@@ -1128,8 +1139,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                   selectedCategory == null
                                       ? 'Avval kategoriya tanlang'
                                       : "Bu kategoriyada mahsulot topilmadi",
-                                  style: const TextStyle(
-                                    color: Colors.grey,
+                                  style: TextStyle(
+                                    color: context.palette.muted,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -1143,24 +1154,24 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                     dense: true,
                                     enabled: !item.attached,
                                     selected: !item.attached && checked,
-                                    selectedTileColor: AppColors.indigo50,
+                                    selectedTileColor: context.palette.surfaceVariant,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     title: Text(item.name,
                                         style: item.attached
-                                            ? const TextStyle(fontSize: 13, color: Colors.grey)
+                                            ? TextStyle(fontSize: 13, color: context.palette.muted)
                                             : const TextStyle(fontSize: 13)),
                                     subtitle: Text(item.barcode,
-                                        style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                        style: TextStyle(fontSize: 11, color: context.palette.muted)),
                                     trailing: item.attached
-                                        ? const Text('Biriktirilgan',
-                                            style: TextStyle(fontSize: 10, color: Colors.grey))
+                                        ? Text('Biriktirilgan',
+                                            style: TextStyle(fontSize: 10, color: context.palette.muted))
                                         : Icon(
                                             checked
                                                 ? Icons.check_box
                                                 : Icons.check_box_outline_blank,
-                                            color: AppColors.indigo600,
+                                            color: context.palette.accent,
                                             size: 20,
                                           ),
                                     onTap: item.attached
@@ -1225,8 +1236,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.palette.accent,
+                  foregroundColor: context.palette.onAccent,
                 ),
                 onPressed: () async {
                   if (!formKey.currentState!.validate()) return;
@@ -1273,12 +1284,12 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                     await _load();
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Biriktirildi'), backgroundColor: Colors.green));
+                        SnackBar(content: Text('Biriktirildi'), backgroundColor: context.palette.success));
                     }
                   } catch (e) {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Xato: $e'), backgroundColor: Colors.red));
+                        SnackBar(content: Text('Xato: $e'), backgroundColor: context.palette.danger));
                     }
                   }
                 },
@@ -1312,8 +1323,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       context: context,
       title: "Bog'lanishni o'chirish",
       children: [
-        _deleteInfoRow('Nomi', link['product_name']?.toString() ?? "Noma'lum"),
-        _deleteInfoRow(
+        _deleteInfoRow(context, 'Nomi', link['product_name']?.toString() ?? "Noma'lum"),
+        _deleteInfoRow(context,
           "Bog'lanish", "${widget.material['name'] ?? ''} -> ${link['product_name'] ?? ''}"),
       ],
     );
@@ -1351,9 +1362,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     final balance = income - expense;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: _primary, foregroundColor: Colors.white,
+        backgroundColor: context.palette.surface, foregroundColor: context.palette.primaryText,
         title: Text(widget.material['name']),
         actions: [
           IconButton(icon: const Icon(Icons.link), tooltip: 'Mahsulot biriktirish', onPressed: _addProductLink),
@@ -1364,16 +1375,16 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
         Container(
           margin: const EdgeInsets.all(12),
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if ((widget.material['code'] ?? '').toString().isNotEmpty)
-              Text('Kod: ${widget.material['code']}', style: TextStyle(color: Colors.grey[600])),
+              Text('Kod: ${widget.material['code']}', style: TextStyle(color: context.palette.muted)),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _statItem('Kirim', '${income.toStringAsFixed(2)} ${widget.material['unit']}', Colors.green),
-              _statItem('Rasxod', '${expense.toStringAsFixed(2)} ${widget.material['unit']}', Colors.orange),
+              _statItem('Kirim', '${income.toStringAsFixed(2)} ${widget.material['unit']}', context.palette.success),
+              _statItem('Rasxod', '${expense.toStringAsFixed(2)} ${widget.material['unit']}', context.palette.warning),
               _statItem('Qoldiq', '${balance.toStringAsFixed(2)} ${widget.material['unit']}',
-                  balance < 0 ? Colors.red : _primary),
+                  balance < 0 ? context.palette.danger : context.palette.brand),
             ]),
           ]),
         ),
@@ -1383,7 +1394,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
           child: Row(children: [
             const Text('Biriktirilgan mahsulotlar', style: TextStyle(fontWeight: FontWeight.bold)),
             const Spacer(),
-            Text('${_linkedProducts.length} ta', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+            Text('${_linkedProducts.length} ta', style: TextStyle(color: context.palette.muted, fontSize: 12)),
           ]),
         ),
         if (_linkedProducts.isNotEmpty)
@@ -1416,9 +1427,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
               ? const Center(child: CircularProgressIndicator())
               : _expenses.isEmpty
                   ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.history, size: 50, color: Colors.grey[400]),
+                      Icon(Icons.history, size: 50, color: context.palette.muted),
                       const SizedBox(height: 8),
-                      Text("Rasxod yo'q", style: TextStyle(color: Colors.grey[500])),
+                      Text("Rasxod yo'q", style: TextStyle(color: context.palette.muted)),
                     ]))
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
@@ -1429,16 +1440,16 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         final dateShort = dateStr.length >= 10 ? dateStr.substring(0, 10) : dateStr;
                         return Container(
                           margin: const EdgeInsets.only(bottom: 6),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(10)),
                           child: ListTile(
                             dense: true,
-                            leading: const Icon(Icons.arrow_upward, color: Colors.orange, size: 20),
+                            leading: Icon(Icons.arrow_upward, color: context.palette.warning, size: 20),
                             title: Text("Buyurtma: ${e['order_number'] ?? '-'}",
                                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                             subtitle: Text(dateShort,
                                 style: const TextStyle(fontSize: 11)),
                             trailing: Text("${(e['total_kg'] as double).toStringAsFixed(3)} kg",
-                                style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.orange)),
+                                style: TextStyle(fontWeight: FontWeight.bold, color: context.palette.warning)),
                           ),
                         );
                       },
@@ -1451,6 +1462,6 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   Widget _statItem(String label, String value, Color color) => Column(children: [
     Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: color)),
     const SizedBox(height: 2),
-    Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+    Text(label, style: TextStyle(fontSize: 11, color: context.palette.secondaryText)),
   ]);
 }
