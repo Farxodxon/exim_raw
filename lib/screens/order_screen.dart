@@ -7,7 +7,7 @@ import '../services/excel_service.dart';
 import '../services/api_service.dart';
 import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/order_result_tile.dart';
@@ -32,8 +32,6 @@ class _OrderScreenState extends State<OrderScreen> {
   OrderModel? _currentOrder;
   String? _orderExpenseDate;
   AppShellController? _shellController;
-
-  static const Color _primary = Color(0xFF1565C0);
 
   @override
   void didChangeDependencies() {
@@ -154,12 +152,12 @@ class _OrderScreenState extends State<OrderScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(color: context.palette.border),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Buyurtma ketgan sana',
-                          style: TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w600)),
+                      Text('Buyurtma ketgan sana',
+                          style: TextStyle(fontSize: 12, color: context.palette.muted, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Row(children: [
                         Checkbox(
@@ -186,14 +184,14 @@ class _OrderScreenState extends State<OrderScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             decoration: BoxDecoration(
-                              border: Border.all(color: _primary),
+                              border: Border.all(color: context.palette.brand),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Row(children: [
-                              const Icon(Icons.calendar_today, size: 16, color: _primary),
+                              Icon(Icons.calendar_today, size: 16, color: context.palette.brand),
                               const SizedBox(width: 8),
                               Text(selectedDate,
-                                  style: const TextStyle(fontSize: 14, color: _primary, fontWeight: FontWeight.w600)),
+                                  style: TextStyle(fontSize: 14, color: context.palette.brand, fontWeight: FontWeight.w600)),
                             ]),
                           ),
                         ),
@@ -208,7 +206,7 @@ class _OrderScreenState extends State<OrderScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                  backgroundColor: _primary, foregroundColor: Colors.white),
+                  backgroundColor: context.palette.brand, foregroundColor: context.palette.surface),
               onPressed: isSaving ? null : () async {
                 if (!formKey.currentState!.validate()) return;
                 setS(() => isSaving = true);
@@ -250,8 +248,8 @@ class _OrderScreenState extends State<OrderScreen> {
                 }
               },
               child: isSaving
-                  ? const SizedBox(width: 16, height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? SizedBox(width: 16, height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.surface))
                   : const Text('Yaratish'),
             ),
           ],
@@ -488,8 +486,8 @@ class _OrderScreenState extends State<OrderScreen> {
                   const SizedBox(width: 8),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: _primary,
-                        foregroundColor: Colors.white),
+                        backgroundColor: context.palette.brand,
+                        foregroundColor: context.palette.surface),
                     onPressed: loading ? null : () => search(setS),
                     child: const Text('Qidirish'),
                   ),
@@ -542,14 +540,14 @@ class _OrderScreenState extends State<OrderScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.red : Colors.green,
+      backgroundColor: isError ? context.palette.danger : context.palette.success,
     ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFF0F4F8),
+      color: context.palette.background,
       child: _currentOrder == null
           ? _buildEmptyState()
           : Column(children: [
@@ -557,13 +555,13 @@ class _OrderScreenState extends State<OrderScreen> {
             margin: const EdgeInsets.all(12),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _primary.withValues(alpha: 0.3)),
+              border: Border.all(color: context.palette.brand.withValues(alpha: 0.3)),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.assignment, color: _primary, size: 20),
+                Icon(Icons.assignment, color: context.palette.brand, size: 20),
                 const SizedBox(width: 8),
                 Text('Buyurtma ${_currentOrder!.orderNumber}',
                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -572,12 +570,12 @@ class _OrderScreenState extends State<OrderScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.orange.shade50,
+                      color: context.palette.warning.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.orange.shade200),
+                      border: Border.all(color: context.palette.warning.withValues(alpha: 0.4)),
                     ),
                     child: Text(_orderExpenseDate!,
-                        style: TextStyle(fontSize: 11, color: Colors.orange.shade700, fontWeight: FontWeight.w600)),
+                        style: TextStyle(fontSize: 11, color: context.palette.warning, fontWeight: FontWeight.w600)),
                   ),
               ]),
               const SizedBox(height: 4),
@@ -592,8 +590,8 @@ class _OrderScreenState extends State<OrderScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: _currentOrder != null ? Colors.green.shade600 : Colors.grey,
-              foregroundColor: Colors.white,
+              backgroundColor: _currentOrder != null ? context.palette.success : context.palette.muted,
+              foregroundColor: context.palette.surface,
               minimumSize: const Size(double.infinity, 44),
             ),
             onPressed: _isLoading ? null : _uploadExcel,
@@ -604,7 +602,7 @@ class _OrderScreenState extends State<OrderScreen> {
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(_status, style: TextStyle(fontSize: 13, color: Colors.grey[700])),
+          child: Text(_status, style: TextStyle(fontSize: 13, color: context.palette.secondaryText)),
         ),
         const SizedBox(height: 4),
         if (_skippedRows.isNotEmpty)
@@ -612,18 +610,18 @@ class _OrderScreenState extends State<OrderScreen> {
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.amber.shade50,
+              color: context.palette.warning.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.amber.shade300),
+              border: Border.all(color: context.palette.warning.withValues(alpha: 0.4)),
             ),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(Icons.warning_amber_rounded,
-                  color: Colors.amber.shade800, size: 18),
+                  color: context.palette.warning, size: 18),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   "${_skippedRows.length} ta qator o'qilmadi (qatorlar: ${_skippedRows.join(', ')})",
-                  style: TextStyle(fontSize: 12, color: Colors.amber.shade900),
+                  style: TextStyle(fontSize: 12, color: context.palette.warning),
                 ),
               ),
             ]),
@@ -633,16 +631,16 @@ class _OrderScreenState extends State<OrderScreen> {
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.orange.shade50,
+              color: context.palette.warning.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.orange.shade200),
+              border: Border.all(color: context.palette.warning.withValues(alpha: 0.4)),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(Icons.science, color: Colors.orange.shade700, size: 18),
+                Icon(Icons.science, color: context.palette.warning, size: 18),
                 const SizedBox(width: 6),
                 Text('Siryo chiqimi',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.orange.shade700)),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.warning)),
               ]),
               const SizedBox(height: 8),
               ..._expenseResults.map((mat) {
@@ -655,7 +653,7 @@ class _OrderScreenState extends State<OrderScreen> {
                       style: const TextStyle(fontSize: 12),
                     )),
                     Text('${totalKg.toStringAsFixed(3)} kg',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.orange.shade800)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: context.palette.warning)),
                   ]),
                 );
               }),
@@ -682,10 +680,10 @@ class _OrderScreenState extends State<OrderScreen> {
           Expanded(
             child: Center(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(Icons.upload_file_outlined, size: 60, color: Colors.grey[300]),
+                Icon(Icons.upload_file_outlined, size: 60, color: context.palette.muted),
                 const SizedBox(height: 12),
                 Text('Excel faylni yuklang',
-                    style: TextStyle(color: Colors.grey[400], fontSize: 15)),
+                    style: TextStyle(color: context.palette.secondaryText, fontSize: 15)),
               ]),
             ),
           ),
@@ -713,31 +711,31 @@ class _OrderScreenState extends State<OrderScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.indigo50,
+                              color: context.palette.surfaceVariant,
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Tezkor amal',
                               style: TextStyle(
-                                color: AppColors.indigo600,
+                                color: context.palette.accent,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                           const SizedBox(height: 12),
-                          const Text(
+                          Text(
                             'Yangi buyurtma yaratish',
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.text,
+                              color: context.palette.primaryText,
                             ),
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             "Shtrix kodlarni Excel fayldan yuklab, mahsulotlarni tekshiring va hisob-kitobni boshlang.",
-                            style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                            style: TextStyle(fontSize: 13, color: context.palette.secondaryText),
                           ),
                         ],
                       ),
@@ -756,18 +754,18 @@ class _OrderScreenState extends State<OrderScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Excel fayl yuklash',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.text,
+                        color: context.palette.primaryText,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       '.xlsx, .xls yoki .csv',
-                      style: TextStyle(fontSize: 13, color: AppColors.secondaryText),
+                      style: TextStyle(fontSize: 13, color: context.palette.secondaryText),
                     ),
                     const SizedBox(height: 16),
                     _ExcelDropZone(
@@ -814,18 +812,18 @@ class _ExcelDropZoneState extends State<_ExcelDropZone> {
         curve: Curves.easeOutCubic,
         builder: (context, t, _) {
           final borderColor = Color.lerp(
-            const Color(0xFFCBD5E1),
-            AppColors.indigo500,
+            context.palette.border,
+            context.palette.accent,
             t,
           )!;
           final backgroundColor = Color.lerp(
-            Colors.transparent,
-            AppColors.indigo50,
+            context.palette.surfaceVariant.withValues(alpha: 0),
+            context.palette.surfaceVariant,
             t,
           )!;
           final iconColor = Color.lerp(
-            AppColors.secondaryText,
-            AppColors.indigo600,
+            context.palette.secondaryText,
+            context.palette.accent,
             t,
           )!;
           return GestureDetector(

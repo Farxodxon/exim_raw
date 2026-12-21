@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_palette.dart';
 
 class OrderResultTile extends StatelessWidget {
   final Map<String, dynamic> item;
@@ -25,18 +26,18 @@ class OrderResultTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 5),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
             color: found
-                ? Colors.green.withValues(alpha: 0.3)
-                : Colors.red.withValues(alpha: 0.3)),
+                ? context.palette.success.withValues(alpha: 0.3)
+                : context.palette.danger.withValues(alpha: 0.3)),
       ),
       child: Column(children: [
         ListTile(
           dense: true,
           leading: Icon(found ? Icons.check_circle : Icons.cancel,
-              color: found ? Colors.green : Colors.red, size: 22),
+              color: found ? context.palette.success : context.palette.danger, size: 22),
           title: Text(item['barcode'],
               style:
                   const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
@@ -44,7 +45,7 @@ class OrderResultTile extends StatelessWidget {
             found ? productName : 'Topilmadi',
             style: TextStyle(
                 fontSize: 11,
-                color: found ? Colors.black54 : Colors.red),
+                color: found ? context.palette.secondaryText : context.palette.danger),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -54,13 +55,13 @@ class OrderResultTile extends StatelessWidget {
             children: [
               Text(found ? 'OK' : '—',
                   style: TextStyle(
-                      color: found ? Colors.green : Colors.red,
+                      color: found ? context.palette.success : context.palette.danger,
                       fontWeight: FontWeight.bold,
                       fontSize: 12)),
               if (quantity > 0)
                 Text('$quantity dona',
-                    style: const TextStyle(
-                        fontSize: 10, color: Colors.blueGrey)),
+                    style: TextStyle(
+                        fontSize: 10, color: context.palette.secondaryText)),
             ],
           ),
         ),
@@ -80,7 +81,7 @@ class OrderResultTile extends StatelessWidget {
                     label: const Text("Yangi mahsulot qo'shish",
                         style: TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.green.shade700,
+                      foregroundColor: context.palette.success,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       minimumSize: Size.zero,
@@ -94,7 +95,7 @@ class OrderResultTile extends StatelessWidget {
                     label: const Text('Mavjud mahsulotni tuzatish',
                         style: TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.blue.shade700,
+                      foregroundColor: context.palette.brand,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       minimumSize: Size.zero,

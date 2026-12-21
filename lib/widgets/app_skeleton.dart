@@ -2,7 +2,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 
 class SkeletonBox extends StatefulWidget {
   final double? width;
@@ -79,7 +79,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
       width: widget.width,
       height: widget.height,
       decoration: BoxDecoration(
-        color: AppColors.skeletonBase,
+        color: context.palette.skeletonBase,
         borderRadius: widget.borderRadius,
       ),
     );
@@ -96,10 +96,10 @@ class _SkeletonBoxState extends State<SkeletonBox>
           shaderCallback: (bounds) => LinearGradient(
             begin: Alignment(shift, 0),
             end: Alignment(shift + 2, 0),
-            colors: const [
-              AppColors.skeletonBase,
-              AppColors.skeletonHighlight,
-              AppColors.skeletonBase,
+            colors: [
+              context.palette.skeletonBase,
+              context.palette.skeletonHighlight,
+              context.palette.skeletonBase,
             ],
             stops: const [0.35, 0.5, 0.65],
           ).createShader(bounds),
@@ -191,9 +191,9 @@ class _SkeletonRow extends StatelessWidget {
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(
         children: [

@@ -26,6 +26,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.chipOrange,
     required this.chipPurple,
     required this.warning,
+    required this.skeletonBase,
+    required this.skeletonHighlight,
   });
 
   final Color background;
@@ -46,6 +48,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color chipOrange;
   final Color chipPurple;
   final Color warning;
+  final Color skeletonBase;
+  final Color skeletonHighlight;
 
   @override
   AppPalette copyWith({
@@ -67,6 +71,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? chipOrange,
     Color? chipPurple,
     Color? warning,
+    Color? skeletonBase,
+    Color? skeletonHighlight,
   }) {
     return AppPalette(
       background: background ?? this.background,
@@ -87,6 +93,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       chipOrange: chipOrange ?? this.chipOrange,
       chipPurple: chipPurple ?? this.chipPurple,
       warning: warning ?? this.warning,
+      skeletonBase: skeletonBase ?? this.skeletonBase,
+      skeletonHighlight: skeletonHighlight ?? this.skeletonHighlight,
     );
   }
 
@@ -114,6 +122,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       chipOrange: Color.lerp(chipOrange, other.chipOrange, t)!,
       chipPurple: Color.lerp(chipPurple, other.chipPurple, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
+      skeletonBase: Color.lerp(skeletonBase, other.skeletonBase, t)!,
+      skeletonHighlight: Color.lerp(skeletonHighlight, other.skeletonHighlight, t)!,
     );
   }
 
@@ -136,6 +146,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
         chipOrange: Color(0xFFFFA500),
         chipPurple: Color(0xFF800080),
         warning: Color(0xFFD97706),
+        skeletonBase: Color(0xFFF1F5F9),
+        skeletonHighlight: Color(0xFFE2E8F0),
       );
 
   static AppPalette dark() => const AppPalette(
@@ -157,6 +169,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
         chipOrange: Color(0xFFFBBF24),
         chipPurple: Color(0xFFA78BFA),
         warning: Color(0xFFFBBF24),
+        skeletonBase: Color(0xFF334155),
+        skeletonHighlight: Color(0xFF475569),
       );
 }
 

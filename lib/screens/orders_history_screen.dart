@@ -3,6 +3,7 @@ import '../models/order.dart';
 import '../core/app_shell_controller.dart';
 import 'combined_documents_screen.dart';
 import '../services/api_service.dart';
+import '../theme/app_palette.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/confirm_delete_dialog.dart';
@@ -21,7 +22,6 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
   bool _isLoading = true;
   bool _ordersLoaded = false;
   AppShellController? _shellController;
-  static const Color _primary = Color(0xFF1565C0);
 
   @override
   void initState() {
@@ -77,7 +77,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
   void _msg(String text, {bool err = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text), backgroundColor: err ? Colors.red : Colors.green));
+      content: Text(text), backgroundColor: err ? context.palette.danger : context.palette.success));
   }
 
   Future<void> _confirmDelete(OrderModel o) async {
@@ -142,9 +142,9 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
           ? const SkeletonList()
           : _orders.isEmpty
               ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.receipt_long_outlined, size: 60, color: Colors.grey[400]),
+                  Icon(Icons.receipt_long_outlined, size: 60, color: context.palette.muted),
                   const SizedBox(height: 12),
-                  Text("Buyurtmalar yo'q", style: TextStyle(color: Colors.grey[500])),
+                  Text("Buyurtmalar yo'q", style: TextStyle(color: context.palette.muted)),
                 ]))
               : RefreshIndicator(
                   onRefresh: _load,
@@ -161,7 +161,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                       return FadeSlideIn(index: i, child: Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
-                          color: Colors.white, borderRadius: BorderRadius.circular(12),
+                          color: context.palette.surface, borderRadius: BorderRadius.circular(12),
+                          // keep: shaffof qora soya
                           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6)],
                         ),
                         child: Column(children: [
@@ -169,8 +170,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                             onTap: () => _showDetail(o),
                             contentPadding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
                             leading: CircleAvatar(
-                              backgroundColor: _primary.withValues(alpha: 0.1),
-                              child: const Icon(Icons.assignment, color: _primary)),
+                              backgroundColor: context.palette.brand.withValues(alpha: 0.1),
+                              child: Icon(Icons.assignment, color: context.palette.brand)),
                             title: Text('Buyurtma ${o.orderNumber}',
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -178,18 +179,18 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                                   style: const TextStyle(fontSize: 12)),
                               if ((o.certificationNumber ?? '').isNotEmpty)
                                 Text('Sertifikat: ${o.certificationNumber}',
-                                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                    style: TextStyle(fontSize: 11, color: context.palette.secondaryText)),
                               if (dateStr.isNotEmpty)
                                 Text('Sana: $dateStr',
-                                    style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                                    style: TextStyle(fontSize: 11, color: context.palette.secondaryText)),
                               const SizedBox(height: 4),
                               Row(children: [
-                                _badge('Jami: $total', Colors.blue),
+                                _badge('Jami: $total', context.palette.chipBlue),
                                 const SizedBox(width: 6),
-                                _badge('Topildi: $found', Colors.green),
+                                _badge('Topildi: $found', context.palette.success),
                                 if (total - found > 0) ...[
                                   const SizedBox(width: 6),
-                                  _badge('Topilmadi: ${total - found}', Colors.red),
+                                  _badge('Topilmadi: ${total - found}', context.palette.danger),
                                 ],
                               ]),
                             ]),
@@ -204,7 +205,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                                   icon: const Icon(Icons.calculate, size: 16),
                                   label: const Text('Rasxod hisoblash', style: TextStyle(fontSize: 12)),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: Colors.orange.shade700,
+                                    foregroundColor: context.palette.warning,
                                     padding: const EdgeInsets.symmetric(vertical: 4),
                                   ),
                                 ),
@@ -220,13 +221,13 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                                   icon: const Icon(Icons.grid_on, size: 16),
                                   label: const Text('Hujjatlar', style: TextStyle(fontSize: 12)),
                                   style: TextButton.styleFrom(
-                                    foregroundColor: _primary,
+                                    foregroundColor: context.palette.brand,
                                     padding: const EdgeInsets.symmetric(vertical: 4),
                                   ),
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                                icon: Icon(Icons.delete_outline, color: context.palette.danger, size: 20),
                                 onPressed: () => _confirmDelete(o),
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
@@ -261,7 +262,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   List<Map<String, dynamic>> _expenseMaterials = [];
   bool _expenseLoading = true;
   String? _expenseError;
-  static const Color _primary = Color(0xFF1565C0);
 
   @override
   void initState() {
@@ -271,9 +271,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _statItem(String label, String value) => Column(children: [
-    Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: _primary)),
+    Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: context.palette.brand)),
     const SizedBox(height: 2),
-    Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+    Text(label, style: TextStyle(fontSize: 11, color: context.palette.secondaryText)),
   ]);
 
   Future<void> _load() async {
@@ -313,7 +313,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   void _msg(String text, {bool err = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(text), backgroundColor: err ? Colors.red : Colors.green));
+      content: Text(text), backgroundColor: err ? context.palette.danger : context.palette.success));
   }
 
   Future<void> _calculateExpenses() async {
@@ -346,7 +346,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 6),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if ((_order!['order_date'] ?? '').toString().length >= 10)
           Text("Sana: ${_order!['order_date'].toString().substring(0, 10)}"),
@@ -373,7 +373,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: _primary.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: context.palette.brand.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
         _statItem('Turlar', '${foundItems.length}'),
         _statItem('Jami dona', '$totalQty'),
@@ -386,10 +386,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.science_outlined, size: 18, color: _primary),
+          Icon(Icons.science_outlined, size: 18, color: context.palette.brand),
           const SizedBox(width: 6),
           const Text('Xom ashyo sarfi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           const Spacer(),
@@ -406,13 +406,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ]),
         const SizedBox(height: 8),
         if (_expenseLoading)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Center(child: Text('Yuklanmoqda...', style: TextStyle(fontSize: 12, color: Colors.grey))),
+            child: Center(child: Text('Yuklanmoqda...', style: TextStyle(fontSize: 12, color: context.palette.muted))),
           )
         else if (_expenseError != null)
           Column(children: [
-            const Text("Rasxodni yuklab bo'lmadi", style: TextStyle(fontSize: 12, color: Colors.red)),
+            Text("Rasxodni yuklab bo'lmadi", style: TextStyle(fontSize: 12, color: context.palette.danger)),
             const SizedBox(height: 6),
             TextButton.icon(
               onPressed: _loadExpenseReport,
@@ -432,9 +432,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: _primary, foregroundColor: Colors.white,
+        backgroundColor: context.palette.brand, foregroundColor: context.palette.surface,
         title: Text(_order != null ? "Buyurtma ${_order!['order_number']}" : "Yuklanmoqda..."),
         actions: [
           IconButton(
@@ -468,9 +468,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.filter_alt_off, size: 50, color: Colors.grey[400]),
+                                Icon(Icons.filter_alt_off, size: 50, color: context.palette.muted),
                                 const SizedBox(height: 10),
-                                Text("Miqdorli mahsulot yo'q", style: TextStyle(color: Colors.grey[500])),
+                                Text("Miqdorli mahsulot yo'q", style: TextStyle(color: context.palette.muted)),
                                 TextButton(
                                   onPressed: () => setState(() => _hideZeroQty = false),
                                   child: const Text("Barchasini ko'rsatish"),
@@ -490,22 +490,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 return Container(
                                   margin: const EdgeInsets.only(bottom: 5),
                                   decoration: BoxDecoration(
-                                    color: Colors.white, borderRadius: BorderRadius.circular(8),
+                                    color: context.palette.surface, borderRadius: BorderRadius.circular(8),
                                     border: Border.all(color: found
-                                        ? Colors.green.withValues(alpha: 0.3)
-                                        : Colors.red.withValues(alpha: 0.3)),
+                                        ? context.palette.success.withValues(alpha: 0.3)
+                                        : context.palette.danger.withValues(alpha: 0.3)),
                                   ),
                                   child: ListTile(
                                     dense: true,
                                     leading: Icon(found ? Icons.check_circle : Icons.cancel,
-                                        color: found ? Colors.green : Colors.red, size: 20),
+                                        color: found ? context.palette.success : context.palette.danger, size: 20),
                                     title: Text(item['barcode']?.toString() ?? '',
                                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                                     subtitle: Text(item['product_name']?.toString() ?? "Topilmadi",
                                         style: const TextStyle(fontSize: 11), maxLines: 2, overflow: TextOverflow.ellipsis),
                                     trailing: (item['quantity'] != null && item['quantity'] != 0)
                                         ? Text('${item['quantity']} dona',
-                                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blueGrey))
+                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.secondaryText))
                                         : null,
                                   ),
                                 );
