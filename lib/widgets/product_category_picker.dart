@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/bulk_attach_payload.dart';
-import '../theme/app_theme.dart';
+import '../theme/app_palette.dart';
 
 Future<CategoryOption?> showCategoryPicker(
   BuildContext context, {
@@ -83,11 +83,11 @@ class _CategoryPickerDialogState extends State<_CategoryPickerDialog> {
             SizedBox(
               height: 320,
               child: visible.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
                         'Kategoriya topilmadi',
                         style: TextStyle(
-                          color: AppColors.secondaryText,
+                          color: context.palette.secondaryText,
                           fontSize: 13,
                         ),
                       ),
@@ -100,15 +100,15 @@ class _CategoryPickerDialogState extends State<_CategoryPickerDialog> {
                         return ListTile(
                           dense: true,
                           selected: selected,
-                          selectedTileColor: AppColors.indigo50,
+                          selectedTileColor: context.palette.surfaceVariant,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                           title: Text(option.label),
                           trailing: selected
-                              ? const Icon(
+                              ? Icon(
                                   Icons.check,
-                                  color: AppColors.indigo600,
+                                  color: context.palette.accent,
                                   size: 20,
                                 )
                               : null,

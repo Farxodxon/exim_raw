@@ -7,6 +7,7 @@ import '../models/tir_data.dart';
 import '../models/invoice_data.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
+import '../theme/app_palette.dart';
 import '../utils/date_format.dart';
 
 class CombinedDocumentsScreen extends StatefulWidget {
@@ -19,7 +20,6 @@ class CombinedDocumentsScreen extends StatefulWidget {
 
 class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
   final ApiService _api = ApiService();
-  static const Color _primary = Color(0xFF1565C0);
 
   bool _isLoading = true;
   String? _error;
@@ -93,7 +93,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.red : Colors.green,
+      backgroundColor: isError ? context.palette.danger : context.palette.success,
     ));
   }
 
@@ -148,8 +148,8 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
                     child: Text('- $line', style: const TextStyle(fontSize: 12)),
                   ),
                 const SizedBox(height: 8),
-                const Text("Davom etsangiz, bu joylar bo'sh yoki 0 bo'lib chiqadi.",
-                    style: TextStyle(fontSize: 12, color: Colors.black54)),
+                Text("Davom etsangiz, bu joylar bo'sh yoki 0 bo'lib chiqadi.",
+                    style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
               ],
             ),
           ),
@@ -161,7 +161,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange, foregroundColor: Colors.white),
+                backgroundColor: context.palette.warning, foregroundColor: context.palette.surface),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Baribir davom etish'),
           ),
@@ -246,10 +246,10 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.palette.brand,
+        foregroundColor: context.palette.surface,
         title: const Text('Hujjatlar'),
       ),
       body: _isLoading
@@ -264,14 +264,14 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
                 padding: const EdgeInsets.all(12),
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.palette.brand,
+                    foregroundColor: context.palette.surface,
                     minimumSize: const Size(double.infinity, 48),
                   ),
                   onPressed: _generating ? null : _generateAll,
                   icon: _generating
-                      ? const SizedBox(width: 16, height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? SizedBox(width: 16, height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.surface))
                       : const Icon(Icons.grid_on),
                   label: Text(_generating ? 'Tayyorlanmoqda...' : 'Barcha hujjatlarni yaratish'),
                 ),
@@ -289,9 +289,9 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _primary.withValues(alpha: 0.2)),
+            border: Border.all(color: context.palette.brand.withValues(alpha: 0.2)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Buyurtma ${dData.order.orderNumber}',
@@ -300,7 +300,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
             Text('Firma: ${dData.order.firmaNomi ?? '-'}', style: const TextStyle(fontSize: 13)),
             Text('Yo\'nalish davlati: ${tData.order.davlati ?? '-'}', style: const TextStyle(fontSize: 13)),
             Text('Jami karobka: ${tData.totalBoxes} ta  •  Jami brutto: ${tData.totalWeightBrutto.toStringAsFixed(2)} kg',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.blue)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.chipBlue)),
             const SizedBox(height: 12),
             _field(_invoiceNumberCtrl, 'Invoys raqami *'),
             const SizedBox(height: 10),
@@ -319,14 +319,14 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
         Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(color: Colors.orange.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(color: context.palette.warning.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
           child: const Text('Далолатнома — xomashyo kirim hujjatlari', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         ),
         for (final cat in dData.categories) ...[
           Container(
             margin: const EdgeInsets.only(bottom: 8, top: 4),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: _primary.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(color: context.palette.brand.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
             child: Text('${cat.category}  —  jami ${cat.totalPcs} dona',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           ),
@@ -343,23 +343,23 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(children: [
         Expanded(
           flex: 3,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(m.materialName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            Text('Netto: ${m.totalKg.toStringAsFixed(3)} kg', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            Text('Netto: ${m.totalKg.toStringAsFixed(3)} kg', style: TextStyle(fontSize: 11, color: context.palette.muted)),
           ]),
         ),
         const SizedBox(width: 8),
         Expanded(
           flex: 3,
           child: incomes.isEmpty
-              ? const Text('Kirim hujjati topilmadi', style: TextStyle(fontSize: 11, color: Colors.red))
+              ? Text('Kirim hujjati topilmadi', style: TextStyle(fontSize: 11, color: context.palette.danger))
               : DropdownButtonFormField<int>(
                   isExpanded: true,
                   decoration: const InputDecoration(

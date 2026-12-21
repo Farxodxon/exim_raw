@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import '../core/api_error_message.dart';
-
-const Color _primary = Color(0xFF1565C0);
+import '../theme/app_palette.dart';
 
 double expenseReportDouble(dynamic value) {
   if (value is num) return value.toDouble();
@@ -72,24 +71,24 @@ class _EmptyExpenseReport extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: context.palette.border),
       ),
       child: Column(
         children: [
-          Icon(Icons.science_outlined, size: 34, color: Colors.grey[400]),
+          Icon(Icons.science_outlined, size: 34, color: context.palette.muted),
           const SizedBox(height: 8),
           Text(
             'Rasxod hali hisoblanmagan',
-            style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+            style: TextStyle(fontSize: 13, color: context.palette.secondaryText),
           ),
           if (onCalculate != null) ...[
             const SizedBox(height: 10),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: _primary,
-                foregroundColor: Colors.white,
+                backgroundColor: context.palette.brand,
+                foregroundColor: context.palette.surface,
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               ),
               onPressed: onCalculate,
@@ -125,12 +124,12 @@ class _ExpenseMaterialTile extends StatelessWidget {
     final tile = Container(
       margin: const EdgeInsets.only(bottom: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isZero
-              ? Colors.grey.shade200
-              : Colors.orange.withValues(alpha: 0.25),
+              ? context.palette.border
+              : context.palette.warning.withValues(alpha: 0.25),
         ),
       ),
       child: ExpansionTile(
@@ -146,7 +145,7 @@ class _ExpenseMaterialTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: isZero ? Colors.grey[600] : Colors.black87,
+                  color: isZero ? context.palette.secondaryText : context.palette.primaryText,
                 ),
               ),
             ),
@@ -156,24 +155,24 @@ class _ExpenseMaterialTile extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: isZero ? Colors.grey : Colors.orange.shade800,
+                color: isZero ? context.palette.muted : context.palette.warning,
               ),
             ),
           ],
         ),
         subtitle: Text(
           'Kod: $code',
-          style: const TextStyle(fontSize: 11, color: Colors.grey),
+          style: TextStyle(fontSize: 11, color: context.palette.muted),
         ),
         children: items.isEmpty
             ? <Widget>[
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 6),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       "Mahsulot taqsimoti yo'q",
-                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                      style: TextStyle(fontSize: 11, color: context.palette.muted),
                     ),
                   ),
                 ),
@@ -208,7 +207,7 @@ class _ExpenseProductRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 5),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F9FC),
+        color: context.palette.surfaceVariant.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -228,12 +227,12 @@ class _ExpenseProductRow extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Barcode: $barcode',
-                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  style: TextStyle(fontSize: 10, color: context.palette.muted),
                 ),
                 if (grams > 0)
                   Text(
                     '${grams.toStringAsFixed(1)} g/dona',
-                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                    style: TextStyle(fontSize: 10, color: context.palette.muted),
                   ),
               ],
             ),
@@ -244,10 +243,10 @@ class _ExpenseProductRow extends StatelessWidget {
             children: [
               Text(
                 '$quantityText dona',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: _primary,
+                  color: context.palette.brand,
                 ),
               ),
               Text(
@@ -255,7 +254,7 @@ class _ExpenseProductRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Colors.orange.shade800,
+                  color: context.palette.warning,
                 ),
               ),
             ],
@@ -290,9 +289,9 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Buyurtma sanasini tanlang. Shu sanada faol xom ashyo-mahsulot birikmalari asosida rasxod hisoblanadi.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
+              style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
             ),
             const SizedBox(height: 14),
             InkWell(
@@ -315,18 +314,18 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                 decoration: BoxDecoration(
-                  border: Border.all(color: _primary),
+                  border: Border.all(color: context.palette.brand),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.calendar_today, size: 18, color: _primary),
+                    Icon(Icons.calendar_today, size: 18, color: context.palette.brand),
                     const SizedBox(width: 10),
                     Text(
                       dateCtrl.text,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
-                        color: _primary,
+                        color: context.palette.brand,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -338,17 +337,17 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.blue.shade50,
+                color: context.palette.chipBlue.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, size: 14, color: Colors.blue),
+                  Icon(Icons.info_outline, size: 14, color: context.palette.chipBlue),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Jami: ${totalItems ?? 0} ta | Topildi: ${foundItems ?? 0} ta',
-                      style: const TextStyle(fontSize: 11, color: Colors.blue),
+                      style: TextStyle(fontSize: 11, color: context.palette.chipBlue),
                     ),
                   ),
                 ],
@@ -363,8 +362,8 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.orange,
-              foregroundColor: Colors.white,
+              backgroundColor: context.palette.warning,
+              foregroundColor: context.palette.surface,
             ),
             onPressed: calculating
                 ? null
@@ -391,12 +390,12 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                     }
                   },
             icon: calculating
-                ? const SizedBox(
+                ? SizedBox(
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: context.palette.surface,
                     ),
                   )
                 : const Icon(Icons.calculate, size: 16),
@@ -419,6 +418,7 @@ Future<void> showExpenseReportSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    // keep: shaffof fon (pastki oyna o'z fonini chizadi)
     backgroundColor: Colors.transparent,
     builder: (ctx) => DraggableScrollableSheet(
       expand: false,
@@ -426,8 +426,8 @@ Future<void> showExpenseReportSheet(
       minChildSize: 0.35,
       maxChildSize: 0.92,
       builder: (ctx, scrollController) => Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFF0F4F8),
+        decoration: BoxDecoration(
+          color: context.palette.background,
           borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
         ),
         child: Column(
@@ -437,7 +437,7 @@ Future<void> showExpenseReportSheet(
               height: 4,
               margin: const EdgeInsets.only(top: 10, bottom: 8),
               decoration: BoxDecoration(
-                color: Colors.grey.shade400,
+                color: context.palette.muted,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -445,9 +445,9 @@ Future<void> showExpenseReportSheet(
               padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.science_outlined,
-                    color: _primary,
+                    color: context.palette.brand,
                     size: 20,
                   ),
                   const SizedBox(width: 8),

@@ -51,7 +51,7 @@ class _AppCardState extends State<AppCard> {
         child: widget.onTap == null
             ? widget.child
             : Material(
-                color: Colors.transparent,
+                color: Colors.transparent, // keep: shaffof Material (fon AppCard da)
                 child: InkWell(
                   onTap: widget.onTap,
                   borderRadius: BorderRadius.circular(12),

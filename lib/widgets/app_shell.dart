@@ -476,7 +476,7 @@ class _NavButtonState extends State<_NavButton> {
         ? context.palette.surfaceVariant
         : _hovered
             ? context.palette.border.withOpacity(0.06)
-            : Colors.transparent;
+            : Colors.transparent; // keep: shaffof (fon rangi yo'q)
     final button = MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -491,7 +491,7 @@ class _NavButtonState extends State<_NavButton> {
           borderRadius: BorderRadius.circular(10),
         ),
         child: Material(
-          color: Colors.transparent,
+          color: Colors.transparent, // keep: shaffof Material (fon Container da)
           child: InkWell(
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(10),

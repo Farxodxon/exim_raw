@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../services/auth_storage.dart';
+import '../theme/app_palette.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -103,10 +104,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.lock_outline,
                     size: 56,
-                    color: Color(0xFF1565C0),
+                    color: context.palette.brand,
                   ),
                   const SizedBox(height: 12),
                   const Text(
@@ -168,7 +169,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(
                       _error!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red),
+                      style: TextStyle(color: context.palette.danger),
                     ),
                     const SizedBox(height: 12),
                   ],

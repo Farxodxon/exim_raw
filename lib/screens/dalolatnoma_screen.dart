@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:excel/excel.dart' as xls;
 import '../models/dalolatnoma.dart';
 import '../services/api_service.dart';
+import '../theme/app_palette.dart';
 
 class DalolatnomaScreen extends StatefulWidget {
   final int orderId;
@@ -19,7 +20,6 @@ class DalolatnomaScreen extends StatefulWidget {
 
 class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
   final ApiService _api = ApiService();
-  static const Color _primary = Color(0xFF1565C0);
 
   bool _isLoading = true;
   String? _error;
@@ -84,7 +84,7 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.red : Colors.green,
+      backgroundColor: isError ? context.palette.danger : context.palette.success,
     ));
   }
 
@@ -143,10 +143,10 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.palette.brand,
+        foregroundColor: context.palette.surface,
         title: const Text('Dalolatnoma'),
       ),
       body: _isLoading
@@ -161,15 +161,15 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
                 padding: const EdgeInsets.all(12),
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.palette.brand,
+                    foregroundColor: context.palette.surface,
                     minimumSize: const Size(double.infinity, 48),
                   ),
                   onPressed: _generating ? null : _generateExcel,
                   icon: _generating
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16, height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.surface))
                       : const Icon(Icons.grid_on),
                   label: Text(_generating ? 'Tayyorlanmoqda...' : 'Excel yaratish'),
                 ),
@@ -186,9 +186,9 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _primary.withValues(alpha: 0.2)),
+            border: Border.all(color: context.palette.brand.withValues(alpha: 0.2)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Buyurtma ${data.order.orderNumber}',
@@ -214,7 +214,7 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: _primary.withValues(alpha: 0.08),
+              color: context.palette.brand.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text('${cat.category}  —  jami ${cat.totalPcs} dona',
@@ -234,23 +234,23 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: context.palette.border),
       ),
       child: Row(children: [
         Expanded(
           flex: 3,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(m.materialName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            Text('Netto: ${m.totalKg.toStringAsFixed(3)} kg', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+            Text('Netto: ${m.totalKg.toStringAsFixed(3)} kg', style: TextStyle(fontSize: 11, color: context.palette.muted)),
           ]),
         ),
         const SizedBox(width: 8),
         Expanded(
           flex: 3,
           child: incomes.isEmpty
-              ? const Text('Kirim hujjati topilmadi', style: TextStyle(fontSize: 11, color: Colors.red))
+              ? Text('Kirim hujjati topilmadi', style: TextStyle(fontSize: 11, color: context.palette.danger))
               : DropdownButtonFormField<int>(
                   decoration: const InputDecoration(
                     labelText: 'Kirim hujjati',

@@ -373,8 +373,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        // keep: semi-transparent black border
-        border: Border.all(color: Colors.black45),
+        border: Border.all(color: context.palette.secondaryText.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text("O'lchami yo'q",

@@ -4,6 +4,7 @@ import 'package:excel/excel.dart' as xls;
 import 'package:path_provider/path_provider.dart';
 import '../models/tir_data.dart';
 import '../services/api_service.dart';
+import '../theme/app_palette.dart';
 
 class TirScreen extends StatefulWidget {
   final int orderId;
@@ -15,7 +16,6 @@ class TirScreen extends StatefulWidget {
 
 class _TirScreenState extends State<TirScreen> {
   final ApiService _api = ApiService();
-  static const Color _primary = Color(0xFF1565C0);
 
   bool _isLoading = true;
   String? _error;
@@ -60,7 +60,7 @@ class _TirScreenState extends State<TirScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: isError ? Colors.red : Colors.green,
+      backgroundColor: isError ? context.palette.danger : context.palette.success,
     ));
   }
 
@@ -114,10 +114,10 @@ class _TirScreenState extends State<TirScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF0F4F8),
+      backgroundColor: context.palette.background,
       appBar: AppBar(
-        backgroundColor: _primary,
-        foregroundColor: Colors.white,
+        backgroundColor: context.palette.brand,
+        foregroundColor: context.palette.surface,
         title: const Text('TIR hujjati'),
       ),
       body: _isLoading
@@ -132,14 +132,14 @@ class _TirScreenState extends State<TirScreen> {
                 padding: const EdgeInsets.all(12),
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _primary,
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.palette.brand,
+                    foregroundColor: context.palette.surface,
                     minimumSize: const Size(double.infinity, 48),
                   ),
                   onPressed: _generating ? null : _generateExcel,
                   icon: _generating
-                      ? const SizedBox(width: 16, height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      ? SizedBox(width: 16, height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.surface))
                       : const Icon(Icons.grid_on),
                   label: Text(_generating ? 'Tayyorlanmoqda...' : 'Excel yaratish'),
                 ),
@@ -156,9 +156,9 @@ class _TirScreenState extends State<TirScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.palette.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: _primary.withValues(alpha: 0.2)),
+            border: Border.all(color: context.palette.brand.withValues(alpha: 0.2)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Buyurtma ${data.order.orderNumber}',
@@ -168,7 +168,7 @@ class _TirScreenState extends State<TirScreen> {
             Text('Yo\'nalish davlati: ${data.order.davlati ?? '-'}', style: const TextStyle(fontSize: 13)),
             const SizedBox(height: 4),
             Text('Jami karobka: ${data.totalBoxes} ta  •  Jami brutto: ${data.totalWeightBrutto.toStringAsFixed(2)} kg',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.blue)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.chipBlue)),
             const SizedBox(height: 12),
             _field(_cmrNumberCtrl, 'CMR raqami *'),
             const SizedBox(height: 10),
@@ -186,7 +186,7 @@ class _TirScreenState extends State<TirScreen> {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('TNVED bo\'yicha guruhlar', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
             const SizedBox(height: 8),
