@@ -5,6 +5,16 @@ import '../services/api_service.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
+}
 
 class PartnersScreen extends StatefulWidget {
   const PartnersScreen({super.key});
@@ -37,6 +47,15 @@ class _PartnersScreenState extends State<PartnersScreen> {
       _shellController?.unregister('partners');
       _shellController = controller;
     }
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
+    _updatePageChrome();
+  }
+
+  void _onLangChanged() {
+    if (!mounted) return;
+    setState(() {});
     _updatePageChrome();
   }
 
@@ -44,9 +63,9 @@ class _PartnersScreenState extends State<PartnersScreen> {
     _shellController?.update(
       'partners',
       PageChrome(
-        title: 'Hamkorlar',
+        title: context.t('nav.partners'),
         count: _partnersLoaded ? _partners.length : null,
-        primaryLabel: '+ Hamkor',
+        primaryLabel: context.t('partners.action.add_partner'),
         onPrimary: () => _showPartnerDialog(),
         onRefresh: _loadPartners,
       ),
@@ -55,6 +74,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
 
   @override
   void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
     _shellController?.unregister('partners');
     super.dispose();
   }
@@ -140,9 +160,14 @@ class _PartnersScreenState extends State<PartnersScreen> {
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(existing == null ? 'Yangi hamkor' : 'Hamkorni tahrirlash',
+          title: Text(
+              existing == null
+                  ? ctx.t('partners.dialog.add_title')
+                  : ctx.t('partners.dialog.edit_title'),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           content: SizedBox(
             width: 400,
@@ -152,79 +177,81 @@ class _PartnersScreenState extends State<PartnersScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextFormField(
                     controller: firmaNomiCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Firma nomi *',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.company_name'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
-                    validator: (v) => v == null || v.isEmpty ? 'Majburiy' : null,
+                    validator: (v) => v == null || v.isEmpty
+                        ? ctx.t('partners.validation.required')
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: firmaTuriCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Firma turi',
-                      hintText: 'MCHJ (OOO)',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.company_type'),
+                      hintText: ctx.t('partners.dialog.company_type_hint'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: shartnomaRaqamiCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Shartnoma raqami',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.contract_number'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: davlatiCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Davlati',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.country'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Align(alignment: Alignment.centerLeft,
-                      child: Text('Rekvizitlar (hujjatlar uchun) — ixtiyoriy',
+                      child: Text(ctx.t('partners.dialog.requisites'),
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.secondaryText))),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: yuridikManzilCtrl,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      labelText: 'Yuridik manzil',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.legal_address'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: innKppCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'INN / KPP',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.inn_kpp'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: bankNomiCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Bank nomi',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.bank_name'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: bankManziliCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Bank manzili',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.bank_address'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -232,18 +259,18 @@ class _PartnersScreenState extends State<PartnersScreen> {
                   Row(children: [
                     Expanded(child: TextFormField(
                       controller: hisobRaqamiCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Hisob raqami',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.t('partners.dialog.account_number'),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     )),
                     const SizedBox(width: 10),
                     Expanded(child: TextFormField(
                       controller: swiftBikCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'SWIFT/BIK',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.t('partners.dialog.swift_bik'),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                     )),
@@ -251,9 +278,9 @@ class _PartnersScreenState extends State<PartnersScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: direktorIsmiCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Direktor ismi',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: ctx.t('partners.dialog.director_name'),
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -271,12 +298,13 @@ class _PartnersScreenState extends State<PartnersScreen> {
                       }
                     },
                     child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Shartnoma tuzilgan sana',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.t('partners.dialog.contract_date'),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
-                      child: Text(selectedDate ?? 'Tanlanmagan'),
+                      child: Text(selectedDate ??
+                          ctx.t('partners.dialog.not_selected')),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -286,14 +314,18 @@ class _PartnersScreenState extends State<PartnersScreen> {
                       onChanged: (v) => setS(() => faolligi = v),
                       activeColor: context.palette.accent,
                     ),
-                    Text(faolligi ? 'Faol' : 'Nofaol'),
+                    Text(faolligi
+                        ? ctx.t('partners.status.active')
+                        : ctx.t('partners.status.inactive')),
                   ]),
                 ]),
               ),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(ctx.t('action.cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: context.palette.accent, foregroundColor: context.palette.onAccent),
               onPressed: isSaving
@@ -317,6 +349,9 @@ class _PartnersScreenState extends State<PartnersScreen> {
                         'swift_bik': swiftBikCtrl.text.trim().isEmpty ? null : swiftBikCtrl.text.trim(),
                         'direktor_ismi': direktorIsmiCtrl.text.trim().isEmpty ? null : direktorIsmiCtrl.text.trim(),
                       };
+                      final addedMsg = ctx.t('partners.msg.added');
+                      final updatedMsg = ctx.t('partners.msg.updated');
+                      final errorTemplate = ctx.t('partners.msg.error');
                       try {
                         if (existing == null) {
                           await _api.createPartner(data);
@@ -324,11 +359,12 @@ class _PartnersScreenState extends State<PartnersScreen> {
                           await _api.updatePartner(existing.id, data);
                         }
                         if (ctx.mounted) Navigator.pop(ctx);
-                        _showMsg(existing == null ? "Hamkor qo'shildi" : 'Hamkor yangilandi');
+                        _showMsg(existing == null ? addedMsg : updatedMsg);
                         _loadPartners();
                       } catch (e) {
                         setS(() => isSaving = false);
-                        _showMsg('Xato: $e', isError: true);
+                        _showMsg(_fill(errorTemplate, ['$e']),
+                            isError: true);
                       }
                     },
               child: isSaving
@@ -336,10 +372,13 @@ class _PartnersScreenState extends State<PartnersScreen> {
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.onAccent))
-                  : Text(existing == null ? "Qo'shish" : 'Saqlash'),
+                  : Text(existing == null
+                      ? ctx.t('action.add')
+                      : ctx.t('action.save')),
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -347,33 +386,41 @@ class _PartnersScreenState extends State<PartnersScreen> {
   Future<void> _confirmDelete(PartnerModel partner) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("O'chirish"),
-        content: Text('"${partner.firmaNomi}" hamkorini o\'chirmoqchimisiz?'),
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => AlertDialog(
+        title: Text(ctx.t('action.delete')),
+        content: Text(_fill(ctx.t('partners.delete.message'), [partner.firmaNomi])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Bekor')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(ctx.t('action.cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text("O'chirish", style: TextStyle(color: context.palette.danger)),
+            child: Text(ctx.t('action.delete'),
+                style: TextStyle(color: context.palette.danger)),
           ),
         ],
+        ),
       ),
     );
-    if (confirm == true) {
-      try {
-        await _api.deletePartner(partner.id);
-        _showMsg("Hamkor o'chirildi");
-        _loadPartners();
-      } catch (e) {
-        _showMsg('Xato: $e', isError: true);
-      }
+    if (confirm != true || !mounted) return;
+    final deletedMsg = context.t('partners.msg.deleted');
+    final errorTemplate = context.t('partners.msg.error');
+    try {
+      await _api.deletePartner(partner.id);
+      _showMsg(deletedMsg);
+      _loadPartners();
+    } catch (e) {
+      _showMsg(_fill(errorTemplate, ['$e']), isError: true);
     }
   }
 
   Widget _orderCountChip(PartnerModel p) {
-    final text = _ordersLoaded
-        ? 'Buyurtmalar: ${_orderCounts[p.id] ?? 0}'
-        : 'Buyurtmalar: -';
+    final text = _fill(
+      context.t('partners.orders'),
+      [_ordersLoaded ? '${_orderCounts[p.id] ?? 0}' : '-'],
+    );
     return Container(
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -397,13 +444,14 @@ class _PartnersScreenState extends State<PartnersScreen> {
     return _isLoading
           ? const SkeletonList()
           : _error != null
-              ? Center(child: Text('Xatolik: $_error'))
+              ? Center(child: Text(_fill(context.t('partners.load_error'), ['$_error'])))
               : _partners.isEmpty
                   ? Center(
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         Icon(Icons.handshake_outlined, size: 60, color: context.palette.muted),
                         const SizedBox(height: 12),
-                        Text('Hamkorlar mavjud emas', style: TextStyle(color: context.palette.secondaryText, fontSize: 15)),
+                        Text(context.t('partners.empty'),
+                            style: TextStyle(color: context.palette.secondaryText, fontSize: 15)),
                       ]),
                     )
                   : RefreshIndicator(
@@ -416,7 +464,9 @@ class _PartnersScreenState extends State<PartnersScreen> {
                           final subtitleParts = <String>[
                             if ((p.firmaTuri ?? '').isNotEmpty) p.firmaTuri!,
                             if ((p.davlati ?? '').isNotEmpty) p.davlati!,
-                            if ((p.shartnomaRaqami ?? '').isNotEmpty) 'Shartnoma: ${p.shartnomaRaqami}',
+                            if ((p.shartnomaRaqami ?? '').isNotEmpty)
+                              _fill(context.t('partners.contract'),
+                                  [p.shartnomaRaqami!]),
                           ];
                           return FadeSlideIn(index: i, child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
@@ -448,13 +498,16 @@ class _PartnersScreenState extends State<PartnersScreen> {
                                       color: context.palette.surfaceVariant,
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    child: const Text('Nofaol', style: TextStyle(fontSize: 10)),
+                                    child: Text(context.t('partners.status.inactive'),
+                                        style: const TextStyle(fontSize: 10)),
                                   ),
                                 IconButton(
+                                  tooltip: context.t('partners.tooltip.edit'),
                                   icon: Icon(Icons.edit, size: 20, color: context.palette.accent),
                                   onPressed: () => _showPartnerDialog(existing: p),
                                 ),
                                 IconButton(
+                                  tooltip: context.t('partners.tooltip.delete'),
                                   icon: Icon(Icons.delete_outline, size: 20, color: context.palette.danger),
                                   onPressed: () => _confirmDelete(p),
                                 ),

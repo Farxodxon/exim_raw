@@ -302,5 +302,53 @@
       "search": "Nom bo'yicha qidirish",
       "select": "Tanlash"
     }
+  },
+  "partners": {
+    "action": {
+      "add_partner": "+ Hamkor"
+    },
+    "tooltip": {
+      "edit": "Tahrirlash",
+      "delete": "O'chirish"
+    },
+    "contract": "Shartnoma: {0}",
+    "orders": "Buyurtmalar: {0}",
+    "empty": "Hamkorlar mavjud emas",
+    "load_error": "Xatolik: {0}",
+    "status": {
+      "active": "Faol",
+      "inactive": "Nofaol"
+    },
+    "dialog": {
+      "add_title": "Yangi hamkor",
+      "edit_title": "Hamkorni tahrirlash",
+      "company_name": "Firma nomi *",
+      "company_type": "Firma turi",
+      "company_type_hint": "MCHJ (OOO)",
+      "contract_number": "Shartnoma raqami",
+      "country": "Davlati",
+      "requisites": "Rekvizitlar (hujjatlar uchun) — ixtiyoriy",
+      "legal_address": "Yuridik manzil",
+      "inn_kpp": "INN / KPP",
+      "bank_name": "Bank nomi",
+      "bank_address": "Bank manzili",
+      "account_number": "Hisob raqami",
+      "swift_bik": "SWIFT/BIK",
+      "director_name": "Direktor ismi",
+      "contract_date": "Shartnoma tuzilgan sana",
+      "not_selected": "Tanlanmagan"
+    },
+    "validation": {
+      "required": "Majburiy"
+    },
+    "msg": {
+      "added": "Hamkor qo'shildi",
+      "updated": "Hamkor yangilandi",
+      "deleted": "Hamkor o'chirildi",
+      "error": "Xato: {0}"
+    },
+    "delete": {
+      "message": "\"{0}\" hamkorini o'chirmoqchimisiz?"
+    }
   }
 }

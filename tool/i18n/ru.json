@@ -302,5 +302,53 @@
       "search": "Поиск по названию",
       "select": "Выбрать"
     }
+  },
+  "partners": {
+    "action": {
+      "add_partner": "+ Партнер"
+    },
+    "tooltip": {
+      "edit": "Редактировать",
+      "delete": "Удалить"
+    },
+    "contract": "Договор: {0}",
+    "orders": "Заказы: {0}",
+    "empty": "Нет партнеров",
+    "load_error": "Ошибка: {0}",
+    "status": {
+      "active": "Активен",
+      "inactive": "Неактивен"
+    },
+    "dialog": {
+      "add_title": "Новый партнер",
+      "edit_title": "Редактировать партнера",
+      "company_name": "Название фирмы *",
+      "company_type": "Тип фирмы",
+      "company_type_hint": "ООО",
+      "contract_number": "Номер договора",
+      "country": "Страна",
+      "requisites": "Реквизиты (для документов) — необязательно",
+      "legal_address": "Юридический адрес",
+      "inn_kpp": "ИНН / КПП",
+      "bank_name": "Название банка",
+      "bank_address": "Адрес банка",
+      "account_number": "Номер счета",
+      "swift_bik": "SWIFT/BIK",
+      "director_name": "Имя директора",
+      "contract_date": "Дата договора",
+      "not_selected": "Не выбрано"
+    },
+    "validation": {
+      "required": "Обязательно"
+    },
+    "msg": {
+      "added": "Партнер добавлен",
+      "updated": "Партнер обновлен",
+      "deleted": "Партнер удален",
+      "error": "Ошибка: {0}"
+    },
+    "delete": {
+      "message": "Удалить партнера \"{0}\"?"
+    }
   }
 }

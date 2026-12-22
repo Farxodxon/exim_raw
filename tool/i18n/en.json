@@ -302,5 +302,53 @@
       "search": "Search by name",
       "select": "Select"
     }
+  },
+  "partners": {
+    "action": {
+      "add_partner": "+ Partner"
+    },
+    "tooltip": {
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "contract": "Contract: {0}",
+    "orders": "Orders: {0}",
+    "empty": "No partners",
+    "load_error": "Error: {0}",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "dialog": {
+      "add_title": "New partner",
+      "edit_title": "Edit partner",
+      "company_name": "Company name *",
+      "company_type": "Company type",
+      "company_type_hint": "LLC",
+      "contract_number": "Contract number",
+      "country": "Country",
+      "requisites": "Requisites (for documents) — optional",
+      "legal_address": "Legal address",
+      "inn_kpp": "INN / KPP",
+      "bank_name": "Bank name",
+      "bank_address": "Bank address",
+      "account_number": "Account number",
+      "swift_bik": "SWIFT/BIK",
+      "director_name": "Director name",
+      "contract_date": "Contract date",
+      "not_selected": "Not selected"
+    },
+    "validation": {
+      "required": "Required"
+    },
+    "msg": {
+      "added": "Partner added",
+      "updated": "Partner updated",
+      "deleted": "Partner deleted",
+      "error": "Error: {0}"
+    },
+    "delete": {
+      "message": "Delete partner \"{0}\"?"
+    }
   }
 }
