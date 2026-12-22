@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../i18n/translate.dart';
 import '../theme/app_palette.dart';
 
 class OrderResultTile extends StatelessWidget {
@@ -42,7 +43,7 @@ class OrderResultTile extends StatelessWidget {
               style:
                   const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
           subtitle: Text(
-            found ? productName : 'Topilmadi',
+            found ? productName : context.t('order.result.not_found'),
             style: TextStyle(
                 fontSize: 11,
                 color: found ? context.palette.secondaryText : context.palette.danger),
@@ -59,7 +60,9 @@ class OrderResultTile extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                       fontSize: 12)),
               if (quantity > 0)
-                Text('$quantity dona',
+                Text(
+                    context.t('order.result.quantity').replaceFirst(
+                        '{0}', '$quantity'),
                     style: TextStyle(
                         fontSize: 10, color: context.palette.secondaryText)),
             ],
@@ -78,8 +81,8 @@ class OrderResultTile extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onAddNewProduct,
                     icon: const Icon(Icons.add, size: 16),
-                    label: const Text("Yangi mahsulot qo'shish",
-                        style: TextStyle(fontSize: 12)),
+                    label: Text(context.t('order.result.add_product'),
+                        style: const TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: context.palette.success,
                       padding: const EdgeInsets.symmetric(
@@ -92,8 +95,8 @@ class OrderResultTile extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onFixExistingProduct,
                     icon: const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text('Mavjud mahsulotni tuzatish',
-                        style: TextStyle(fontSize: 12)),
+                    label: Text(context.t('order.result.fix_product'),
+                        style: const TextStyle(fontSize: 12)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: context.palette.brand,
                       padding: const EdgeInsets.symmetric(

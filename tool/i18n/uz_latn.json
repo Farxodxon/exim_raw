@@ -29,5 +29,74 @@
     "delete": "O'chirish",
     "add": "Qo'shish",
     "close": "Yopish"
+  },
+  "order": {
+    "action": {
+      "new_order": "Yangi buyurtma",
+      "upload_excel": "Excel yuklash",
+      "create": "Yaratish",
+      "search": "Qidirish"
+    },
+    "status": {
+      "pick_excel": "Excel fayl tanlang",
+      "reading": "Fayl o'qilmoqda...",
+      "barcodes": "{0} ta shtrix kod...",
+      "check_result": "Topildi: {0} | Topilmadi: {1}",
+      "error": "Xatolik: {0}"
+    },
+    "msg": {
+      "partners_load_error": "Hamkorlarni yuklashda xato: {0}",
+      "add_partner_first": "Avval Hamkorlar bo'limidan hamkor qo'shing",
+      "order_created": "Buyurtma yaratildi: {0}",
+      "error": "Xato: {0}",
+      "create_order_first": "Avval buyurtma yarating!",
+      "saved_expenses": "Saqlandi ✅ | Siryo chiqimi: {0} ta",
+      "categories_load_error": "Toifalarni yuklashda xato: {0}",
+      "product_added": "Mahsulot qo'shildi",
+      "product_updated": "Mahsulot yangilandi"
+    },
+    "field": {
+      "order_number": "Buyurtma raqami *",
+      "order_number_hint": "Nr 138",
+      "partner": "Hamkor (Firma) *",
+      "certification": "Sertifikatsiya raqami",
+      "order_date": "Buyurtma ketgan sana",
+      "now": "Hozirgi vaqt",
+      "name_or_barcode": "Nom yoki shtrix kod"
+    },
+    "validation": {
+      "required": "Majburiy"
+    },
+    "dialog": {
+      "fix_product": "Mavjud mahsulotni tuzatish"
+    },
+    "search": {
+      "enter_query": "Nom yoki shtrix kod kiriting",
+      "not_found": "Mahsulot topilmadi",
+      "barcode": "Shtrix kod: {0}"
+    },
+    "header": {
+      "order_number": "Buyurtma {0}",
+      "company": "Firma: {0}",
+      "country": "Davlat: {0}",
+      "certification": "Sertifikat: {0}"
+    },
+    "skipped_rows": "{0} ta qator o'qilmadi (qatorlar: {1})",
+    "expenses": {
+      "title": "Siryo chiqimi"
+    },
+    "upload_prompt": "Excel faylni yuklang",
+    "quick_action": "Tezkor amal",
+    "create_title": "Yangi buyurtma yaratish",
+    "create_description": "Shtrix kodlarni Excel fayldan yuklab, mahsulotlarni tekshiring va hisob-kitobni boshlang.",
+    "upload_title": "Excel fayl yuklash",
+    "upload_formats_or": "yoki",
+    "upload_drop_hint": "Excel faylni tanlash uchun bosing",
+    "result": {
+      "not_found": "Topilmadi",
+      "quantity": "{0} dona",
+      "add_product": "Yangi mahsulot qo'shish",
+      "fix_product": "Mavjud mahsulotni tuzatish"
+    }
   }
 }

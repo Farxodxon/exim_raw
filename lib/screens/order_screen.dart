@@ -7,6 +7,8 @@ import '../services/excel_service.dart';
 import '../services/api_service.dart';
 import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_skeleton.dart';
@@ -23,7 +25,8 @@ class OrderScreen extends StatefulWidget {
 class _OrderScreenState extends State<OrderScreen> {
   final ApiService _api = ApiService();
   bool _isLoading = false;
-  String _status = 'Excel fayl tanlang';
+  String _statusKey = 'order.status.pick_excel';
+  List<String> _statusArgs = const [];
   List<Map<String, dynamic>> _results = [];
   List<Map<String, dynamic>> _expenseResults = [];
   List<OrderLine> _orderLines = [];
@@ -41,11 +44,15 @@ class _OrderScreenState extends State<OrderScreen> {
       _shellController?.unregister('order');
       _shellController = controller;
     }
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
     _updatePageChrome();
   }
 
   @override
   void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
     _shellController?.unregister('order');
     super.dispose();
   }
@@ -54,15 +61,15 @@ class _OrderScreenState extends State<OrderScreen> {
     _shellController?.update(
       'order',
       PageChrome(
-        title: 'Buyurtma',
-        primaryLabel: '+ Yangi buyurtma',
+        title: context.t('nav.order'),
+        primaryLabel: context.t('order.action.new_order'),
         onPrimary: _showOrderDialog,
         extraActions: [
           if (_currentOrder != null)
             OutlinedButton.icon(
               onPressed: _closeOrder,
               icon: const Icon(Icons.close, size: 18),
-              label: const Text('Yopish'),
+              label: Text(context.t('action.close')),
             ),
         ],
       ),
@@ -77,7 +84,7 @@ class _OrderScreenState extends State<OrderScreen> {
       _orderLines = [];
       _skippedRows = [];
       _orderExpenseDate = null;
-      _status = 'Excel fayl tanlang';
+      _setStatus('order.status.pick_excel');
     });
     _updatePageChrome();
   }
@@ -96,12 +103,13 @@ class _OrderScreenState extends State<OrderScreen> {
     try {
       partners = await _api.getPartners();
     } catch (e) {
-      _showMsg('Hamkorlarni yuklashda xato: $e', isError: true);
+      _showMsgKey('order.msg.partners_load_error',
+          args: ['$e'], isError: true);
       return;
     }
     if (!mounted) return;
     if (partners.isEmpty) {
-      _showMsg("Avval Hamkorlar bo'limidan hamkor qo'shing", isError: true);
+      _showMsgKey('order.msg.add_partner_first', isError: true);
       return;
     }
 
@@ -109,8 +117,8 @@ class _OrderScreenState extends State<OrderScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: const Text('Yangi buyurtma',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          title: Text(ctx.t('order.action.new_order'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
           content: SizedBox(
             width: 400,
             child: Form(
@@ -119,33 +127,36 @@ class _OrderScreenState extends State<OrderScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   TextFormField(
                     controller: orderNumCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Buyurtma raqami *',
-                      hintText: 'Nr 138',
-                      border: OutlineInputBorder(), isDense: true,
+                    decoration: InputDecoration(
+                      labelText: ctx.t('order.field.order_number'),
+                      hintText: ctx.t('order.field.order_number_hint'),
+                      border: const OutlineInputBorder(), isDense: true,
                     ),
-                    validator: (v) => v == null || v.isEmpty ? 'Majburiy' : null,
+                    validator: (v) => v == null || v.isEmpty
+                        ? ctx.t('order.validation.required')
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Hamkor (Firma) *',
-                      border: OutlineInputBorder(), isDense: true,
+                    decoration: InputDecoration(
+                      labelText: ctx.t('order.field.partner'),
+                      border: const OutlineInputBorder(), isDense: true,
                     ),
                     items: partners.map((p) => DropdownMenuItem(
                       value: p.id,
                       child: Text(p.firmaNomi, overflow: TextOverflow.ellipsis),
                     )).toList(),
                     onChanged: (v) => setS(() => selectedPartnerId = v),
-                    validator: (v) => v == null ? 'Majburiy' : null,
+                    validator: (v) =>
+                        v == null ? ctx.t('order.validation.required') : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: certificationCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Sertifikatsiya raqami',
-                      border: OutlineInputBorder(), isDense: true,
+                    decoration: InputDecoration(
+                      labelText: ctx.t('order.field.certification'),
+                      border: const OutlineInputBorder(), isDense: true,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -156,7 +167,7 @@ class _OrderScreenState extends State<OrderScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Buyurtma ketgan sana',
+                      Text(ctx.t('order.field.order_date'),
                           style: TextStyle(fontSize: 12, color: context.palette.muted, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
                       Row(children: [
@@ -165,7 +176,8 @@ class _OrderScreenState extends State<OrderScreen> {
                           onChanged: (v) => setS(() => useNow = v ?? true),
                           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        const Text('Hozirgi vaqt', style: TextStyle(fontSize: 13)),
+                        Text(ctx.t('order.field.now'),
+                            style: const TextStyle(fontSize: 13)),
                       ]),
                       if (!useNow) ...[
                         const SizedBox(height: 6),
@@ -203,7 +215,9 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(ctx.t('action.cancel'))),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                   backgroundColor: context.palette.brand, foregroundColor: context.palette.surface),
@@ -238,19 +252,21 @@ class _OrderScreenState extends State<OrderScreen> {
                     _orderExpenseDate = expDate;
                     _results = [];
                     _expenseResults = [];
-                    _status = 'Excel fayl tanlang';
+                    _setStatus('order.status.pick_excel');
                   });
                   _updatePageChrome();
-                  _showMsg('Buyurtma yaratildi: ${order.orderNumber}');
+                  _showMsgKey('order.msg.order_created',
+                      args: [order.orderNumber]);
                 } catch (e) {
                   setS(() => isSaving = false);
-                  _showMsg('Xato: $e', isError: true);
+                  _showMsgKey('order.msg.error',
+                      args: ['$e'], isError: true);
                 }
               },
               child: isSaving
                   ? SizedBox(width: 16, height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.surface))
-                  : const Text('Yaratish'),
+                  : Text(ctx.t('order.action.create')),
             ),
           ],
         ),
@@ -260,7 +276,7 @@ class _OrderScreenState extends State<OrderScreen> {
 
   Future<void> _uploadExcel() async {
     if (_currentOrder == null) {
-      _showMsg('Avval buyurtma yarating!', isError: true);
+      _showMsgKey('order.msg.create_order_first', isError: true);
       _showOrderDialog();
       return;
     }
@@ -269,7 +285,7 @@ class _OrderScreenState extends State<OrderScreen> {
 
     setState(() {
       _isLoading = true;
-      _status = "Fayl o'qilmoqda...";
+      _setStatus('order.status.reading');
       _results = [];
       _expenseResults = [];
       _orderLines = [];
@@ -283,7 +299,7 @@ class _OrderScreenState extends State<OrderScreen> {
       setState(() {
         _orderLines = orderLines;
         _skippedRows = parsed.skippedRows;
-        _status = "${barcodes.length} ta shtrix kod...";
+        _setStatus('order.status.barcodes', ['${barcodes.length}']);
       });
 
       final response = await _api.checkBarcodes(barcodes);
@@ -318,10 +334,12 @@ class _OrderScreenState extends State<OrderScreen> {
       setState(() {
         _results = results;
         _expenseResults = expenses;
-        _status = 'Topildi: ${response['found']} | Topilmadi: ${response['not_found']}';
+        _setStatus('order.status.check_result',
+            ['${response['found']}', '${response['not_found']}']);
         _isLoading = false;
       });
-      _showMsg("Saqlandi ✅ | Siryo chiqimi: ${expResult['expense_records']} ta");
+      _showMsgKey('order.msg.saved_expenses',
+          args: ['${expResult['expense_records']}']);
       final seen = <String>{};
       for (final warning in ApiErrorMessage.warnings(expResult)) {
         if (seen.add(warning)) {
@@ -329,7 +347,10 @@ class _OrderScreenState extends State<OrderScreen> {
         }
       }
     } catch (e) {
-      setState(() { _status = 'Xatolik: $e'; _isLoading = false; });
+      setState(() {
+        _setStatus('order.status.error', ['$e']);
+        _isLoading = false;
+      });
       if (e is ApiException) {
         _showMsg(e.toString(), isError: true);
       }
@@ -350,16 +371,17 @@ class _OrderScreenState extends State<OrderScreen> {
       if (!mounted) return;
       setState(() {
         _results = results;
-        _status = 'Topildi: ${response['found']} | Topilmadi: ${response['not_found']}';
+        _setStatus('order.status.check_result',
+            ['${response['found']}', '${response['not_found']}']);
         _isLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _status = 'Xatolik: $e';
+        _setStatus('order.status.error', ['$e']);
       });
-      _showMsg('Xato: $e', isError: true);
+      _showMsgKey('order.msg.error', args: ['$e'], isError: true);
     }
   }
 
@@ -370,7 +392,8 @@ class _OrderScreenState extends State<OrderScreen> {
       _categories = categories;
       return categories;
     } catch (e) {
-      _showMsg('Toifalarni yuklashda xato: $e', isError: true);
+      _showMsgKey('order.msg.categories_load_error',
+          args: ['$e'], isError: true);
       return null;
     }
   }
@@ -399,7 +422,7 @@ class _OrderScreenState extends State<OrderScreen> {
       orderQuantity: quantity,
     );
     if (saved == true) {
-      _showMsg("Mahsulot qo'shildi");
+      _showMsgKey('order.msg.product_added');
       await _recheckBarcodes();
     }
   }
@@ -418,7 +441,7 @@ class _OrderScreenState extends State<OrderScreen> {
       warnOnBarcodeChange: true,
     );
     if (saved == true) {
-      _showMsg('Mahsulot yangilandi');
+      _showMsgKey('order.msg.product_updated');
       await _recheckBarcodes();
     }
   }
@@ -446,7 +469,7 @@ class _OrderScreenState extends State<OrderScreen> {
         if (dialogClosed) return;
         setS(() {
           loading = false;
-          error = 'Xato: $e';
+          error = '$e';
         });
       }
     }
@@ -455,7 +478,7 @@ class _OrderScreenState extends State<OrderScreen> {
       try {
         results = await _api.getProducts(search: initialQuery.trim());
       } catch (e) {
-        error = 'Xato: $e';
+        error = '$e';
       }
     }
     if (!mounted) return null;
@@ -465,8 +488,8 @@ class _OrderScreenState extends State<OrderScreen> {
         context: context,
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setS) => AlertDialog(
-            title: const Text('Mavjud mahsulotni tuzatish',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            title: Text(ctx.t('order.dialog.fix_product'),
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             content: SizedBox(
               width: 560,
               height: 420,
@@ -475,9 +498,9 @@ class _OrderScreenState extends State<OrderScreen> {
                   Expanded(
                     child: TextField(
                       controller: searchCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Nom yoki shtrix kod',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.t('order.field.name_or_barcode'),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                       onSubmitted: (_) => search(setS),
@@ -489,7 +512,7 @@ class _OrderScreenState extends State<OrderScreen> {
                         backgroundColor: context.palette.brand,
                         foregroundColor: context.palette.surface),
                     onPressed: loading ? null : () => search(setS),
-                    child: const Text('Qidirish'),
+                    child: Text(ctx.t('order.action.search')),
                   ),
                 ]),
                 const SizedBox(height: 10),
@@ -497,12 +520,14 @@ class _OrderScreenState extends State<OrderScreen> {
                   child: loading
                       ? const Center(child: CircularProgressIndicator())
                       : error != null
-                          ? Center(child: Text(error!))
+                          ? Center(
+                              child: Text(
+                                  _fill(ctx.t('order.msg.error'), [error!])))
                           : results.isEmpty
                               ? Center(
                                   child: Text(searchCtrl.text.trim().isEmpty
-                                      ? 'Nom yoki shtrix kod kiriting'
-                                      : 'Mahsulot topilmadi'))
+                                      ? ctx.t('order.search.enter_query')
+                                      : ctx.t('order.search.not_found')))
                               : ListView.separated(
                                   itemCount: results.length,
                                   separatorBuilder: (_, _) =>
@@ -512,8 +537,9 @@ class _OrderScreenState extends State<OrderScreen> {
                                     return ListTile(
                                       dense: true,
                                       title: Text(p.name),
-                                      subtitle:
-                                          Text('Shtrix kod: ${p.barcode}'),
+                                      subtitle: Text(_fill(
+                                          ctx.t('order.search.barcode'),
+                                          [p.barcode])),
                                       trailing:
                                           const Icon(Icons.chevron_right),
                                       onTap: () => Navigator.pop(ctx, p),
@@ -526,7 +552,7 @@ class _OrderScreenState extends State<OrderScreen> {
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Bekor')),
+                  child: Text(ctx.t('action.cancel'))),
             ],
           ),
         ),
@@ -542,6 +568,30 @@ class _OrderScreenState extends State<OrderScreen> {
       content: Text(msg),
       backgroundColor: isError ? context.palette.danger : context.palette.success,
     ));
+  }
+
+  String _fill(String text, List<String> args) {
+    var out = text;
+    for (var i = 0; i < args.length; i++) {
+      out = out.replaceAll('{$i}', args[i]);
+    }
+    return out;
+  }
+
+  void _setStatus(String key, [List<String> args = const []]) {
+    _statusKey = key;
+    _statusArgs = args;
+  }
+
+  void _showMsgKey(String key,
+      {List<String> args = const [], bool isError = false}) {
+    _showMsg(_fill(context.t(key), args), isError: isError);
+  }
+
+  void _onLangChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _updatePageChrome();
   }
 
   @override
@@ -563,8 +613,11 @@ class _OrderScreenState extends State<OrderScreen> {
               Row(children: [
                 Icon(Icons.assignment, color: context.palette.brand, size: 20),
                 const SizedBox(width: 8),
-                Text('Buyurtma ${_currentOrder!.orderNumber}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(
+                    _fill(context.t('order.header.order_number'),
+                        [_currentOrder!.orderNumber]),
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 15)),
                 const Spacer(),
                 if (_orderExpenseDate != null)
                   Container(
@@ -579,11 +632,20 @@ class _OrderScreenState extends State<OrderScreen> {
                   ),
               ]),
               const SizedBox(height: 4),
-              Text('Firma: ${_currentOrder!.firmaNomi ?? '-'}', style: const TextStyle(fontSize: 13)),
+              Text(
+                  _fill(context.t('order.header.company'),
+                      [_currentOrder!.firmaNomi ?? '-']),
+                  style: const TextStyle(fontSize: 13)),
               if ((_currentOrder!.davlati ?? '').isNotEmpty)
-                Text('Davlat: ${_currentOrder!.davlati}', style: const TextStyle(fontSize: 13)),
+                Text(
+                    _fill(context.t('order.header.country'),
+                        ['${_currentOrder!.davlati}']),
+                    style: const TextStyle(fontSize: 13)),
               if ((_currentOrder!.certificationNumber ?? '').isNotEmpty)
-                Text('Sertifikat: ${_currentOrder!.certificationNumber}', style: const TextStyle(fontSize: 13)),
+                Text(
+                    _fill(context.t('order.header.certification'),
+                        ['${_currentOrder!.certificationNumber}']),
+                    style: const TextStyle(fontSize: 13)),
             ]),
           ),
         Padding(
@@ -596,13 +658,14 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
             onPressed: _isLoading ? null : _uploadExcel,
             icon: const Icon(Icons.upload_file),
-            label: const Text('Excel yuklash'),
+            label: Text(context.t('order.action.upload_excel')),
           ),
         ),
         const SizedBox(height: 8),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(_status, style: TextStyle(fontSize: 13, color: context.palette.secondaryText)),
+          child: Text(_fill(context.t(_statusKey), _statusArgs),
+              style: TextStyle(fontSize: 13, color: context.palette.secondaryText)),
         ),
         const SizedBox(height: 4),
         if (_skippedRows.isNotEmpty)
@@ -620,7 +683,10 @@ class _OrderScreenState extends State<OrderScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  "${_skippedRows.length} ta qator o'qilmadi (qatorlar: ${_skippedRows.join(', ')})",
+                  _fill(context.t('order.skipped_rows'), [
+                    '${_skippedRows.length}',
+                    _skippedRows.join(', '),
+                  ]),
                   style: TextStyle(fontSize: 12, color: context.palette.warning),
                 ),
               ),
@@ -639,7 +705,7 @@ class _OrderScreenState extends State<OrderScreen> {
               Row(children: [
                 Icon(Icons.science, color: context.palette.warning, size: 18),
                 const SizedBox(width: 6),
-                Text('Siryo chiqimi',
+                Text(context.t('order.expenses.title'),
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: context.palette.warning)),
               ]),
               const SizedBox(height: 8),
@@ -682,7 +748,7 @@ class _OrderScreenState extends State<OrderScreen> {
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.upload_file_outlined, size: 60, color: context.palette.muted),
                 const SizedBox(height: 12),
-                Text('Excel faylni yuklang',
+                Text(context.t('order.upload_prompt'),
                     style: TextStyle(color: context.palette.secondaryText, fontSize: 15)),
               ]),
             ),
@@ -715,7 +781,7 @@ class _OrderScreenState extends State<OrderScreen> {
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              'Tezkor amal',
+                              context.t('order.quick_action'),
                               style: TextStyle(
                                 color: context.palette.accent,
                                 fontSize: 12,
@@ -725,7 +791,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Yangi buyurtma yaratish',
+                            context.t('order.create_title'),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
@@ -734,7 +800,7 @@ class _OrderScreenState extends State<OrderScreen> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            "Shtrix kodlarni Excel fayldan yuklab, mahsulotlarni tekshiring va hisob-kitobni boshlang.",
+                            context.t('order.create_description'),
                             style: TextStyle(fontSize: 13, color: context.palette.secondaryText),
                           ),
                         ],
@@ -744,7 +810,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     FilledButton.icon(
                       onPressed: _showOrderDialog,
                       icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Yangi buyurtma'),
+                      label: Text(context.t('order.action.new_order')),
                     ),
                   ],
                 ),
@@ -755,7 +821,7 @@ class _OrderScreenState extends State<OrderScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Excel fayl yuklash',
+                      context.t('order.upload_title'),
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -764,7 +830,7 @@ class _OrderScreenState extends State<OrderScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '.xlsx, .xls yoki .csv',
+                      '.xlsx, .xls ${context.t('order.upload_formats_or')} .csv',
                       style: TextStyle(fontSize: 13, color: context.palette.secondaryText),
                     ),
                     const SizedBox(height: 16),
@@ -860,7 +926,7 @@ class _ExcelDropZoneState extends State<_ExcelDropZone> {
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              'Excel faylni tanlash uchun bosing',
+                              context.t('order.upload_drop_hint'),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,

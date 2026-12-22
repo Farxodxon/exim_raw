@@ -29,5 +29,74 @@
     "delete": "Удалить",
     "add": "Добавить",
     "close": "Закрыть"
+  },
+  "order": {
+    "action": {
+      "new_order": "Новый заказ",
+      "upload_excel": "Загрузить Excel",
+      "create": "Создать",
+      "search": "Искать"
+    },
+    "status": {
+      "pick_excel": "Выберите Excel-файл",
+      "reading": "Чтение файла...",
+      "barcodes": "{0} штрих-кодов...",
+      "check_result": "Найдено: {0} | Не найдено: {1}",
+      "error": "Ошибка: {0}"
+    },
+    "msg": {
+      "partners_load_error": "Ошибка загрузки партнеров: {0}",
+      "add_partner_first": "Сначала добавьте партнера в разделе «Партнеры»",
+      "order_created": "Заказ создан: {0}",
+      "error": "Ошибка: {0}",
+      "create_order_first": "Сначала создайте заказ!",
+      "saved_expenses": "Сохранено ✅ | Расход сырья: {0}",
+      "categories_load_error": "Ошибка загрузки категорий: {0}",
+      "product_added": "Товар добавлен",
+      "product_updated": "Товар обновлен"
+    },
+    "field": {
+      "order_number": "Номер заказа *",
+      "order_number_hint": "№ 138",
+      "partner": "Партнер (фирма) *",
+      "certification": "Номер сертификата",
+      "order_date": "Дата заказа",
+      "now": "Текущее время",
+      "name_or_barcode": "Название или штрих-код"
+    },
+    "validation": {
+      "required": "Обязательно"
+    },
+    "dialog": {
+      "fix_product": "Исправить существующий товар"
+    },
+    "search": {
+      "enter_query": "Введите название или штрих-код",
+      "not_found": "Товар не найден",
+      "barcode": "Штрих-код: {0}"
+    },
+    "header": {
+      "order_number": "Заказ {0}",
+      "company": "Фирма: {0}",
+      "country": "Страна: {0}",
+      "certification": "Сертификат: {0}"
+    },
+    "skipped_rows": "{0} строк не прочитано (строки: {1})",
+    "expenses": {
+      "title": "Расход сырья"
+    },
+    "upload_prompt": "Загрузите Excel-файл",
+    "quick_action": "Быстрое действие",
+    "create_title": "Создание нового заказа",
+    "create_description": "Загрузите штрих-коды из Excel-файла, проверьте товары и начните расчёт.",
+    "upload_title": "Загрузка Excel-файла",
+    "upload_formats_or": "или",
+    "upload_drop_hint": "Нажмите, чтобы выбрать Excel-файл",
+    "result": {
+      "not_found": "Не найдено",
+      "quantity": "{0} шт.",
+      "add_product": "Добавить новый товар",
+      "fix_product": "Исправить существующий товар"
+    }
   }
 }

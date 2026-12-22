@@ -29,5 +29,74 @@
     "delete": "Delete",
     "add": "Add",
     "close": "Close"
+  },
+  "order": {
+    "action": {
+      "new_order": "New order",
+      "upload_excel": "Upload Excel",
+      "create": "Create",
+      "search": "Search"
+    },
+    "status": {
+      "pick_excel": "Select an Excel file",
+      "reading": "Reading file...",
+      "barcodes": "{0} barcodes...",
+      "check_result": "Found: {0} | Not found: {1}",
+      "error": "Error: {0}"
+    },
+    "msg": {
+      "partners_load_error": "Failed to load partners: {0}",
+      "add_partner_first": "First add a partner in the Partners section",
+      "order_created": "Order created: {0}",
+      "error": "Error: {0}",
+      "create_order_first": "Create an order first!",
+      "saved_expenses": "Saved ✅ | Material usage: {0}",
+      "categories_load_error": "Failed to load categories: {0}",
+      "product_added": "Product added",
+      "product_updated": "Product updated"
+    },
+    "field": {
+      "order_number": "Order number *",
+      "order_number_hint": "No. 138",
+      "partner": "Partner (company) *",
+      "certification": "Certification number",
+      "order_date": "Order date",
+      "now": "Current time",
+      "name_or_barcode": "Name or barcode"
+    },
+    "validation": {
+      "required": "Required"
+    },
+    "dialog": {
+      "fix_product": "Fix existing product"
+    },
+    "search": {
+      "enter_query": "Enter a name or barcode",
+      "not_found": "Product not found",
+      "barcode": "Barcode: {0}"
+    },
+    "header": {
+      "order_number": "Order {0}",
+      "company": "Company: {0}",
+      "country": "Country: {0}",
+      "certification": "Certificate: {0}"
+    },
+    "skipped_rows": "{0} rows skipped (rows: {1})",
+    "expenses": {
+      "title": "Material usage"
+    },
+    "upload_prompt": "Upload an Excel file",
+    "quick_action": "Quick action",
+    "create_title": "Create a new order",
+    "create_description": "Upload barcodes from an Excel file, check the products and start the calculation.",
+    "upload_title": "Upload Excel file",
+    "upload_formats_or": "or",
+    "upload_drop_hint": "Click to choose an Excel file",
+    "result": {
+      "not_found": "Not found",
+      "quantity": "{0} pcs",
+      "add_product": "Add new product",
+      "fix_product": "Fix existing product"
+    }
   }
 }
