@@ -6,11 +6,21 @@ import 'package:flutter/services.dart';
 import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/customs_post_form.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
+}
 
 class CustomsPostsScreen extends StatefulWidget {
   const CustomsPostsScreen({super.key});
@@ -42,11 +52,21 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
       _shellController?.unregister('customs_posts');
       _shellController = controller;
     }
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
+    _updatePageChrome();
+  }
+
+  void _onLangChanged() {
+    if (!mounted) return;
+    setState(() {});
     _updatePageChrome();
   }
 
   @override
   void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
     _shellController?.unregister('customs_posts');
     super.dispose();
   }
@@ -55,9 +75,9 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
     _shellController?.update(
       'customs_posts',
       PageChrome(
-        title: 'Bojxona',
+        title: context.t('nav.customs_posts'),
         count: _isLoading || _error != null ? null : _posts.length,
-        primaryLabel: "+ Qo'shish",
+        primaryLabel: context.t('customs.action.add_post'),
         onPrimary: _showCreateDialog,
         onRefresh: _loadPosts,
       ),
@@ -90,7 +110,10 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
         }
       });
       if (hasPosts) {
-        _showSnack(apiError.message, isError: true);
+        _showSnack(
+          _fill(context.t('customs.msg.error'), [apiError.message]),
+          isError: true,
+        );
       }
     }
     _updatePageChrome();
@@ -120,22 +143,27 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
     final name = _text(post['name']);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Bojxona postini o'chirish"),
-        content: Text(
-          "$code - $name o'chiriladi. Bu amalni qaytarib bo'lmaydi.",
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => AlertDialog(
+          title: Text(ctx.t('customs.delete.title')),
+          content: Text(
+            _fill(ctx.t('customs.delete.message'), [code, name]),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(ctx.t('action.cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: context.palette.danger,
+              ),
+              child: Text(ctx.t('action.delete')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Bekor'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: context.palette.danger),
-            child: const Text("O'chirish"),
-          ),
-        ],
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -143,12 +171,15 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
     try {
       await _api.deleteCustomsPost(code);
       if (!mounted) return;
-      _showSnack("Bojxona posti o'chirildi");
+      _showSnack(context.t('customs.msg.deleted'));
       await _loadPosts();
     } catch (e) {
       final apiError = ApiErrorMessage.exceptionFromError(e);
       if (!mounted) return;
-      _showSnack(apiError.message, isError: true);
+      _showSnack(
+        _fill(context.t('customs.msg.error'), [apiError.message]),
+        isError: true,
+      );
       if (apiError.code == 'CUSTOMS_POST_NOT_FOUND') {
         await _loadPosts();
       }
@@ -183,8 +214,10 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) {
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => StatefulBuilder(
+          builder: (ctx, setS) {
           Future<void> save() async {
             if (saving) return;
             if (!(formKey.currentState?.validate() ?? false)) return;
@@ -210,12 +243,11 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                 await _api.createCustomsPost(payload);
               }
               if (!ctx.mounted) return;
-              Navigator.pop(ctx);
-              _showSnack(
-                isEditing
-                    ? 'Bojxona posti yangilandi'
-                    : "Bojxona posti qo'shildi",
+              final message = ctx.t(
+                isEditing ? 'customs.msg.updated' : 'customs.msg.added',
               );
+              Navigator.pop(ctx);
+              _showSnack(message);
               await _loadPosts();
             } catch (e) {
               final apiError = ApiErrorMessage.exceptionFromError(e);
@@ -229,7 +261,9 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
 
           return AlertDialog(
             title: Text(
-              isEditing ? 'Bojxona postini tahrirlash' : 'Yangi bojxona posti',
+              isEditing
+                  ? ctx.t('customs.dialog.edit_title')
+                  : ctx.t('customs.dialog.add_title'),
             ),
             content: SizedBox(
               width: 480,
@@ -249,49 +283,62 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                           LengthLimitingTextInputFormatter(5),
                         ],
                         decoration: InputDecoration(
-                          labelText: 'Kod *',
+                          labelText: ctx.t('customs.dialog.code'),
                           helperText: isEditing
-                              ? "Kod o'zgartirilmaydi"
-                              : '5 xonali raqam',
+                              ? ctx.t('customs.dialog.code_locked')
+                              : ctx.t('customs.dialog.code_hint'),
                           border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: validateCustomsPostCode,
+                        validator: (value) {
+                          if (validateCustomsPostCode(value) == null) {
+                            return null;
+                          }
+                          final text = value?.trim() ?? '';
+                          return ctx.t(text.isEmpty
+                              ? 'customs.validation.code_required'
+                              : 'customs.validation.code_format');
+                        },
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: nameCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Nomi *',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.t('customs.dialog.name'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: validateCustomsPostName,
+                        validator: (value) {
+                          if (validateCustomsPostName(value) == null) {
+                            return null;
+                          }
+                          return ctx.t('customs.validation.name_required');
+                        },
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: departmentCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Boshqarma',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.t('customs.dialog.department'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: transportCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Transport',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.t('customs.dialog.transport'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: specializationCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Ixtisoslik',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.t('customs.dialog.specialization'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
@@ -300,9 +347,9 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                         controller: addressCtrl,
                         minLines: 1,
                         maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: 'Manzil',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.t('customs.dialog.address'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
@@ -311,9 +358,9 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                         controller: noteCtrl,
                         minLines: 2,
                         maxLines: 4,
-                        decoration: const InputDecoration(
-                          labelText: 'Izoh',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: ctx.t('customs.dialog.note'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
@@ -327,7 +374,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            serverError!,
+                            _fill(ctx.t('customs.msg.error'), [serverError!]),
                             style: TextStyle(
                               color: context.palette.danger,
                               fontSize: 12,
@@ -343,7 +390,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
             actions: [
               TextButton(
                 onPressed: saving ? null : () => Navigator.pop(ctx),
-                child: const Text('Bekor'),
+                child: Text(ctx.t('action.cancel')),
               ),
               FilledButton(
                 onPressed: saving ? null : save,
@@ -353,11 +400,14 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(isEditing ? 'Saqlash' : "Qo'shish"),
+                    : Text(
+                        isEditing ? ctx.t('action.save') : ctx.t('action.add'),
+                      ),
               ),
             ],
           );
-        },
+          },
+        ),
       ),
     );
 
@@ -402,7 +452,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
             Icon(Icons.error_outline, size: 56, color: context.palette.danger),
             const SizedBox(height: 12),
             Text(
-              _error!,
+              _fill(context.t('customs.load_error'), [_error!]),
               textAlign: TextAlign.center,
               style: TextStyle(color: context.palette.secondaryText, fontSize: 15),
             ),
@@ -410,7 +460,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
             OutlinedButton.icon(
               onPressed: _loadPosts,
               icon: const Icon(Icons.refresh),
-              label: const Text('Qayta urinish'),
+              label: Text(context.t('customs.retry')),
             ),
           ],
         ),
@@ -426,14 +476,14 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
           Icon(Icons.warehouse_outlined, size: 60, color: context.palette.muted),
           const SizedBox(height: 12),
           Text(
-            "Bojxona postlari yo'q",
+            context.t('customs.empty'),
             style: TextStyle(color: context.palette.muted, fontSize: 15),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _showCreateDialog,
             icon: const Icon(Icons.add, size: 18),
-            label: const Text("Qo'shish"),
+            label: Text(context.t('action.add')),
           ),
         ],
       ),
@@ -450,11 +500,16 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
     final note = _text(post['note']);
     final createdAt = _dateText(post['created_at']);
     final details = <String>[
-      if (transport.isNotEmpty) 'Transport: $transport',
-      if (specialization.isNotEmpty) 'Ixtisoslik: $specialization',
-      if (address.isNotEmpty) 'Manzil: $address',
-      if (note.isNotEmpty) 'Izoh: $note',
-      if (createdAt.isNotEmpty) "Qo'shilgan: $createdAt",
+      if (transport.isNotEmpty)
+        _fill(context.t('customs.details.transport'), [transport]),
+      if (specialization.isNotEmpty)
+        _fill(context.t('customs.details.specialization'), [specialization]),
+      if (address.isNotEmpty)
+        _fill(context.t('customs.details.address'), [address]),
+      if (note.isNotEmpty)
+        _fill(context.t('customs.details.note'), [note]),
+      if (createdAt.isNotEmpty)
+        _fill(context.t('customs.details.created'), [createdAt]),
     ];
     final expanded = _expandedCodes.contains(code);
 
@@ -512,12 +567,12 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Tahrirlash',
+                tooltip: context.t('customs.tooltip.edit'),
                 onPressed: () => _showEditDialog(post),
                 icon: const Icon(Icons.edit_outlined, size: 20),
               ),
               IconButton(
-                tooltip: "O'chirish",
+                tooltip: context.t('customs.tooltip.delete'),
                 onPressed: () => _confirmDelete(post),
                 icon: const Icon(Icons.delete_outline, size: 20),
                 color: context.palette.danger,
@@ -536,7 +591,9 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
                     expanded ? Icons.expand_less : Icons.expand_more,
                     size: 18,
                   ),
-                  label: Text(expanded ? "Yig'ish" : 'Batafsil'),
+                  label: Text(expanded
+                      ? context.t('customs.details.hide')
+                      : context.t('customs.details.show')),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: const Size(0, 32),

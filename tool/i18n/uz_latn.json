@@ -350,5 +350,54 @@
     "delete": {
       "message": "\"{0}\" hamkorini o'chirmoqchimisiz?"
     }
+  },
+  "customs": {
+    "action": {
+      "add_post": "+ Qo'shish"
+    },
+    "tooltip": {
+      "edit": "Tahrirlash",
+      "delete": "O'chirish"
+    },
+    "empty": "Bojxona postlari yo'q",
+    "load_error": "Xatolik: {0}",
+    "retry": "Qayta urinish",
+    "details": {
+      "transport": "Transport: {0}",
+      "specialization": "Ixtisoslik: {0}",
+      "address": "Manzil: {0}",
+      "note": "Izoh: {0}",
+      "created": "Qo'shilgan: {0}",
+      "show": "Batafsil",
+      "hide": "Yig'ish"
+    },
+    "dialog": {
+      "add_title": "Yangi bojxona posti",
+      "edit_title": "Bojxona postini tahrirlash",
+      "code": "Kod *",
+      "code_locked": "Kod o'zgartirilmaydi",
+      "code_hint": "5 xonali raqam",
+      "name": "Nomi *",
+      "department": "Boshqarma",
+      "transport": "Transport",
+      "specialization": "Ixtisoslik",
+      "address": "Manzil",
+      "note": "Izoh"
+    },
+    "validation": {
+      "code_required": "Bojxona posti kodi kiritilmagan",
+      "code_format": "Bojxona posti kodi 5 xonali raqam bo'lishi kerak",
+      "name_required": "Post nomi majburiy"
+    },
+    "delete": {
+      "title": "Bojxona postini o'chirish",
+      "message": "{0} - {1} o'chiriladi. Bu amalni qaytarib bo'lmaydi."
+    },
+    "msg": {
+      "added": "Bojxona posti qo'shildi",
+      "updated": "Bojxona posti yangilandi",
+      "deleted": "Bojxona posti o'chirildi",
+      "error": "Xato: {0}"
+    }
   }
 }

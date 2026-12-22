@@ -350,5 +350,54 @@
     "delete": {
       "message": "Delete partner \"{0}\"?"
     }
+  },
+  "customs": {
+    "action": {
+      "add_post": "+ Add"
+    },
+    "tooltip": {
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "empty": "No customs posts",
+    "load_error": "Error: {0}",
+    "retry": "Retry",
+    "details": {
+      "transport": "Transport: {0}",
+      "specialization": "Specialization: {0}",
+      "address": "Address: {0}",
+      "note": "Note: {0}",
+      "created": "Added: {0}",
+      "show": "Details",
+      "hide": "Collapse"
+    },
+    "dialog": {
+      "add_title": "New customs post",
+      "edit_title": "Edit customs post",
+      "code": "Code *",
+      "code_locked": "Code cannot be changed",
+      "code_hint": "5-digit number",
+      "name": "Name *",
+      "department": "Department",
+      "transport": "Transport",
+      "specialization": "Specialization",
+      "address": "Address",
+      "note": "Note"
+    },
+    "validation": {
+      "code_required": "Customs post code is required",
+      "code_format": "Customs post code must be a 5-digit number",
+      "name_required": "Post name is required"
+    },
+    "delete": {
+      "title": "Delete customs post",
+      "message": "{0} - {1} will be deleted. This action cannot be undone."
+    },
+    "msg": {
+      "added": "Customs post added",
+      "updated": "Customs post updated",
+      "deleted": "Customs post deleted",
+      "error": "Error: {0}"
+    }
   }
 }
