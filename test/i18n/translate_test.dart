@@ -32,4 +32,18 @@ void main() {
     expect(tr('nav.products', lang: AppLang.en), 'Products');
     expect(tr('nav.products', lang: AppLang.ru), '\u041f\u0440\u043e\u0434\u0443\u043a\u0446\u0438\u044f');
   });
+
+  test('sidebar key returns a distinct value in each of the 4 languages', () async {
+    final values = <AppLang, String>{};
+    for (final lang in AppLang.values) {
+      await LangController.instance.saveLang(lang);
+      values[lang] = tr('nav.order');
+    }
+    expect(values[AppLang.uzLatn], 'Buyurtma');
+    expect(values[AppLang.uzCyrl], '\u0411\u0443\u044e\u0440\u0442\u043c\u0430');
+    expect(values[AppLang.ru], '\u0417\u0430\u043a\u0430\u0437');
+    expect(values[AppLang.en], 'Order');
+    expect(values.values.toSet().length, AppLang.values.length);
+    await LangController.instance.saveLang(AppLang.uzLatn);
+  });
 }

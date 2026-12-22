@@ -107,22 +107,22 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   late final List<NavItem> _navItems = [
-    NavItem(id: 'order', label: 'Buyurtma', icon: Icons.upload_file_outlined,
+    NavItem(id: 'order', label: 'nav.order', icon: Icons.upload_file_outlined,
         builder: (_) => _screens[0]),
-    NavItem(id: 'history', label: 'Tarix', icon: Icons.receipt_long_outlined,
+    NavItem(id: 'history', label: 'nav.history', icon: Icons.receipt_long_outlined,
         builder: (_) => _screens[1]),
-    NavItem(id: 'materials', label: 'Siryolar', icon: Icons.science_outlined,
+    NavItem(id: 'materials', label: 'nav.materials', icon: Icons.science_outlined,
         builder: (_) => _screens[2]),
-    NavItem(id: 'products', label: 'Mahsulotlar', icon: Icons.inventory_2_outlined,
+    NavItem(id: 'products', label: 'nav.products', icon: Icons.inventory_2_outlined,
         builder: (_) => _screens[3]),
-    NavItem(id: 'partners', label: 'Hamkorlar', icon: Icons.handshake_outlined,
+    NavItem(id: 'partners', label: 'nav.partners', icon: Icons.handshake_outlined,
         builder: (_) => _screens[4]),
-    NavItem(id: 'permits', label: 'Ruxsatnomalar', icon: Icons.description_outlined,
-        builder: (_) => _screens[5], group: "Ma'lumotnomalar"),
-    NavItem(id: 'company', label: 'Kompaniya', icon: Icons.business_outlined,
-        builder: (_) => _screens[6], group: "Ma'lumotnomalar"),
-    NavItem(id: 'customs_posts', label: 'Bojxona', icon: Icons.warehouse_outlined,
-        builder: (_) => _screens[7], group: "Ma'lumotnomalar"),
+    NavItem(id: 'permits', label: 'nav.permits', icon: Icons.description_outlined,
+        builder: (_) => _screens[5], group: 'group.info'),
+    NavItem(id: 'company', label: 'nav.company', icon: Icons.business_outlined,
+        builder: (_) => _screens[6], group: 'group.info'),
+    NavItem(id: 'customs_posts', label: 'nav.customs_posts', icon: Icons.warehouse_outlined,
+        builder: (_) => _screens[7], group: 'group.info'),
   ];
 
   @override
@@ -175,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
       selectedIndex: _tab,
       onSelected: (i) => setState(() => _tab = i),
       controller: _shellController,
-      profileTooltip: _email.isEmpty ? 'Foydalanuvchi' : _email,
+      profileTooltip: _email,
       onLogout: _confirmLogout,
       legacyTitle: 'Exim Raw Control',
     );

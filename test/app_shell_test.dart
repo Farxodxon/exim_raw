@@ -1,13 +1,17 @@
 import 'package:exim_raw/core/app_shell_controller.dart';
+import 'package:exim_raw/i18n/app_lang.dart';
 import 'package:exim_raw/widgets/app_shell.dart';
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  setUp(() {
+  setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    await LangController.instance.saveLang(AppLang.uzLatn);
   });
 
   Future<void> setDesktopSize(WidgetTester tester) async {
@@ -94,6 +98,26 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
   });
+
+  testWidgets('sidebar yorlig\u0027i til almashganda yangilanadi', (tester) async {
+    await setDesktopSize(tester);
+    final controller = AppShellController();
+    await tester.pumpWidget(_ShellTestHost(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Buyurtma'), findsOneWidget);
+    expect(find.byTooltip('Til'), findsOneWidget);
+
+    await LangController.instance.saveLang(AppLang.ru);
+    await tester.pumpAndSettle();
+
+    expect(find.text('\u0417\u0430\u043a\u0430\u0437'), findsOneWidget);
+    expect(find.text('Buyurtma'), findsNothing);
+    expect(find.byTooltip('\u042f\u0437\u044b\u043a'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
 }
 
 class _ShellTestHost extends StatefulWidget {
@@ -111,13 +135,13 @@ class _ShellTestHostState extends State<_ShellTestHost> {
   late final List<NavItem> _items = [
     NavItem(
       id: 'order',
-      label: 'Buyurtma',
+      label: 'nav.order',
       icon: Icons.upload_file_outlined,
       builder: (_) => const Scaffold(body: Center(child: Text('Buyurtma sahifasi'))),
     ),
     NavItem(
       id: 'history',
-      label: 'Tarix',
+      label: 'nav.history',
       icon: Icons.receipt_long_outlined,
       builder: (_) => const Scaffold(body: Center(child: Text('Tarix sahifasi'))),
     ),

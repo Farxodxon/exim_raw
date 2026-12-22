@@ -324,6 +324,13 @@ class _AppShellState extends State<AppShell>
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => _buildShell(context),
+    );
+  }
+
+  Widget _buildShell(BuildContext context) {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     return LayoutBuilder(
       builder: (context, constraints) {
