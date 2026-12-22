@@ -98,5 +98,53 @@
       "add_product": "Yangi mahsulot qo'shish",
       "fix_product": "Mavjud mahsulotni tuzatish"
     }
+  },
+  "history": {
+    "empty": "Buyurtmalar yo'q",
+    "order": "Buyurtma {0}",
+    "certificate": "Sertifikat: {0}",
+    "date": "Sana: {0}",
+    "company": "Firma: {0}",
+    "country": "Davlat: {0}",
+    "contract": "Shartnoma: {0}",
+    "total": "Jami: {0}",
+    "found": "Topildi: {0}",
+    "not_found": "Topilmadi: {0}",
+    "quantity": "{0} dona",
+    "item_not_found": "Topilmadi",
+    "calculate_expenses": "Rasxod hisoblash",
+    "documents": "Hujjatlar",
+    "loading": "Yuklanmoqda...",
+    "retry": "Qayta urinish",
+    "detail_error": "Xato yuz berdi",
+    "no_items": "Miqdorli mahsulot yo'q",
+    "show_all": "Barchasini ko'rsatish",
+    "error": "Xato: {0}",
+    "delete": {
+      "message": "Buyurtma {0} ni o'chirmoqchimisiz?",
+      "warning": "Bu amalni qaytarib bo'lmaydi.",
+      "cancel": "Yo'q"
+    },
+    "stats": {
+      "types": "Turlar",
+      "total_pieces": "Jami dona",
+      "amount": "Summa"
+    },
+    "expense": {
+      "title": "Xom ashyo sarfi",
+      "not_calculated": "Rasxod hali hisoblanmagan",
+      "calculate": "Hisoblash",
+      "code": "Kod: {0}",
+      "no_distribution": "Mahsulot taqsimoti yo'q",
+      "unknown_product": "Noma'lum",
+      "barcode": "Shtrix kod: {0}",
+      "grams_per_unit": "{0} g/dona",
+      "load_failed": "Rasxodni yuklab bo'lmadi",
+      "dialog_title": "Buyurtma {0} — Rasxod hisoblash",
+      "dialog_description": "Buyurtma sanasini tanlang. Shu sanada faol xom ashyo-mahsulot birikmalari asosida rasxod hisoblanadi.",
+      "dialog_stats": "Jami: {0} ta | Topildi: {1} ta",
+      "calculated": "Rasxod hisoblandi: {0} ta yozuv",
+      "sheet_title": "Xom ashyo sarfi — Buyurtma {0}"
+    }
   }
 }

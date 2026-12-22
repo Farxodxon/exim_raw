@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import '../core/api_error_message.dart';
+import '../i18n/translate.dart';
 import '../theme/app_palette.dart';
 
 double expenseReportDouble(dynamic value) {
@@ -33,6 +34,14 @@ List<Map<String, dynamic>> _sortedMaterials(
     }
   }
   return [...withExpense, ...withoutExpense];
+}
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
 }
 
 class ExpenseReportView extends StatelessWidget {
@@ -80,7 +89,7 @@ class _EmptyExpenseReport extends StatelessWidget {
           Icon(Icons.science_outlined, size: 34, color: context.palette.muted),
           const SizedBox(height: 8),
           Text(
-            'Rasxod hali hisoblanmagan',
+            context.t('history.expense.not_calculated'),
             style: TextStyle(fontSize: 13, color: context.palette.secondaryText),
           ),
           if (onCalculate != null) ...[
@@ -93,7 +102,8 @@ class _EmptyExpenseReport extends StatelessWidget {
               ),
               onPressed: onCalculate,
               icon: const Icon(Icons.calculate, size: 16),
-              label: const Text('Hisoblash', style: TextStyle(fontSize: 12)),
+              label: Text(context.t('history.expense.calculate'),
+                  style: const TextStyle(fontSize: 12)),
             ),
           ],
         ],
@@ -161,7 +171,7 @@ class _ExpenseMaterialTile extends StatelessWidget {
           ],
         ),
         subtitle: Text(
-          'Kod: $code',
+          _fill(context.t('history.expense.code'), [code]),
           style: TextStyle(fontSize: 11, color: context.palette.muted),
         ),
         children: items.isEmpty
@@ -171,7 +181,7 @@ class _ExpenseMaterialTile extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      "Mahsulot taqsimoti yo'q",
+                      context.t('history.expense.no_distribution'),
                       style: TextStyle(fontSize: 11, color: context.palette.muted),
                     ),
                   ),
@@ -194,7 +204,8 @@ class _ExpenseProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = item['product_name']?.toString() ?? "Noma'lum";
+    final name = item['product_name']?.toString() ??
+        context.t('history.expense.unknown_product');
     final barcode = item['product_barcode']?.toString() ?? '-';
     final quantity = expenseReportDouble(item['product_qty']);
     final quantityKg = expenseReportDouble(item['quantity_kg']);
@@ -226,12 +237,13 @@ class _ExpenseProductRow extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Barcode: $barcode',
+                  _fill(context.t('history.expense.barcode'), [barcode]),
                   style: TextStyle(fontSize: 10, color: context.palette.muted),
                 ),
                 if (grams > 0)
                   Text(
-                    '${grams.toStringAsFixed(1)} g/dona',
+                    _fill(context.t('history.expense.grams_per_unit'),
+                        [grams.toStringAsFixed(1)]),
                     style: TextStyle(fontSize: 10, color: context.palette.muted),
                   ),
               ],
@@ -242,7 +254,7 @@ class _ExpenseProductRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '$quantityText dona',
+                _fill(context.t('history.quantity'), [quantityText]),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -283,14 +295,14 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => AlertDialog(
         title: Text(
-          'Buyurtma $orderNumber — Rasxod hisoblash',
+          _fill(ctx.t('history.expense.dialog_title'), [orderNumber]),
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Buyurtma sanasini tanlang. Shu sanada faol xom ashyo-mahsulot birikmalari asosida rasxod hisoblanadi.',
+              ctx.t('history.expense.dialog_description'),
               style: TextStyle(fontSize: 12, color: context.palette.secondaryText),
             ),
             const SizedBox(height: 14),
@@ -346,7 +358,8 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Jami: ${totalItems ?? 0} ta | Topildi: ${foundItems ?? 0} ta',
+                      _fill(ctx.t('history.expense.dialog_stats'),
+                          ['${totalItems ?? 0}', '${foundItems ?? 0}']),
                       style: TextStyle(fontSize: 11, color: context.palette.chipBlue),
                     ),
                   ),
@@ -358,7 +371,7 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Bekor'),
+            child: Text(ctx.t('action.cancel')),
           ),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
@@ -369,15 +382,16 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                 ? null
                 : () async {
                     setS(() => calculating = true);
+                    final calculatedText = ctx.t('history.expense.calculated');
+                    final errorText = ctx.t('history.error');
                     try {
                       final result = await api.calculateOrderExpensesWithDate(
                         orderId,
                         expenseDate: dateCtrl.text,
                       );
                       if (ctx.mounted) Navigator.pop(ctx, result);
-                      onMessage(
-                        "Rasxod hisoblandi: ${result['expense_records']} ta yozuv",
-                      );
+                      onMessage(_fill(calculatedText,
+                          ['${result['expense_records']}']));
                       final seen = <String>{};
                       for (final warning in ApiErrorMessage.warnings(result)) {
                         if (seen.add(warning)) {
@@ -386,7 +400,7 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                       }
                     } catch (e) {
                       setS(() => calculating = false);
-                      onMessage('Xato: $e', err: true);
+                      onMessage(_fill(errorText, ['$e']), err: true);
                     }
                   },
             icon: calculating
@@ -399,7 +413,7 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                     ),
                   )
                 : const Icon(Icons.calculate, size: 16),
-            label: const Text('Hisoblash'),
+            label: Text(ctx.t('history.expense.calculate')),
           ),
         ],
       ),
@@ -453,7 +467,7 @@ Future<void> showExpenseReportSheet(
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Xom ashyo sarfi — Buyurtma $orderNumber',
+                      _fill(ctx.t('history.expense.sheet_title'), [orderNumber]),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -462,7 +476,7 @@ Future<void> showExpenseReportSheet(
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
-                    tooltip: 'Yopish',
+                    tooltip: ctx.t('action.close'),
                     onPressed: () => Navigator.pop(ctx),
                   ),
                 ],

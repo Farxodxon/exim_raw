@@ -98,5 +98,53 @@
       "add_product": "Add new product",
       "fix_product": "Fix existing product"
     }
+  },
+  "history": {
+    "empty": "No orders",
+    "order": "Order {0}",
+    "certificate": "Certificate: {0}",
+    "date": "Date: {0}",
+    "company": "Company: {0}",
+    "country": "Country: {0}",
+    "contract": "Contract: {0}",
+    "total": "Total: {0}",
+    "found": "Found: {0}",
+    "not_found": "Not found: {0}",
+    "quantity": "{0} pcs",
+    "item_not_found": "Not found",
+    "calculate_expenses": "Calculate usage",
+    "documents": "Documents",
+    "loading": "Loading...",
+    "retry": "Retry",
+    "detail_error": "An error occurred",
+    "no_items": "No products with quantity",
+    "show_all": "Show all",
+    "error": "Error: {0}",
+    "delete": {
+      "message": "Delete order {0}?",
+      "warning": "This action cannot be undone.",
+      "cancel": "No"
+    },
+    "stats": {
+      "types": "Types",
+      "total_pieces": "Total pcs",
+      "amount": "Amount"
+    },
+    "expense": {
+      "title": "Material usage",
+      "not_calculated": "Usage not calculated yet",
+      "calculate": "Calculate",
+      "code": "Code: {0}",
+      "no_distribution": "No product distribution",
+      "unknown_product": "Unknown",
+      "barcode": "Barcode: {0}",
+      "grams_per_unit": "{0} g/pc",
+      "load_failed": "Failed to load usage",
+      "dialog_title": "Order {0} — Usage calculation",
+      "dialog_description": "Choose the order date. Usage is calculated from active material-product links on that date.",
+      "dialog_stats": "Total: {0} | Found: {1}",
+      "calculated": "Usage calculated: {0} entries",
+      "sheet_title": "Material usage — Order {0}"
+    }
   }
 }

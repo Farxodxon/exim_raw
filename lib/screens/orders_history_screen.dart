@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/order.dart';
 import '../core/app_shell_controller.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import 'combined_documents_screen.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
@@ -8,6 +10,14 @@ import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/expense_report_view.dart';
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
+}
 
 class OrdersHistoryScreen extends StatefulWidget {
   const OrdersHistoryScreen({super.key});
@@ -37,6 +47,9 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
       _shellController?.unregister('history');
       _shellController = controller;
     }
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
     _updatePageChrome();
   }
 
@@ -44,7 +57,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
     _shellController?.update(
       'history',
       PageChrome(
-        title: 'Tarix',
+        title: context.t('nav.history'),
         count: _ordersLoaded ? _orders.length : null,
         onRefresh: _load,
       ),
@@ -53,6 +66,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
 
   @override
   void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
     _shellController?.unregister('history');
     super.dispose();
   }
@@ -70,7 +84,10 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
         _updatePageChrome();
       }
     } catch (e) {
-      if (mounted) { setState(() => _isLoading = false); _msg('Xato: $e', err: true); }
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _msgKey('history.error', args: ['$e'], err: true);
+      }
     }
   }
 
@@ -80,14 +97,26 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
       content: Text(text), backgroundColor: err ? context.palette.danger : context.palette.success));
   }
 
+  void _msgKey(String key, {List<String> args = const [], bool err = false}) {
+    _msg(_fill(context.t(key), args), err: err);
+  }
+
+  void _onLangChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _updatePageChrome();
+  }
+
   Future<void> _confirmDelete(OrderModel o) async {
     final confirmed = await showConfirmDeleteDialog(
       context: context,
-      title: "O'chirish",
-      children: [Text("Buyurtma ${o.orderNumber} ni o'chirmoqchimisiz?")],
-      warningText: "Bu amalni qaytarib bo'lmaydi.",
-      confirmText: "O'chirish",
-      cancelText: "Yo'q",
+      title: context.t('action.delete'),
+      children: [
+        Text(_fill(context.t('history.delete.message'), [o.orderNumber])),
+      ],
+      warningText: context.t('history.delete.warning'),
+      confirmText: context.t('action.delete'),
+      cancelText: context.t('history.delete.cancel'),
     );
     if (confirmed != true || !mounted) return;
 
@@ -96,7 +125,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
       if (!mounted) return;
       _load();
     } catch (e) {
-      _msg('Xato: $e', err: true);
+      _msgKey('history.error', args: ['$e'], err: true);
     }
   }
 
@@ -128,7 +157,7 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
         materials: materials,
       );
     } catch (e) {
-      _msg('Xato: $e', err: true);
+      _msgKey('history.error', args: ['$e'], err: true);
     }
   }
 
@@ -144,7 +173,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
               ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(Icons.receipt_long_outlined, size: 60, color: context.palette.muted),
                   const SizedBox(height: 12),
-                  Text("Buyurtmalar yo'q", style: TextStyle(color: context.palette.muted)),
+                  Text(context.t('history.empty'),
+                      style: TextStyle(color: context.palette.muted)),
                 ]))
               : RefreshIndicator(
                   onRefresh: _load,
@@ -172,25 +202,35 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                             leading: CircleAvatar(
                               backgroundColor: context.palette.brand.withValues(alpha: 0.1),
                               child: Icon(Icons.assignment, color: context.palette.brand)),
-                            title: Text('Buyurtma ${o.orderNumber}',
+                            title: Text(
+                                _fill(context.t('history.order'), [o.orderNumber]),
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('${o.davlati ?? '-'} · ${o.firmaNomi ?? '-'}',
                                   style: const TextStyle(fontSize: 12)),
                               if ((o.certificationNumber ?? '').isNotEmpty)
-                                Text('Sertifikat: ${o.certificationNumber}',
+                                Text(
+                                    _fill(context.t('history.certificate'),
+                                        ['${o.certificationNumber}']),
                                     style: TextStyle(fontSize: 11, color: context.palette.secondaryText)),
                               if (dateStr.isNotEmpty)
-                                Text('Sana: $dateStr',
+                                Text(_fill(context.t('history.date'), [dateStr]),
                                     style: TextStyle(fontSize: 11, color: context.palette.secondaryText)),
                               const SizedBox(height: 4),
                               Row(children: [
-                                _badge('Jami: $total', context.palette.chipBlue),
+                                _badge(
+                                    _fill(context.t('history.total'), ['$total']),
+                                    context.palette.chipBlue),
                                 const SizedBox(width: 6),
-                                _badge('Topildi: $found', context.palette.success),
+                                _badge(
+                                    _fill(context.t('history.found'), ['$found']),
+                                    context.palette.success),
                                 if (total - found > 0) ...[
                                   const SizedBox(width: 6),
-                                  _badge('Topilmadi: ${total - found}', context.palette.danger),
+                                  _badge(
+                                      _fill(context.t('history.not_found'),
+                                          ['${total - found}']),
+                                      context.palette.danger),
                                 ],
                               ]),
                             ]),
@@ -203,7 +243,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                                 child: TextButton.icon(
                                   onPressed: total > 0 ? () => _showCalculateDialog(o) : null,
                                   icon: const Icon(Icons.calculate, size: 16),
-                                  label: const Text('Rasxod hisoblash', style: TextStyle(fontSize: 12)),
+                                  label: Text(context.t('history.calculate_expenses'),
+                                      style: const TextStyle(fontSize: 12)),
                                   style: TextButton.styleFrom(
                                     foregroundColor: context.palette.warning,
                                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -219,7 +260,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
                                         )
                                       : null,
                                   icon: const Icon(Icons.grid_on, size: 16),
-                                  label: const Text('Hujjatlar', style: TextStyle(fontSize: 12)),
+                                  label: Text(context.t('history.documents'),
+                                      style: const TextStyle(fontSize: 12)),
                                   style: TextButton.styleFrom(
                                     foregroundColor: context.palette.brand,
                                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -349,14 +391,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if ((_order!['order_date'] ?? '').toString().length >= 10)
-          Text("Sana: ${_order!['order_date'].toString().substring(0, 10)}"),
-        Text("Firma: ${_order!['firma_nomi'] ?? '-'}"),
+          Text(_fill(context.t('history.date'),
+              [_order!['order_date'].toString().substring(0, 10)])),
+        Text(_fill(context.t('history.company'),
+            ['${_order!['firma_nomi'] ?? '-'}'])),
         if ((_order!['davlati'] ?? '').toString().isNotEmpty)
-          Text("Davlat: ${_order!['davlati']}"),
+          Text(_fill(context.t('history.country'), ['${_order!['davlati']}'])),
         if ((_order!['certification_number'] ?? '').toString().isNotEmpty)
-          Text("Sertifikat: ${_order!['certification_number']}"),
+          Text(_fill(context.t('history.certificate'),
+              ['${_order!['certification_number']}'])),
         if ((_order!['shartnoma_raqami'] ?? '').toString().isNotEmpty)
-          Text("Shartnoma: ${_order!['shartnoma_raqami']}"),
+          Text(_fill(context.t('history.contract'),
+              ['${_order!['shartnoma_raqami']}'])),
       ]),
     );
   }
@@ -375,9 +421,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: context.palette.brand.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-        _statItem('Turlar', '${foundItems.length}'),
-        _statItem('Jami dona', '$totalQty'),
-        _statItem('Summa', '\$${totalSum.toStringAsFixed(2)}'),
+        _statItem(context.t('history.stats.types'), '${foundItems.length}'),
+        _statItem(context.t('history.stats.total_pieces'), '$totalQty'),
+        _statItem(context.t('history.stats.amount'), '\$${totalSum.toStringAsFixed(2)}'),
       ]),
     );
   }
@@ -391,14 +437,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         Row(children: [
           Icon(Icons.science_outlined, size: 18, color: context.palette.brand),
           const SizedBox(width: 6),
-          const Text('Xom ashyo sarfi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+          Text(context.t('history.expense.title'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
           const Spacer(),
           if (_expenseLoading)
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
           else
             IconButton(
               icon: const Icon(Icons.refresh, size: 18),
-              tooltip: 'Yangilash',
+              tooltip: context.t('header.refresh'),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
               onPressed: _loadExpenseReport,
@@ -408,16 +455,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         if (_expenseLoading)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Center(child: Text('Yuklanmoqda...', style: TextStyle(fontSize: 12, color: context.palette.muted))),
+            child: Center(
+                child: Text(context.t('history.loading'),
+                    style: TextStyle(fontSize: 12, color: context.palette.muted))),
           )
         else if (_expenseError != null)
           Column(children: [
-            Text("Rasxodni yuklab bo'lmadi", style: TextStyle(fontSize: 12, color: context.palette.danger)),
+            Text(context.t('history.expense.load_failed'),
+                style: TextStyle(fontSize: 12, color: context.palette.danger)),
             const SizedBox(height: 6),
             TextButton.icon(
               onPressed: _loadExpenseReport,
               icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Qayta urinish'),
+              label: Text(context.t('history.retry')),
             ),
           ])
         else
@@ -435,7 +485,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       backgroundColor: context.palette.background,
       appBar: AppBar(
         backgroundColor: context.palette.brand, foregroundColor: context.palette.surface,
-        title: Text(_order != null ? "Buyurtma ${_order!['order_number']}" : "Yuklanmoqda..."),
+        title: Text(_order != null
+            ? _fill(context.t('history.order'), ['${_order!['order_number']}'])
+            : context.t('history.loading')),
         actions: [
           IconButton(
             icon: Icon(_hideZeroQty ? Icons.visibility_off : Icons.visibility),
@@ -446,7 +498,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _order == null
-              ? const Center(child: Text('Xato yuz berdi'))
+              ? Center(child: Text(context.t('history.detail_error')))
               : Builder(builder: (context) {
                   final allItems = (_order!['items'] as List);
                   final items = _hideZeroQty
@@ -470,10 +522,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               children: [
                                 Icon(Icons.filter_alt_off, size: 50, color: context.palette.muted),
                                 const SizedBox(height: 10),
-                                Text("Miqdorli mahsulot yo'q", style: TextStyle(color: context.palette.muted)),
+                                Text(context.t('history.no_items'),
+                                    style: TextStyle(color: context.palette.muted)),
                                 TextButton(
                                   onPressed: () => setState(() => _hideZeroQty = false),
-                                  child: const Text("Barchasini ko'rsatish"),
+                                  child: Text(context.t('history.show_all')),
                                 ),
                               ],
                             ),
@@ -501,10 +554,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                         color: found ? context.palette.success : context.palette.danger, size: 20),
                                     title: Text(item['barcode']?.toString() ?? '',
                                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                                    subtitle: Text(item['product_name']?.toString() ?? "Topilmadi",
+                                    subtitle: Text(item['product_name']?.toString() ??
+                                        context.t('history.item_not_found'),
                                         style: const TextStyle(fontSize: 11), maxLines: 2, overflow: TextOverflow.ellipsis),
                                     trailing: (item['quantity'] != null && item['quantity'] != 0)
-                                        ? Text('${item['quantity']} dona',
+                                        ? Text(_fill(
+                                            context.t('history.quantity'),
+                                            ['${item['quantity']}']),
                                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.palette.secondaryText))
                                         : null,
                                   ),
