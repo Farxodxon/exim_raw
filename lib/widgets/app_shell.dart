@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/app_shell_controller.dart';
 import '../core/theme_controller.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../theme/app_palette.dart';
 
 class NavItem {
@@ -113,17 +115,46 @@ class _AppShellState extends State<AppShell>
   }
 
   Widget _themeToggleButton() {
-    final (IconData icon, String tooltip) = switch (_themeController.themeMode) {
-      ThemeMode.system => (Icons.auto_mode, 'Avto'),
-      ThemeMode.light => (Icons.light_mode, "Yorug'"),
-      ThemeMode.dark => (Icons.dark_mode, "Qorong'i"),
+    final (IconData icon, String tooltipKey) = switch (_themeController.themeMode) {
+      ThemeMode.system => (Icons.auto_mode, 'header.theme.auto'),
+      ThemeMode.light => (Icons.light_mode, 'header.theme.light'),
+      ThemeMode.dark => (Icons.dark_mode, 'header.theme.dark'),
     };
     return Tooltip(
-      message: tooltip,
+      message: context.t(tooltipKey),
       child: IconButton(
         icon: Icon(icon, color: context.palette.accent),
         onPressed: _themeController.toggleTheme,
       ),
+    );
+  }
+
+  PopupMenuItem<AppLang> _langMenuItem(AppLang lang, String title) {
+    return PopupMenuItem<AppLang>(
+      value: lang,
+      enabled: lang != LangController.instance.lang,
+      child: Row(
+        children: [
+          if (lang == LangController.instance.lang)
+            const Icon(Icons.check, size: 18),
+          const SizedBox(width: 8),
+          Text(title),
+        ],
+      ),
+    );
+  }
+
+  Widget _languageButton() {
+    return PopupMenuButton<AppLang>(
+      tooltip: context.t('header.lang'),
+      initialValue: LangController.instance.lang,
+      onSelected: (AppLang value) => LangController.instance.saveLang(value),
+      itemBuilder: (BuildContext _) => [
+        _langMenuItem(AppLang.uzLatn, "O'zbekcha"),
+        _langMenuItem(AppLang.uzCyrl, '\u040E\u0437\u0431\u0435\u043A\u0447\u0430'),
+        _langMenuItem(AppLang.ru, '\u0420\u0443\u0441\u0441\u043a\u0438\u0439'),
+        _langMenuItem(AppLang.en, 'English'),
+      ],
     );
   }
 
@@ -134,7 +165,7 @@ class _AppShellState extends State<AppShell>
         actions: [
           Tooltip(
             message: widget.profileTooltip.isEmpty
-                ? 'Foydalanuvchi'
+                ? context.t('header.profile')
                 : widget.profileTooltip,
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 8),
@@ -143,8 +174,10 @@ class _AppShellState extends State<AppShell>
           ),
           _themeToggleButton(),
           const SizedBox(width: 4),
+          _languageButton(),
+          const SizedBox(width: 4),
           IconButton(
-            tooltip: 'Chiqish',
+            tooltip: context.t('header.logout'),
             icon: const Icon(Icons.logout),
             onPressed: widget.onLogout,
           ),
@@ -206,14 +239,14 @@ class _AppShellState extends State<AppShell>
                 ],
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: 'Yangilash',
+                  tooltip: context.t('header.refresh'),
                   onPressed: chrome.onRefresh,
                   icon: const Icon(Icons.refresh),
                 ),
                 const SizedBox(width: 4),
                 Tooltip(
                   message: widget.profileTooltip.isEmpty
-                      ? 'Foydalanuvchi'
+                      ? context.t('header.profile')
                       : widget.profileTooltip,
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8),
@@ -225,10 +258,12 @@ class _AppShellState extends State<AppShell>
                 ),
                 _themeToggleButton(),
                 const SizedBox(width: 4),
+                _languageButton(),
+                const SizedBox(width: 4),
                 IconButton(
-                  tooltip: 'Chiqish',
-                  onPressed: widget.onLogout,
+                  tooltip: context.t('header.logout'),
                   icon: const Icon(Icons.logout),
+                  onPressed: widget.onLogout,
                 ),
               ],
             ),
@@ -274,7 +309,7 @@ class _AppShellState extends State<AppShell>
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 6),
       child: Text(
-        label.toUpperCase(),
+        context.t(label).toUpperCase(),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -506,7 +541,7 @@ class _NavButtonState extends State<_NavButton> {
                   if (!widget.collapsed)
                     Expanded(
                       child: Text(
-                        widget.item.label,
+                        context.t(widget.item.label),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -534,7 +569,7 @@ class _NavButtonState extends State<_NavButton> {
       ),
     );
     return widget.collapsed
-        ? Tooltip(message: widget.item.label, child: button)
+        ? Tooltip(message: context.t(widget.item.label), child: button)
         : button;
   }
 }
