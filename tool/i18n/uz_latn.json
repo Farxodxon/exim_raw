@@ -1,0 +1,33 @@
+{
+  "nav": {
+    "order": "Buyurtma",
+    "history": "Tarix",
+    "materials": "Siryolar",
+    "products": "Mahsulotlar",
+    "partners": "Hamkorlar",
+    "permits": "Ruxsatnomalar",
+    "company": "Kompaniya",
+    "customs_posts": "Bojxona"
+  },
+  "group": {
+    "info": "Ma'lumotnomalar"
+  },
+  "header": {
+    "refresh": "Yangilash",
+    "profile": "Profil",
+    "logout": "Chiqish",
+    "theme": {
+      "auto": "Avto",
+      "light": "Yorug'",
+      "dark": "Qorong'i"
+    },
+    "lang": "Til"
+  },
+  "action": {
+    "cancel": "Bekor",
+    "save": "Saqlash",
+    "delete": "O'chirish",
+    "add": "Qo'shish",
+    "close": "Yopish"
+  }
+}

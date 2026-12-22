@@ -1,0 +1,33 @@
+{
+  "nav": {
+    "order": "Заказ",
+    "history": "История",
+    "materials": "Материалы",
+    "products": "Продукция",
+    "partners": "Партнеры",
+    "permits": "Разрешения",
+    "company": "Компания",
+    "customs_posts": "Таможня"
+  },
+  "group": {
+    "info": "Справочники"
+  },
+  "header": {
+    "refresh": "Обновить",
+    "profile": "Профиль",
+    "logout": "Выход",
+    "theme": {
+      "auto": "Авто",
+      "light": "Светло",
+      "dark": "Темно"
+    },
+    "lang": "Язык"
+  },
+  "action": {
+    "cancel": "Отмена",
+    "save": "Сохранить",
+    "delete": "Удалить",
+    "add": "Добавить",
+    "close": "Закрыть"
+  }
+}

@@ -9,6 +9,7 @@ import 'package:exim_raw/screens/customs_posts_screen.dart';
 import 'package:exim_raw/screens/login_screen.dart';
 import 'package:exim_raw/core/app_shell_controller.dart';
 import 'package:exim_raw/core/theme_controller.dart';
+import 'package:exim_raw/i18n/app_lang.dart';
 import 'package:exim_raw/theme/app_theme.dart';
 import 'package:exim_raw/widgets/app_shell.dart';
 import 'package:exim_raw/services/api_service.dart';
@@ -28,6 +29,7 @@ void main() async {
     );
   };
   await ThemeController.instance.loadThemeMode();
+  await LangController.instance.loadLang();
   runApp(const MyApp());
 }
 
@@ -37,8 +39,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ThemeController.instance,
-      builder: (context, child) => MaterialApp(
+      listenable: LangController.instance,
+      builder: (context, _) => ListenableBuilder(
+        listenable: ThemeController.instance,
+        builder: (context, child) => MaterialApp(
       navigatorKey: navigatorKey,
       title: 'Exim Raw Control',
       debugShowCheckedModeBanner: false,
@@ -50,6 +54,7 @@ class MyApp extends StatelessWidget {
         '/login': (_) => const LoginScreen(),
         '/home': (_) => const HomeScreen(),
       },
+    ),
     ),
     );
   }
