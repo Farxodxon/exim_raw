@@ -448,5 +448,61 @@
       "deleted": "Kompaniya o'chirildi",
       "error": "Xato: {0}"
     }
+  },
+  "permits": {
+    "action": {
+      "add": "+ Ruxsatnoma",
+      "cancel": "Bekor qilish",
+      "delete": "O'chirish"
+    },
+    "search": {
+      "hint": "Raqam bo'yicha qidirish",
+      "clear": "Tozalash"
+    },
+    "empty": {
+      "none": "Ruxsatnomalar yo'q",
+      "not_found": "Ruxsatnomalar topilmadi"
+    },
+    "card": {
+      "number": "Ruxsatnoma {0}",
+      "date": "Sana: {0}",
+      "valid_until": "Amal qiladi: {0}",
+      "lines": "{0} qator",
+      "materials": "{0} xom ashyo",
+      "products": "{0} mahsulot"
+    },
+    "status": {
+      "expired": "Muddati tugagan",
+      "soon": "Tez tugaydi",
+      "active": "Faol",
+      "unknown": "Sana yo'q"
+    },
+    "tooltip": {
+      "delete": "O'chirish"
+    },
+    "delete": {
+      "title": "Ruxsatnomani o'chirish",
+      "message": "Ruxsatnoma {0} va uning barcha qatorlari, xom ashyolari, mahsulotlari o'chiriladi. Bu amalni qaytarib bo'lmaydi."
+    },
+    "create": {
+      "title": "Yangi ruxsatnoma",
+      "number": "Ruxsatnoma raqami *",
+      "date": "Sana",
+      "valid_until": "Amal qilish muddati",
+      "not_selected": "Tanlanmagan",
+      "contracts": "Shartnoma raqamlari",
+      "contracts_hint": "Har qatorda bitta raqam",
+      "notes": "Izoh",
+      "submit": "Yaratish"
+    },
+    "validation": {
+      "required": "Majburiy",
+      "valid_before_date": "Amal qilish muddati sanadan oldin bo'lishi mumkin emas"
+    },
+    "msg": {
+      "deleted": "Ruxsatnoma o'chirildi",
+      "created": "Ruxsatnoma yaratildi",
+      "error": "Xatolik: {0}"
+    }
   }
 }

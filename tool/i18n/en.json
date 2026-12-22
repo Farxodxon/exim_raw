@@ -448,5 +448,61 @@
       "deleted": "Company deleted",
       "error": "Error: {0}"
     }
+  },
+  "permits": {
+    "action": {
+      "add": "+ Permit",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "search": {
+      "hint": "Search by number",
+      "clear": "Clear"
+    },
+    "empty": {
+      "none": "No permits",
+      "not_found": "No permits found"
+    },
+    "card": {
+      "number": "Permit {0}",
+      "date": "Date: {0}",
+      "valid_until": "Valid until: {0}",
+      "lines": "{0} lines",
+      "materials": "{0} materials",
+      "products": "{0} products"
+    },
+    "status": {
+      "expired": "Expired",
+      "soon": "Expiring soon",
+      "active": "Active",
+      "unknown": "No date"
+    },
+    "tooltip": {
+      "delete": "Delete"
+    },
+    "delete": {
+      "title": "Delete permit",
+      "message": "Permit {0} and all its lines, materials and products will be deleted. This action cannot be undone."
+    },
+    "create": {
+      "title": "New permit",
+      "number": "Permit number *",
+      "date": "Date",
+      "valid_until": "Valid until",
+      "not_selected": "Not selected",
+      "contracts": "Contract numbers",
+      "contracts_hint": "One number per line",
+      "notes": "Note",
+      "submit": "Create"
+    },
+    "validation": {
+      "required": "Required",
+      "valid_before_date": "Valid until cannot be earlier than the date"
+    },
+    "msg": {
+      "deleted": "Permit deleted",
+      "created": "Permit created",
+      "error": "Error: {0}"
+    }
   }
 }
