@@ -399,5 +399,54 @@
       "deleted": "Customs post deleted",
       "error": "Error: {0}"
     }
+  },
+  "company": {
+    "action": {
+      "add": "+ Company",
+      "cancel_create": "Cancel",
+      "saving": "Saving..."
+    },
+    "empty": "Company details not entered",
+    "retry": "Retry",
+    "load_error": "Error: {0}",
+    "form": {
+      "new_title": "New company",
+      "title": "Company details"
+    },
+    "section": {
+      "main": "General",
+      "requisites": "Requisites",
+      "bank": "Bank",
+      "correspondent": "Correspondent"
+    },
+    "field": {
+      "name": "Name *",
+      "legal_address": "Legal address",
+      "director": "Director name",
+      "inn": "INN",
+      "okpo": "OKPO",
+      "okonx": "OKONX",
+      "bank_name": "Bank name",
+      "bank_address": "Bank address",
+      "account": "Account number",
+      "swift": "SWIFT/BIK",
+      "corr_bank": "Correspondent bank",
+      "corr_swift": "Correspondent SWIFT",
+      "corr_ass": "Correspondent acc."
+    },
+    "validation": {
+      "name_required": "Company name is required"
+    },
+    "delete": {
+      "title": "Delete",
+      "message": "These requisites are used in documents (Excel); if deleted, documents will be generated without seller requisites."
+    },
+    "msg": {
+      "id_missing": "Company ID not found",
+      "added": "Company added",
+      "updated": "Company updated",
+      "deleted": "Company deleted",
+      "error": "Error: {0}"
+    }
   }
 }

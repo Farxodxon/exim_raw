@@ -399,5 +399,54 @@
       "deleted": "Bojxona posti o'chirildi",
       "error": "Xato: {0}"
     }
+  },
+  "company": {
+    "action": {
+      "add": "+ Kompaniya",
+      "cancel_create": "Bekor qilish",
+      "saving": "Saqlanmoqda..."
+    },
+    "empty": "Kompaniya ma'lumotlari kiritilmagan",
+    "retry": "Qayta urinish",
+    "load_error": "Xatolik: {0}",
+    "form": {
+      "new_title": "Yangi kompaniya",
+      "title": "Kompaniya rekvizitlari"
+    },
+    "section": {
+      "main": "Asosiy",
+      "requisites": "Rekvizitlar",
+      "bank": "Bank",
+      "correspondent": "Korrespondent"
+    },
+    "field": {
+      "name": "Nomi *",
+      "legal_address": "Yuridik manzil",
+      "director": "Direktor ismi",
+      "inn": "INN",
+      "okpo": "OKPO",
+      "okonx": "OKONX",
+      "bank_name": "Bank nomi",
+      "bank_address": "Bank manzili",
+      "account": "Hisob raqami",
+      "swift": "SWIFT/BIK",
+      "corr_bank": "Korrespondent bank",
+      "corr_swift": "Korrespondent SWIFT",
+      "corr_ass": "Korrespondent ass."
+    },
+    "validation": {
+      "name_required": "Kompaniya nomi kiritilmagan"
+    },
+    "delete": {
+      "title": "O'chirish",
+      "message": "Bu rekvizitlar Hujjatlar (Excel) da ishlatiladi; o'chirilsa hujjatlarda sotuvchi rekvizitlari ko'rsatilmagan holida chiqadi."
+    },
+    "msg": {
+      "id_missing": "Kompaniya ID topilmadi",
+      "added": "Kompaniya qo'shildi",
+      "updated": "Kompaniya yangilandi",
+      "deleted": "Kompaniya o'chirildi",
+      "error": "Xato: {0}"
+    }
   }
 }

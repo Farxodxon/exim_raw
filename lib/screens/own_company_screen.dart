@@ -5,10 +5,20 @@ import 'package:flutter/material.dart';
 import '../core/api_error_message.dart';
 import '../core/app_shell_controller.dart';
 import '../core/own_company_form.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_skeleton.dart';
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
+}
 
 class OwnCompanyScreen extends StatefulWidget {
   const OwnCompanyScreen({super.key});
@@ -46,11 +56,21 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
       _shellController?.unregister('company');
       _shellController = controller;
     }
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
+    _updatePageChrome();
+  }
+
+  void _onLangChanged() {
+    if (!mounted) return;
+    setState(() {});
     _updatePageChrome();
   }
 
   @override
   void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
     _shellController?.unregister('company');
     for (final controller in _controllers.values) {
       controller.dispose();
@@ -71,8 +91,8 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
     _shellController?.update(
       'company',
       PageChrome(
-        title: 'Kompaniya',
-        primaryLabel: _canCreate ? '+ Kompaniya' : null,
+        title: context.t('nav.company'),
+        primaryLabel: _canCreate ? context.t('company.action.add') : null,
         onPrimary: _canCreate ? _startCreate : null,
         onRefresh: _loadCompany,
       ),
@@ -160,7 +180,7 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
 
     final existingId = _companyId;
     if (_company != null && existingId == null) {
-      _showSnack('Kompaniya ID topilmadi', isError: true);
+      _showSnack(context.t('company.msg.id_missing'), isError: true);
       return;
     }
 
@@ -190,14 +210,19 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
       if (!mounted) return;
       setState(() => _isSaving = false);
       _showSnack(
-        existingId == null ? "Kompaniya qo'shildi" : 'Kompaniya yangilandi',
+        context.t(
+          existingId == null ? 'company.msg.added' : 'company.msg.updated',
+        ),
       );
       await _loadCompany();
     } catch (e) {
       final apiError = ApiErrorMessage.exceptionFromError(e);
       if (!mounted) return;
       setState(() => _isSaving = false);
-      _showSnack(apiError.message, isError: true);
+      _showSnack(
+        _fill(context.t('company.msg.error'), [apiError.message]),
+        isError: true,
+      );
       if (apiError.code == 'COMPANY_EXISTS' ||
           apiError.code == 'COMPANY_NOT_FOUND') {
         await _loadCompany();
@@ -212,21 +237,25 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("O'chirish"),
-        content: const Text(
-          "Bu rekvizitlar Hujjatlar (Excel) da ishlatiladi; o'chirilsa hujjatlarda sotuvchi rekvizitlari ko'rsatilmagan holida chiqadi.",
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => AlertDialog(
+          title: Text(ctx.t('company.delete.title')),
+          content: Text(ctx.t('company.delete.message')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(ctx.t('action.cancel')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(
+                ctx.t('action.delete'),
+                style: TextStyle(color: context.palette.danger),
+              ),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Bekor'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text("O'chirish", style: TextStyle(color: context.palette.danger)),
-          ),
-        ],
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -236,13 +265,16 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
       await _api.deleteOwnCompany(id);
       if (!mounted) return;
       setState(() => _isDeleting = false);
-      _showSnack("Kompaniya o'chirildi");
+      _showSnack(context.t('company.msg.deleted'));
       await _loadCompany();
     } catch (e) {
       final apiError = ApiErrorMessage.exceptionFromError(e);
       if (!mounted) return;
       setState(() => _isDeleting = false);
-      _showSnack(apiError.message, isError: true);
+      _showSnack(
+        _fill(context.t('company.msg.error'), [apiError.message]),
+        isError: true,
+      );
       if (apiError.code == 'COMPANY_NOT_FOUND') {
         await _loadCompany();
       }
@@ -293,7 +325,7 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
             Icon(Icons.error_outline, size: 56, color: context.palette.danger),
             const SizedBox(height: 12),
             Text(
-              _error!,
+              _fill(context.t('company.load_error'), [_error!]),
               textAlign: TextAlign.center,
               style: TextStyle(color: context.palette.secondaryText, fontSize: 15),
             ),
@@ -301,7 +333,7 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
             OutlinedButton.icon(
               onPressed: _loadCompany,
               icon: const Icon(Icons.refresh),
-              label: const Text('Qayta urinish'),
+              label: Text(context.t('company.retry')),
             ),
           ],
         ),
@@ -317,13 +349,13 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
           Icon(Icons.business_outlined, size: 60, color: context.palette.muted),
           const SizedBox(height: 12),
           Text(
-            "Kompaniya ma'lumotlari kiritilmagan",
+            context.t('company.empty'),
             style: TextStyle(color: context.palette.muted, fontSize: 15),
           ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _startCreate,
-            child: const Text('+ Kompaniya'),
+            child: Text(context.t('company.action.add')),
           ),
         ],
       ),
@@ -349,8 +381,8 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
                         Expanded(
                           child: Text(
                             _company == null
-                                ? 'Yangi kompaniya'
-                                : 'Kompaniya rekvizitlari',
+                                ? context.t('company.form.new_title')
+                                : context.t('company.form.title'),
                             style: TextStyle(
                               color: context.palette.primaryText,
                               fontSize: 18,
@@ -364,37 +396,46 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
                                 ? null
                                 : _confirmDelete,
                             icon: const Icon(Icons.delete_outline, size: 18),
-                            label: const Text("O'chirish"),
+                            label: Text(context.t('action.delete')),
                             style: TextButton.styleFrom(
                               foregroundColor: context.palette.danger,
                             ),
                           ),
                       ],
                     ),
-                    _sectionTitle('Asosiy'),
+                    _sectionTitle(context.t('company.section.main')),
                     _fieldGrid([
-                      _field('nomi', 'Nomi *', required: true),
-                      _field('yuridik_manzil', 'Yuridik manzil'),
-                      _field('direktor_ismi', 'Direktor ismi'),
+                      _field('nomi', context.t('company.field.name'),
+                          required: true),
+                      _field('yuridik_manzil',
+                          context.t('company.field.legal_address')),
+                      _field('direktor_ismi',
+                          context.t('company.field.director')),
                     ]),
-                    _sectionTitle('Rekvizitlar'),
+                    _sectionTitle(context.t('company.section.requisites')),
                     _fieldGrid([
-                      _field('inn', 'INN'),
-                      _field('okpo', 'OKPO'),
-                      _field('okonx', 'OKONX'),
+                      _field('inn', context.t('company.field.inn')),
+                      _field('okpo', context.t('company.field.okpo')),
+                      _field('okonx', context.t('company.field.okonx')),
                     ]),
-                    _sectionTitle('Bank'),
+                    _sectionTitle(context.t('company.section.bank')),
                     _fieldGrid([
-                      _field('bank_nomi', 'Bank nomi'),
-                      _field('bank_manzili', 'Bank manzili'),
-                      _field('hisob_raqami', 'Hisob raqami'),
-                      _field('swift_bik', 'SWIFT/BIK'),
+                      _field('bank_nomi', context.t('company.field.bank_name')),
+                      _field('bank_manzili',
+                          context.t('company.field.bank_address')),
+                      _field('hisob_raqami',
+                          context.t('company.field.account')),
+                      _field('swift_bik', context.t('company.field.swift')),
                     ]),
-                    _sectionTitle('Korrespondent'),
+                    _sectionTitle(
+                        context.t('company.section.correspondent')),
                     _fieldGrid([
-                      _field('korrespondent_bank', 'Korrespondent bank'),
-                      _field('korrespondent_swift', 'Korrespondent SWIFT'),
-                      _field('korrespondent_ass', 'Korrespondent ass.'),
+                      _field('korrespondent_bank',
+                          context.t('company.field.corr_bank')),
+                      _field('korrespondent_swift',
+                          context.t('company.field.corr_swift')),
+                      _field('korrespondent_ass',
+                          context.t('company.field.corr_ass')),
                     ]),
                     const SizedBox(height: 20),
                     Row(
@@ -403,7 +444,7 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
                         if (_company == null)
                           TextButton(
                             onPressed: _isSaving ? null : _cancelCreate,
-                            child: const Text('Bekor qilish'),
+                            child: Text(context.t('company.action.cancel_create')),
                           ),
                         const SizedBox(width: 8),
                         FilledButton.icon(
@@ -418,7 +459,9 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
                                   ),
                                 )
                               : const Icon(Icons.save_outlined, size: 18),
-                          label: Text(_isSaving ? 'Saqlanmoqda...' : 'Saqlash'),
+                          label: Text(_isSaving
+                              ? context.t('company.action.saving')
+                              : context.t('action.save')),
                         ),
                       ],
                     ),
@@ -473,7 +516,12 @@ class _OwnCompanyScreenState extends State<OwnCompanyScreen> {
         labelText: label,
         isDense: true,
       ),
-      validator: required ? validateOwnCompanyName : null,
+      validator: required
+          ? (value) {
+              if (validateOwnCompanyName(value) == null) return null;
+              return context.t('company.validation.name_required');
+            }
+          : null,
     );
   }
 }
