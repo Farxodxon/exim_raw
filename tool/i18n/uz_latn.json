@@ -146,5 +146,94 @@
       "calculated": "Rasxod hisoblandi: {0} ta yozuv",
       "sheet_title": "Xom ashyo sarfi — Buyurtma {0}"
     }
+  },
+  "materials": {
+    "action": {
+      "add_material": "Siryo",
+      "add_income": "Kirim"
+    },
+    "tab": {
+      "catalog": "Katalog",
+      "incomes": "Kirimlar"
+    },
+    "filter": {
+      "all": "Hammasi",
+      "in_stock": "Qoldiqda bor"
+    },
+    "empty": {
+      "no_materials": "Siryo yo'q",
+      "no_stock": "Qoldiqda siryo yo'q",
+      "no_incomes": "Kirim yo'q"
+    },
+    "badge": {
+      "available": "Mavjud",
+      "code": "Kod: {0}",
+      "income": "Kirim: {0}",
+      "expense": "Rasxod: {0}",
+      "balance": "Qoldiq: {0}"
+    },
+    "income": {
+      "netto_brutto": "Netto: {0} kg  |  Brutto: {1} kg",
+      "declaration_permit": "Deklaratsiya: {0}  |  Ruxsatnoma: {1}",
+      "date": "Sana: {0}"
+    },
+    "tooltip": {
+      "edit": "Tahrirlash"
+    },
+    "material_dialog": {
+      "title": "Yangi siryo",
+      "name": "Nomi *",
+      "code": "Maxsus kod",
+      "unit": "Birlik"
+    },
+    "income_dialog": {
+      "add_title": "Yangi kirim",
+      "edit_title": "Kirimni tahrirlash",
+      "material_section": "Xom ashyo va miqdor",
+      "document_section": "Hujjat",
+      "material": "Siryo *",
+      "netto": "Netto (kg) *",
+      "brutto": "Brutto (kg)",
+      "declaration": "Deklaratsiya raqami *",
+      "declaration_format": "Format: post/sana/raqam (masalan: 26003/22.06.2026/0051840)",
+      "permit": "Ruxsatnoma raqami *",
+      "date": "Sana"
+    },
+    "validation": {
+      "required": "Majburiy",
+      "positive_number": "Musbat son kiriting",
+      "brutto_min": "Brutto nettodan kichik bo'lmasin",
+      "declaration_required": "Deklaratsiya raqami majburiy",
+      "declaration_incomplete": "Raqam to'liq emas. Namuna: 26003/22.06.2026/0051840",
+      "declaration_date": "Sana noto'g'ri",
+      "permit_required": "Ruxsatnoma raqami majburiy"
+    },
+    "msg": {
+      "error": "Xato: {0}",
+      "material_added": "Siryo qo'shildi",
+      "add_material_first": "Avval siryo qo'shing",
+      "income_added": "Kirim qo'shildi",
+      "income_updated": "Kirim yangilandi"
+    },
+    "delete": {
+      "warning": "Bu amalni qaytarib bo'lmaydi.",
+      "material": "Xom ashyo",
+      "doc": "Hujjat raqami",
+      "netto": "Netto",
+      "date": "Sana",
+      "source": "Manba",
+      "no_doc": "raqamsiz",
+      "source_local": "Mahalliy",
+      "source_import": "Import"
+    },
+    "delete_income": {
+      "title": "Kirimni o'chirish"
+    },
+    "search": {
+      "title": "Xom ashyo tanlash",
+      "hint": "Nom yoki kod bo'yicha qidirish",
+      "found": "{0} ta topildi",
+      "empty": "Hech narsa topilmadi"
+    }
   }
 }

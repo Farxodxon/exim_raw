@@ -146,5 +146,94 @@
       "calculated": "Расход рассчитан: {0} записей",
       "sheet_title": "Расход сырья — Заказ {0}"
     }
+  },
+  "materials": {
+    "action": {
+      "add_material": "Сырьё",
+      "add_income": "Приход"
+    },
+    "tab": {
+      "catalog": "Каталог",
+      "incomes": "Приходы"
+    },
+    "filter": {
+      "all": "Все",
+      "in_stock": "В наличии"
+    },
+    "empty": {
+      "no_materials": "Сырья нет",
+      "no_stock": "Сырья в наличии нет",
+      "no_incomes": "Приходов нет"
+    },
+    "badge": {
+      "available": "В наличии",
+      "code": "Код: {0}",
+      "income": "Приход: {0}",
+      "expense": "Расход: {0}",
+      "balance": "Остаток: {0}"
+    },
+    "income": {
+      "netto_brutto": "Нетто: {0} кг  |  Брутто: {1} кг",
+      "declaration_permit": "Декларация: {0}  |  Разрешение: {1}",
+      "date": "Дата: {0}"
+    },
+    "tooltip": {
+      "edit": "Редактировать"
+    },
+    "material_dialog": {
+      "title": "Новое сырьё",
+      "name": "Название *",
+      "code": "Специальный код",
+      "unit": "Единица"
+    },
+    "income_dialog": {
+      "add_title": "Новый приход",
+      "edit_title": "Редактировать приход",
+      "material_section": "Сырьё и количество",
+      "document_section": "Документ",
+      "material": "Сырьё *",
+      "netto": "Нетто (кг) *",
+      "brutto": "Брутто (кг)",
+      "declaration": "Номер декларации *",
+      "declaration_format": "Формат: пост/дата/номер (например: 26003/22.06.2026/0051840)",
+      "permit": "Номер разрешения *",
+      "date": "Дата"
+    },
+    "validation": {
+      "required": "Обязательно",
+      "positive_number": "Введите положительное число",
+      "brutto_min": "Брутто не должно быть меньше нетто",
+      "declaration_required": "Номер декларации обязателен",
+      "declaration_incomplete": "Номер неполный. Пример: 26003/22.06.2026/0051840",
+      "declaration_date": "Неверная дата",
+      "permit_required": "Номер разрешения обязателен"
+    },
+    "msg": {
+      "error": "Ошибка: {0}",
+      "material_added": "Сырьё добавлено",
+      "add_material_first": "Сначала добавьте сырьё",
+      "income_added": "Приход добавлен",
+      "income_updated": "Приход обновлён"
+    },
+    "delete": {
+      "warning": "Это действие нельзя отменить.",
+      "material": "Сырьё",
+      "doc": "Номер документа",
+      "netto": "Нетто",
+      "date": "Дата",
+      "source": "Источник",
+      "no_doc": "без номера",
+      "source_local": "Местное",
+      "source_import": "Импорт"
+    },
+    "delete_income": {
+      "title": "Удалить приход"
+    },
+    "search": {
+      "title": "Выбор сырья",
+      "hint": "Поиск по названию или коду",
+      "found": "Найдено: {0}",
+      "empty": "Ничего не найдено"
+    }
   }
 }

@@ -146,5 +146,94 @@
       "calculated": "Usage calculated: {0} entries",
       "sheet_title": "Material usage — Order {0}"
     }
+  },
+  "materials": {
+    "action": {
+      "add_material": "Material",
+      "add_income": "Income"
+    },
+    "tab": {
+      "catalog": "Catalog",
+      "incomes": "Incomes"
+    },
+    "filter": {
+      "all": "All",
+      "in_stock": "In stock"
+    },
+    "empty": {
+      "no_materials": "No materials",
+      "no_stock": "No materials in stock",
+      "no_incomes": "No incomes"
+    },
+    "badge": {
+      "available": "Available",
+      "code": "Code: {0}",
+      "income": "Income: {0}",
+      "expense": "Expense: {0}",
+      "balance": "Balance: {0}"
+    },
+    "income": {
+      "netto_brutto": "Net: {0} kg  |  Gross: {1} kg",
+      "declaration_permit": "Declaration: {0}  |  Permit: {1}",
+      "date": "Date: {0}"
+    },
+    "tooltip": {
+      "edit": "Edit"
+    },
+    "material_dialog": {
+      "title": "New material",
+      "name": "Name *",
+      "code": "Custom code",
+      "unit": "Unit"
+    },
+    "income_dialog": {
+      "add_title": "New income",
+      "edit_title": "Edit income",
+      "material_section": "Material and quantity",
+      "document_section": "Document",
+      "material": "Material *",
+      "netto": "Net (kg) *",
+      "brutto": "Gross (kg)",
+      "declaration": "Declaration number *",
+      "declaration_format": "Format: post/date/number (e.g. 26003/22.06.2026/0051840)",
+      "permit": "Permit number *",
+      "date": "Date"
+    },
+    "validation": {
+      "required": "Required",
+      "positive_number": "Enter a positive number",
+      "brutto_min": "Gross must not be less than net",
+      "declaration_required": "Declaration number is required",
+      "declaration_incomplete": "Number is incomplete. Example: 26003/22.06.2026/0051840",
+      "declaration_date": "Invalid date",
+      "permit_required": "Permit number is required"
+    },
+    "msg": {
+      "error": "Error: {0}",
+      "material_added": "Material added",
+      "add_material_first": "Add a material first",
+      "income_added": "Income added",
+      "income_updated": "Income updated"
+    },
+    "delete": {
+      "warning": "This action cannot be undone.",
+      "material": "Material",
+      "doc": "Document number",
+      "netto": "Net",
+      "date": "Date",
+      "source": "Source",
+      "no_doc": "no number",
+      "source_local": "Local",
+      "source_import": "Import"
+    },
+    "delete_income": {
+      "title": "Delete income"
+    },
+    "search": {
+      "title": "Select material",
+      "hint": "Search by name or code",
+      "found": "{0} found",
+      "empty": "Nothing found"
+    }
   }
 }

@@ -5,21 +5,31 @@ import 'package:exim_raw/core/number_format.dart';
 
 /// Kirim o'chirish dialogi uchun (label, value) juftliklarini qaytaradi.
 /// Ikki ustunli ko'rsatish uchun mo'ljallanmagan.
-List<Map<String, String>> incomeDeleteInfo(Map<String, dynamic> income) {
+List<Map<String, String>> incomeDeleteInfo(
+  Map<String, dynamic> income, {
+  String materialLabel = 'Xom ashyo',
+  String docLabel = 'Hujjat raqami',
+  String nettoLabel = 'Netto',
+  String dateLabel = 'Sana',
+  String sourceLabel = 'Manba',
+  String noDocText = 'raqamsiz',
+  String localText = 'Mahalliy',
+  String importText = 'Import',
+}) {
   final name = (income['material_name'] ?? '').toString().trim();
   final doc = (income['doc_number'] ?? '').toString().trim();
-  final docText = doc.isEmpty ? 'raqamsiz' : doc;
+  final docText = doc.isEmpty ? noDocText : doc;
   final qty = formatQty(income['netto_kg']);
   final date = _fmtIncomeDate(income['income_date']);
   final source = (income['source'] ?? '').toString().trim();
-  final sourceText = source == kIncomeSourceLocal ? 'Mahalliy' : 'Import';
+  final sourceText = source == kIncomeSourceLocal ? localText : importText;
 
   return [
-    {'label': 'Xom ashyo', 'value': name},
-    {'label': 'Hujjat raqami', 'value': docText},
-    {'label': 'Netto', 'value': '$qty kg'},
-    {'label': 'Sana', 'value': date},
-    {'label': 'Manba', 'value': sourceText},
+    {'label': materialLabel, 'value': name},
+    {'label': docLabel, 'value': docText},
+    {'label': nettoLabel, 'value': '$qty kg'},
+    {'label': dateLabel, 'value': date},
+    {'label': sourceLabel, 'value': sourceText},
   ];
 }
 

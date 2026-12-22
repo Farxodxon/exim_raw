@@ -79,17 +79,23 @@ String maskDeclarationDigits(String input) {
 /// Deklaratsiya maydoni uchun jonli tekshiruv xabari.
 ///
 /// Yaroqli bo'lsa `null` qaytaradi.
-String? declarationLiveError(String? input) {
+String? declarationLiveError(
+  String? input, {
+  String requiredMessage = 'Deklaratsiya raqami majburiy',
+  String incompleteMessage =
+      "Raqam to'liq emas. Namuna: 26003/22.06.2026/0051840",
+  String invalidDateMessage = "Sana noto'g'ri",
+}) {
   final normalized = (input ?? '').replaceAll(_whitespacePattern, '');
   if (normalized.isEmpty) {
-    return 'Deklaratsiya raqami majburiy';
+    return requiredMessage;
   }
   if (parseDeclarationNumber(normalized) != null) {
     return null;
   }
   final digits = normalized.replaceAll(_nonDigitPattern, '');
   if (digits.length < 20) {
-    return "Raqam to'liq emas. Namuna: 26003/22.06.2026/0051840";
+    return incompleteMessage;
   }
-  return "Sana noto'g'ri";
+  return invalidDateMessage;
 }

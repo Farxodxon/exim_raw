@@ -9,12 +9,22 @@ Future<int?> showRawMaterialSearchDialog({
   required BuildContext context,
   required List<Map<String, dynamic>> catalog,
   int? currentId,
+  String title = 'Xom ashyo tanlash',
+  String searchHint = "Nom yoki kod bo'yicha qidirish",
+  String foundTemplate = '{0} ta topildi',
+  String emptyText = 'Hech narsa topilmadi',
+  String cancelText = 'Bekor',
 }) {
   return showDialog<int>(
     context: context,
     builder: (_) => _RawMaterialSearchDialog(
       catalog: catalog,
       currentId: currentId,
+      title: title,
+      searchHint: searchHint,
+      foundTemplate: foundTemplate,
+      emptyText: emptyText,
+      cancelText: cancelText,
     ),
   );
 }
@@ -22,10 +32,20 @@ Future<int?> showRawMaterialSearchDialog({
 class _RawMaterialSearchDialog extends StatefulWidget {
   final List<Map<String, dynamic>> catalog;
   final int? currentId;
+  final String title;
+  final String searchHint;
+  final String foundTemplate;
+  final String emptyText;
+  final String cancelText;
 
   const _RawMaterialSearchDialog({
     required this.catalog,
     required this.currentId,
+    required this.title,
+    required this.searchHint,
+    required this.foundTemplate,
+    required this.emptyText,
+    required this.cancelText,
   });
 
   @override
@@ -133,9 +153,10 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(20),
-                child: const Text(
-                  'Xom ashyo tanlash',
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
+                child: Text(
+                  widget.title,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 18),
                 ),
               ),
               Padding(
@@ -146,7 +167,7 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
                   onChanged: (_) => _applySearch(),
                   onSubmitted: (_) => _pickFirst(),
                   decoration: InputDecoration(
-                    hintText: 'Nom yoki kod bo\'yicha qidirish',
+                    hintText: widget.searchHint,
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _searchCtrl.text.isNotEmpty
                         ? IconButton(
@@ -180,7 +201,8 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '${_visibleItems.length} ta topildi',
+                    widget.foundTemplate
+                        .replaceFirst('{0}', '${_visibleItems.length}'),
                     style: TextStyle(
                       color: context.palette.secondaryText,
                       fontSize: 12,
@@ -198,7 +220,7 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
                         child: Padding(
                           padding: EdgeInsets.all(24),
                           child: Text(
-                            'Hech narsa topilmadi',
+                            widget.emptyText,
                             style: TextStyle(
                               color: context.palette.secondaryText,
                               fontSize: 13,
@@ -231,7 +253,7 @@ class _RawMaterialSearchDialogState extends State<_RawMaterialSearchDialog> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Bekor'),
+                    child: Text(widget.cancelText),
                   ),
                 ),
               ),

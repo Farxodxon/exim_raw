@@ -15,25 +15,33 @@ double? parseKgInput(String? value) {
 }
 
 /// Netto (kg) maydoni uchun tekshiruv: majburiy va > 0.
-String? validateNettoKg(String? value) {
+String? validateNettoKg(
+  String? value, {
+  String positiveMessage = 'Musbat son kiriting',
+}) {
   final n = parseKgInput(value);
   if (n == null || n <= 0) {
-    return 'Musbat son kiriting';
+    return positiveMessage;
   }
   return null;
 }
 
 /// Brutto (kg) maydoni uchun tekshiruv: ixtiyoriy, kiritilsa >= netto.
-String? validateBruttoKg(String? value, String? nettoValue) {
+String? validateBruttoKg(
+  String? value,
+  String? nettoValue, {
+  String positiveMessage = 'Musbat son kiriting',
+  String lessThanNettoMessage = "Brutto nettodan kichik bo'lmasin",
+}) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return null;
   final brutto = parseKgInput(text);
   if (brutto == null) {
-    return 'Musbat son kiriting';
+    return positiveMessage;
   }
   final netto = parseKgInput(nettoValue);
   if (netto != null && netto > 0 && brutto < netto) {
-    return "Brutto nettodan kichik bo'lmasin";
+    return lessThanNettoMessage;
   }
   return null;
 }
