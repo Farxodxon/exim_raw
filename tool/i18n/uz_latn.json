@@ -178,7 +178,8 @@
       "date": "Sana: {0}"
     },
     "tooltip": {
-      "edit": "Tahrirlash"
+      "edit": "Tahrirlash",
+      "delete": "O'chirish"
     },
     "material_dialog": {
       "title": "Yangi siryo",
@@ -206,14 +207,22 @@
       "declaration_required": "Deklaratsiya raqami majburiy",
       "declaration_incomplete": "Raqam to'liq emas. Namuna: 26003/22.06.2026/0051840",
       "declaration_date": "Sana noto'g'ri",
-      "permit_required": "Ruxsatnoma raqami majburiy"
+      "permit_required": "Ruxsatnoma raqami majburiy",
+      "date_format": "Sana 2026-03-01 ko'rinishida bo'lishi kerak",
+      "date_invalid": "Sana noto'g'ri",
+      "grams_invalid": "1 dona uchun gram musbat son va ko'pi bilan 3 xona bo'lishi kerak",
+      "select_at_least_one": "Kamida bitta mahsulot tanlang"
     },
     "msg": {
       "error": "Xato: {0}",
       "material_added": "Siryo qo'shildi",
       "add_material_first": "Avval siryo qo'shing",
       "income_added": "Kirim qo'shildi",
-      "income_updated": "Kirim yangilandi"
+      "income_updated": "Kirim yangilandi",
+      "attached": "Biriktirildi",
+      "grams_updated": "Gramm yangilandi",
+      "link_removed": "Biriktirish olib tashlandi",
+      "bulk_result": "Qo'shildi {0}, o'tkazildi {1}"
     },
     "delete": {
       "warning": "Bu amalni qaytarib bo'lmaydi.",
@@ -234,6 +243,64 @@
       "hint": "Nom yoki kod bo'yicha qidirish",
       "found": "{0} ta topildi",
       "empty": "Hech narsa topilmadi"
+    },
+    "detail": {
+      "income": "Kirim",
+      "expense": "Rasxod",
+      "balance": "Qoldiq",
+      "linked_products": "Biriktirilgan mahsulotlar",
+      "count": "{0} ta",
+      "expense_history": "Rasxod tarixi",
+      "no_expenses": "Rasxod yo'q",
+      "order": "Buyurtma: {0}"
+    },
+    "attach": {
+      "title": "Mahsulot biriktirish",
+      "mode_single": "Bitta mahsulot",
+      "mode_category": "Kategoriya bo'yicha",
+      "product_name": "Mahsulot nomi *",
+      "search_hint": "Qidirish uchun yozing...",
+      "select_product": "Ro'yxatdan mahsulot tanlang",
+      "barcode": "Barkod: {0}",
+      "category": "Kategoriya tanlang *",
+      "category_hint": "Qidirish uchun bosing",
+      "category_required": "Kategoriya tanlang",
+      "no_category": "Kategoriya topilmadi",
+      "load_categories_error": "Kategoriyalarni yuklashda xato: {0}",
+      "load_products_error": "Mahsulotlarni yuklashda xato: {0}",
+      "filter_hint": "Mahsulot nomi yoki barkodi",
+      "selected": "{0} / {1} tanlandi",
+      "select_all": "Hammasini belgilash",
+      "unselect_all": "Hammasini olib tashlash",
+      "choose_category_first": "Avval kategoriya tanlang",
+      "no_products": "Bu kategoriyada mahsulot topilmadi",
+      "attached": "Biriktirilgan",
+      "grams": "1 dona uchun necha gram *",
+      "grams_invalid": "Musbat son, ko'pi bilan 3 xona",
+      "active_from": "Rasxod boshlanish sanasi",
+      "active_from_hint": "masalan: 2026-03-01",
+      "active": "Faol",
+      "active_on": "Rasxod hisoblanadi",
+      "active_off": "Rasxod hisoblanmaydi",
+      "submit": "Biriktirish",
+      "submit_bulk": "{0} ta biriktirish"
+    },
+    "link": {
+      "edit_title": "Grammni tahrirlash",
+      "delete_title": "Biriktirish olib tashlansinmi?",
+      "unknown": "Noma'lum",
+      "grams_per_unit": "{0} g/dona",
+      "active_from": "{0} dan"
+    },
+    "delete_link": {
+      "title": "Bog'lanishni o'chirish",
+      "name": "Nomi",
+      "link": "Bog'lanish"
+    },
+    "category_picker": {
+      "title": "Kategoriya tanlash",
+      "search": "Nom bo'yicha qidirish",
+      "select": "Tanlash"
     }
   }
 }

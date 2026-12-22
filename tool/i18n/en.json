@@ -178,7 +178,8 @@
       "date": "Date: {0}"
     },
     "tooltip": {
-      "edit": "Edit"
+      "edit": "Edit",
+      "delete": "Delete"
     },
     "material_dialog": {
       "title": "New material",
@@ -206,14 +207,22 @@
       "declaration_required": "Declaration number is required",
       "declaration_incomplete": "Number is incomplete. Example: 26003/22.06.2026/0051840",
       "declaration_date": "Invalid date",
-      "permit_required": "Permit number is required"
+      "permit_required": "Permit number is required",
+      "date_format": "Date must look like 2026-03-01",
+      "date_invalid": "Invalid date",
+      "grams_invalid": "Grams per 1 pc must be a positive number with at most 3 decimals",
+      "select_at_least_one": "Select at least one product"
     },
     "msg": {
       "error": "Error: {0}",
       "material_added": "Material added",
       "add_material_first": "Add a material first",
       "income_added": "Income added",
-      "income_updated": "Income updated"
+      "income_updated": "Income updated",
+      "attached": "Attached",
+      "grams_updated": "Grams updated",
+      "link_removed": "Attachment removed",
+      "bulk_result": "Added {0}, skipped {1}"
     },
     "delete": {
       "warning": "This action cannot be undone.",
@@ -234,6 +243,64 @@
       "hint": "Search by name or code",
       "found": "{0} found",
       "empty": "Nothing found"
+    },
+    "detail": {
+      "income": "Income",
+      "expense": "Expense",
+      "balance": "Balance",
+      "linked_products": "Linked products",
+      "count": "{0} pcs",
+      "expense_history": "Expense history",
+      "no_expenses": "No expenses",
+      "order": "Order: {0}"
+    },
+    "attach": {
+      "title": "Attach product",
+      "mode_single": "Single product",
+      "mode_category": "By category",
+      "product_name": "Product name *",
+      "search_hint": "Type to search...",
+      "select_product": "Select a product from the list",
+      "barcode": "Barcode: {0}",
+      "category": "Select category *",
+      "category_hint": "Tap to search",
+      "category_required": "Select a category",
+      "no_category": "Category not found",
+      "load_categories_error": "Failed to load categories: {0}",
+      "load_products_error": "Failed to load products: {0}",
+      "filter_hint": "Product name or barcode",
+      "selected": "{0} / {1} selected",
+      "select_all": "Select all",
+      "unselect_all": "Unselect all",
+      "choose_category_first": "Select a category first",
+      "no_products": "No products in this category",
+      "attached": "Attached",
+      "grams": "Grams per 1 pc *",
+      "grams_invalid": "Positive number, at most 3 decimals",
+      "active_from": "Expense start date",
+      "active_from_hint": "e.g. 2026-03-01",
+      "active": "Active",
+      "active_on": "Expense is counted",
+      "active_off": "Expense is not counted",
+      "submit": "Attach",
+      "submit_bulk": "Attach {0} pcs"
+    },
+    "link": {
+      "edit_title": "Edit grams",
+      "delete_title": "Remove attachment?",
+      "unknown": "Unknown",
+      "grams_per_unit": "{0} g/pc",
+      "active_from": "from {0}"
+    },
+    "delete_link": {
+      "title": "Delete link",
+      "name": "Name",
+      "link": "Link"
+    },
+    "category_picker": {
+      "title": "Select category",
+      "search": "Search by name",
+      "select": "Select"
     }
   }
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../theme/app_palette.dart';
 
 class LinkedProductCard extends StatelessWidget {
@@ -21,18 +23,20 @@ class LinkedProductCard extends StatelessWidget {
     double? value;
     final result = await showDialog<double>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Grammni tahrirlash',
-            style: TextStyle(fontWeight: FontWeight.bold)),
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => AlertDialog(
+        title: Text(ctx.t('materials.link.edit_title'),
+            style: const TextStyle(fontWeight: FontWeight.bold)),
         content: Form(
           key: formKey,
           child: TextFormField(
             initialValue: current,
             autofocus: true,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: '1 dona uchun necha gram *',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: ctx.t('materials.attach.grams'),
+              border: const OutlineInputBorder(),
               isDense: true,
               suffixText: 'g',
             ),
@@ -40,7 +44,7 @@ class LinkedProductCard extends StatelessWidget {
               final n =
                   double.tryParse((v ?? '').trim().replaceAll(',', '.'));
               if (n == null || !n.isFinite || n <= 0) {
-                return 'Musbat son kiriting';
+                return ctx.t('materials.validation.positive_number');
               }
               return null;
             },
@@ -51,7 +55,7 @@ class LinkedProductCard extends StatelessWidget {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Bekor')),
+              child: Text(ctx.t('action.cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: context.palette.accent,
@@ -62,9 +66,10 @@ class LinkedProductCard extends StatelessWidget {
               formKey.currentState!.save();
               Navigator.pop(ctx, value);
             },
-            child: const Text('Saqlash'),
+            child: Text(ctx.t('action.save')),
           ),
         ],
+      ),
       ),
     );
     if (result != null) await onEdit?.call(result);
@@ -72,26 +77,29 @@ class LinkedProductCard extends StatelessWidget {
 
   Future<void> _confirmDelete(BuildContext context) async {
     final barcode = product['product_barcode']?.toString() ?? '';
-    final name = product['product_name']?.toString() ?? "Noma'lum";
+    final name = product['product_name']?.toString() ?? context.t('materials.link.unknown');
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Biriktirish olib tashlansinmi?",
-            style: TextStyle(fontWeight: FontWeight.bold)),
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => AlertDialog(
+        title: Text(ctx.t('materials.link.delete_title'),
+            style: const TextStyle(fontWeight: FontWeight.bold)),
         content: Text(barcode.isEmpty ? name : '$barcode - $name'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Bekor')),
+              child: Text(ctx.t('action.cancel'))),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: context.palette.danger,
               foregroundColor: context.palette.onAccent,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("O'chirish"),
+            child: Text(ctx.t('action.delete')),
           ),
         ],
+      ),
       ),
     );
     if (confirmed == true) await onDelete?.call();
@@ -105,7 +113,7 @@ class LinkedProductCard extends StatelessWidget {
         ? rawActiveFrom.substring(0, 10)
         : rawActiveFrom;
     final barcode = product['product_barcode']?.toString() ?? '';
-    final name = product['product_name']?.toString() ?? "Noma'lum";
+    final name = product['product_name']?.toString() ?? context.t('materials.link.unknown');
     final grams = product['grams_per_unit']?.toString() ?? '-';
 
     return Container(
@@ -147,7 +155,7 @@ class LinkedProductCard extends StatelessWidget {
                 IconButton(
                   icon: const Icon(Icons.edit_outlined, size: 14),
                   color: context.palette.brand,
-                  tooltip: 'Tahrirlash',
+                  tooltip: context.t('materials.tooltip.edit'),
                   padding: EdgeInsets.zero,
                   constraints:
                       const BoxConstraints(minWidth: 24, minHeight: 24),
@@ -158,7 +166,7 @@ class LinkedProductCard extends StatelessWidget {
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 14),
                   color: context.palette.danger,
-                  tooltip: "O'chirish",
+                  tooltip: context.t('materials.tooltip.delete'),
                   padding: EdgeInsets.zero,
                   constraints:
                       const BoxConstraints(minWidth: 24, minHeight: 24),
@@ -178,7 +186,7 @@ class LinkedProductCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '$grams g/dona',
+            context.t('materials.link.grams_per_unit').replaceAll('{0}', grams),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -188,7 +196,7 @@ class LinkedProductCard extends StatelessWidget {
           if (activeFrom.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
-              '$activeFrom dan',
+              context.t('materials.link.active_from').replaceAll('{0}', activeFrom),
               style: TextStyle(fontSize: 9, color: context.palette.muted),
             ),
           ],

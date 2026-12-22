@@ -956,6 +956,24 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     _load();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
+  }
+
+  void _onLangChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
+    super.dispose();
+  }
+
   List<Map<String, dynamic>> _linkedProducts = [];
   int? _deletingLinkId;
 
@@ -978,6 +996,10 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(text), backgroundColor: err ? context.palette.danger : context.palette.success));
+  }
+
+  void _msgKey(String key, {List<String> args = const [], bool err = false}) {
+    _msg(_fill(context.t(key), args), err: err);
   }
 
   List<Map<String, dynamic>> get _groupedExpenses {
@@ -1006,8 +1028,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       allProducts = await _api.getProducts();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Mahsulotlarni yuklashda xato: $e'), backgroundColor: context.palette.danger));
+        _msgKey('materials.attach.load_products_error', args: ['$e'], err: true);
       }
       return;
     }
@@ -1032,7 +1053,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     final formKey = GlobalKey<FormState>();
 
     showDialog(context: context, builder: (ctx) {
-      return StatefulBuilder(
+      return ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (ctx, _) => StatefulBuilder(
         builder: (ctx, setS) {
           final candidates = buildBulkAttachCandidates(
             categoryProducts,
@@ -1053,13 +1076,15 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
 
           Future<void> ensureCategories() async {
             if (categoryOptions.isNotEmpty || categoriesLoading || categoriesError != null) return;
+            final noCategoryText = ctx.t('materials.attach.no_category');
+            final loadErrorTemplate = ctx.t('materials.attach.load_categories_error');
             categoriesLoading = true;
             if (ctx.mounted) setS(() {});
             try {
               categoryOptions = buildCategoryOptions(await _api.getCategoryTree());
-              if (categoryOptions.isEmpty) categoriesError = 'Kategoriya topilmadi';
+              if (categoryOptions.isEmpty) categoriesError = noCategoryText;
             } catch (e) {
-              categoriesError = 'Kategoriyalarni yuklashda xato: $e';
+              categoriesError = _fill(loadErrorTemplate, ['$e']);
             }
             categoriesLoading = false;
             if (ctx.mounted) setS(() {});
@@ -1077,12 +1102,12 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                     .toSet();
               });
             } catch (e) {
-              if (mounted) _msg('Mahsulotlarni yuklashda xato: $e', err: true);
+              if (mounted) _msgKey('materials.attach.load_products_error', args: ['$e'], err: true);
             }
           }
 
           return AlertDialog(
-            title: const Text('Mahsulot biriktirish', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Text(ctx.t('materials.attach.title'), style: const TextStyle(fontWeight: FontWeight.bold)),
             content: SizedBox(
               width: 400,
               child: Form(
@@ -1092,9 +1117,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: SegmentedButton<int>(
-                        segments: const [
-                          ButtonSegment<int>(value: 0, label: Text('Bitta mahsulot')),
-                          ButtonSegment<int>(value: 1, label: Text("Kategoriya bo'yicha")),
+                        segments: [
+                          ButtonSegment<int>(value: 0, label: Text(ctx.t('materials.attach.mode_single'))),
+                          ButtonSegment<int>(value: 1, label: Text(ctx.t('materials.attach.mode_category'))),
                         ],
                         selected: {mode},
                         onSelectionChanged: (values) {
@@ -1140,18 +1165,20 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextFormField(
                           controller: controller,
                           focusNode: focusNode,
-                          decoration: const InputDecoration(
-                            labelText: 'Mahsulot nomi *',
-                            hintText: 'Qidirish uchun yozing...',
-                            border: OutlineInputBorder(), isDense: true,
+                          decoration: InputDecoration(
+                            labelText: ctx.t('materials.attach.product_name'),
+                            hintText: ctx.t('materials.attach.search_hint'),
+                            border: const OutlineInputBorder(), isDense: true,
                           ),
-                          validator: (v) => selectedProduct == null ? "Ro'yxatdan mahsulot tanlang" : null,
+                          validator: (v) => selectedProduct == null
+                              ? ctx.t('materials.attach.select_product')
+                              : null,
                         ),
                       ),
                       if (selectedProduct != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('Barkod: ${selectedProduct!.barcode}',
+                          child: Text(_fill(ctx.t('materials.attach.barcode'), [selectedProduct!.barcode]),
                               style: TextStyle(fontSize: 11, color: context.palette.muted)),
                         ),
                     ],
@@ -1163,11 +1190,11 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                           side: BorderSide(color: context.palette.border),
                         ),
                         title: Text(
-                          selectedCategory?.label ?? 'Kategoriya tanlang *',
+                          selectedCategory?.label ?? ctx.t('materials.attach.category'),
                           style: const TextStyle(fontSize: 13),
                         ),
                         subtitle: selectedCategory == null
-                            ? const Text('Qidirish uchun bosing', style: TextStyle(fontSize: 11))
+                            ? Text(ctx.t('materials.attach.category_hint'), style: const TextStyle(fontSize: 11))
                             : null,
                         trailing: const Icon(Icons.search, size: 20),
                         onTap: () async {
@@ -1202,17 +1229,19 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                       TextField(
                         controller: productSearchCtrl,
                         onChanged: (_) => setS(() {}),
-                        decoration: const InputDecoration(
-                          hintText: 'Mahsulot nomi yoki barkodi',
-                          prefixIcon: Icon(Icons.search, size: 20),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          hintText: ctx.t('materials.attach.filter_hint'),
+                          prefixIcon: const Icon(Icons.search, size: 20),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                       ),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: Row(children: [
-                          Text('${selectedBarcodes.length} / ${candidates.length} tanlandi',
+                          Text(
+                              _fill(ctx.t('materials.attach.selected'),
+                                  ['${selectedBarcodes.length}', '${candidates.length}']),
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           const Spacer(),
                           TextButton(
@@ -1227,8 +1256,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                     }
                                   }),
                             child: Text(allSelected
-                                ? 'Hammasini olib tashlash'
-                                : 'Hammasini belgilash'),
+                                ? ctx.t('materials.attach.unselect_all')
+                                : ctx.t('materials.attach.select_all')),
                           ),
                         ]),
                       ),
@@ -1238,8 +1267,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                             ? Center(
                                 child: Text(
                                   selectedCategory == null
-                                      ? 'Avval kategoriya tanlang'
-                                      : "Bu kategoriyada mahsulot topilmadi",
+                                      ? ctx.t('materials.attach.choose_category_first')
+                                      : ctx.t('materials.attach.no_products'),
                                   style: TextStyle(
                                     color: context.palette.muted,
                                     fontSize: 12,
@@ -1266,7 +1295,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                     subtitle: Text(item.barcode,
                                         style: TextStyle(fontSize: 11, color: context.palette.muted)),
                                     trailing: item.attached
-                                        ? Text('Biriktirilgan',
+                                        ? Text(ctx.t('materials.attach.attached'),
                                             style: TextStyle(fontSize: 10, color: context.palette.muted))
                                         : Icon(
                                             checked
@@ -1290,9 +1319,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: gramsCtrl,
-                      decoration: const InputDecoration(
-                        labelText: '1 dona uchun necha gram *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.t('materials.attach.grams'),
+                        border: const OutlineInputBorder(),
                         isDense: true,
                         suffixText: 'g',
                       ),
@@ -1301,27 +1330,38 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                           ? const [_AmountInputFormatter()]
                           : const <TextInputFormatter>[],
                       validator: (v) => mode == 0
-                          ? (v == null || v.isEmpty ? 'Majburiy' : null)
+                          ? (v == null || v.isEmpty
+                              ? ctx.t('materials.validation.required')
+                              : null)
                           : (normalizeGramsText(v) == null
-                              ? "Musbat son, ko'pi bilan 3 xona"
+                              ? ctx.t('materials.attach.grams_invalid')
                               : null),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: dateCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Rasxod boshlanish sanasi (YYYY-MM-DD)',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: ctx.t('materials.attach.active_from'),
+                        border: const OutlineInputBorder(),
                         isDense: true,
-                        hintText: 'masalan: 2026-03-01',
+                        hintText: ctx.t('materials.attach.active_from_hint'),
                       ),
-                      validator: mode == 1 ? (v) => validateActiveFromText(v) : null,
+                      validator: mode == 1
+                          ? (v) => validateActiveFromText(
+                                v,
+                                formatMessage: ctx.t('materials.validation.date_format'),
+                                invalidDateMessage: ctx.t('materials.validation.date_invalid'),
+                              )
+                          : null,
                     ),
                     const SizedBox(height: 12),
                     SwitchListTile(
-                      title: const Text('Faol', style: TextStyle(fontSize: 14)),
+                      title: Text(ctx.t('materials.attach.active'),
+                          style: const TextStyle(fontSize: 14)),
                       subtitle: Text(
-                        isActive ? 'Rasxod hisoblanadi' : 'Rasxod hisoblanmaydi',
+                        isActive
+                            ? ctx.t('materials.attach.active_on')
+                            : ctx.t('materials.attach.active_off'),
                         style: const TextStyle(fontSize: 12),
                       ),
                       value: isActive,
@@ -1334,7 +1374,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
               ),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ctx.t('action.cancel'))),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: context.palette.accent,
@@ -1344,7 +1384,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                   if (!formKey.currentState!.validate()) return;
                   if (mode == 1) {
                     if (selectedCategory == null) {
-                      _msg('Kategoriya tanlang', err: true);
+                      _msgKey('materials.attach.category_required', err: true);
                       return;
                     }
                     final payloadResult = buildBulkAttachPayload(
@@ -1353,6 +1393,10 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                       activeFromText: dateCtrl.text,
                       isActive: isActive,
                       candidates: candidates,
+                      gramsErrorMessage: ctx.t('materials.validation.grams_invalid'),
+                      emptySelectionMessage: ctx.t('materials.validation.select_at_least_one'),
+                      formatMessage: ctx.t('materials.validation.date_format'),
+                      invalidDateMessage: ctx.t('materials.validation.date_invalid'),
                     );
                     if (payloadResult.error != null) {
                       _msg(payloadResult.error!, err: true);
@@ -1366,9 +1410,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                       if (ctx.mounted) Navigator.pop(ctx);
                       if (!mounted) return;
                       await _load();
-                      if (mounted) _msg(bulkAttachMessage(response));
+                      if (mounted) _msg(bulkAttachMessage(response, template: context.t('materials.msg.bulk_result')));
                     } catch (e) {
-                      if (mounted) _msg('Xato: $e', err: true);
+                      if (mounted) _msgKey('materials.msg.error', args: ['$e'], err: true);
                     }
                     return;
                   }
@@ -1384,23 +1428,26 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                     if (!mounted) return;
                     await _load();
                     if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Biriktirildi'), backgroundColor: context.palette.success));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(context.t('materials.msg.attached')),
+                          backgroundColor: context.palette.success));
                     }
                   } catch (e) {
                     if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Xato: $e'), backgroundColor: context.palette.danger));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: Text(_fill(context.t('materials.msg.error'), ['$e'])),
+                          backgroundColor: context.palette.danger));
                     }
                   }
                 },
                 child: Text(mode == 1
-                    ? '${selectedBarcodes.length} ta biriktirish'
-                    : 'Biriktirish'),
+                    ? _fill(ctx.t('materials.attach.submit_bulk'), ['${selectedBarcodes.length}'])
+                    : ctx.t('materials.attach.submit')),
               ),
             ],
           );
         },
+      ),
       );
     });
   }
@@ -1408,10 +1455,10 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   Future<void> _editProductLink(Map<String, dynamic> link, double grams) async {
     try {
       await _api.updateProductMaterial(link['id'] as int, grams);
-      _msg('Gramm yangilandi');
+      _msgKey('materials.msg.grams_updated');
       await _load();
     } catch (e) {
-      _msg('Xato: $e', err: true);
+      _msgKey('materials.msg.error', args: ['$e'], err: true);
     }
   }
 
@@ -1422,11 +1469,15 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     }
     bool? confirmed = await showConfirmDeleteDialog(
       context: context,
-      title: "Bog'lanishni o'chirish",
+      title: context.t('materials.delete_link.title'),
+      warningText: context.t('materials.delete.warning'),
+      confirmText: context.t('action.delete'),
+      cancelText: context.t('action.cancel'),
       children: [
-        _deleteInfoRow(context, 'Nomi', link['product_name']?.toString() ?? "Noma'lum"),
-        _deleteInfoRow(context,
-          "Bog'lanish", "${widget.material['name'] ?? ''} -> ${link['product_name'] ?? ''}"),
+        _deleteInfoRow(context, context.t('materials.delete_link.name'),
+            link['product_name']?.toString() ?? context.t('materials.link.unknown')),
+        _deleteInfoRow(context, context.t('materials.delete_link.link'),
+            "${widget.material['name'] ?? ''} -> ${link['product_name'] ?? ''}"),
       ],
     );
     if (confirmed != true) {
@@ -1438,7 +1489,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     setState(() => _deletingLinkId = id);
     try {
       await _api.deleteProductMaterial(id);
-      _msg('Biriktirish olib tashlandi');
+      _msgKey('materials.msg.link_removed');
       await _load();
     } on ApiException catch (e) {
       if (mounted) {
@@ -1446,7 +1497,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _msg('Xato: $e', err: true);
+        _msgKey('materials.msg.error', args: ['$e'], err: true);
       }
     } finally {
       if (mounted) {
@@ -1468,7 +1519,10 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
         backgroundColor: context.palette.surface, foregroundColor: context.palette.primaryText,
         title: Text(widget.material['name']),
         actions: [
-          IconButton(icon: const Icon(Icons.link), tooltip: 'Mahsulot biriktirish', onPressed: _addProductLink),
+          IconButton(
+              icon: const Icon(Icons.link),
+              tooltip: context.t('materials.attach.title'),
+              onPressed: _addProductLink),
           IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
         ],
       ),
@@ -1479,12 +1533,16 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
           decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(12)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if ((widget.material['code'] ?? '').toString().isNotEmpty)
-              Text('Kod: ${widget.material['code']}', style: TextStyle(color: context.palette.muted)),
+              Text(_fill(context.t('materials.badge.code'), ['${widget.material['code']}']),
+                  style: TextStyle(color: context.palette.muted)),
             const SizedBox(height: 8),
             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _statItem('Kirim', '${income.toStringAsFixed(2)} ${widget.material['unit']}', context.palette.success),
-              _statItem('Rasxod', '${expense.toStringAsFixed(2)} ${widget.material['unit']}', context.palette.warning),
-              _statItem('Qoldiq', '${balance.toStringAsFixed(2)} ${widget.material['unit']}',
+              _statItem(context.t('materials.detail.income'),
+                  '${income.toStringAsFixed(2)} ${widget.material['unit']}', context.palette.success),
+              _statItem(context.t('materials.detail.expense'),
+                  '${expense.toStringAsFixed(2)} ${widget.material['unit']}', context.palette.warning),
+              _statItem(context.t('materials.detail.balance'),
+                  '${balance.toStringAsFixed(2)} ${widget.material['unit']}',
                   balance < 0 ? context.palette.danger : context.palette.brand),
             ]),
           ]),
@@ -1493,9 +1551,11 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Row(children: [
-            const Text('Biriktirilgan mahsulotlar', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(context.t('materials.detail.linked_products'),
+                style: const TextStyle(fontWeight: FontWeight.bold)),
             const Spacer(),
-            Text('${_linkedProducts.length} ta', style: TextStyle(color: context.palette.muted, fontSize: 12)),
+            Text(_fill(context.t('materials.detail.count'), ['${_linkedProducts.length}']),
+                style: TextStyle(color: context.palette.muted, fontSize: 12)),
           ]),
         ),
         if (_linkedProducts.isNotEmpty)
@@ -1518,7 +1578,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: Row(children: [
-            const Text('Rasxod tarixi', style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(context.t('materials.detail.expense_history'),
+                style: const TextStyle(fontWeight: FontWeight.bold)),
             const Spacer(),
             IconButton(icon: const Icon(Icons.refresh, size: 20), onPressed: _load),
           ]),
@@ -1530,7 +1591,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                   ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                       Icon(Icons.history, size: 50, color: context.palette.muted),
                       const SizedBox(height: 8),
-                      Text("Rasxod yo'q", style: TextStyle(color: context.palette.muted)),
+                      Text(context.t('materials.detail.no_expenses'),
+                          style: TextStyle(color: context.palette.muted)),
                     ]))
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
@@ -1545,7 +1607,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                           child: ListTile(
                             dense: true,
                             leading: Icon(Icons.arrow_upward, color: context.palette.warning, size: 20),
-                            title: Text("Buyurtma: ${e['order_number'] ?? '-'}",
+                            title: Text(_fill(context.t('materials.detail.order'), ['${e['order_number'] ?? '-'}']),
                                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                             subtitle: Text(dateShort,
                                 style: const TextStyle(fontSize: 11)),

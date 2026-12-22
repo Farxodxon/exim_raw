@@ -178,7 +178,8 @@
       "date": "Дата: {0}"
     },
     "tooltip": {
-      "edit": "Редактировать"
+      "edit": "Редактировать",
+      "delete": "Удалить"
     },
     "material_dialog": {
       "title": "Новое сырьё",
@@ -206,14 +207,22 @@
       "declaration_required": "Номер декларации обязателен",
       "declaration_incomplete": "Номер неполный. Пример: 26003/22.06.2026/0051840",
       "declaration_date": "Неверная дата",
-      "permit_required": "Номер разрешения обязателен"
+      "permit_required": "Номер разрешения обязателен",
+      "date_format": "Дата должна быть в формате 2026-03-01",
+      "date_invalid": "Неверная дата",
+      "grams_invalid": "Грамм на 1 шт. должен быть положительным числом, не более 3 знаков",
+      "select_at_least_one": "Выберите хотя бы один товар"
     },
     "msg": {
       "error": "Ошибка: {0}",
       "material_added": "Сырьё добавлено",
       "add_material_first": "Сначала добавьте сырьё",
       "income_added": "Приход добавлен",
-      "income_updated": "Приход обновлён"
+      "income_updated": "Приход обновлён",
+      "attached": "Привязано",
+      "grams_updated": "Граммы обновлены",
+      "link_removed": "Привязка удалена",
+      "bulk_result": "Добавлено {0}, пропущено {1}"
     },
     "delete": {
       "warning": "Это действие нельзя отменить.",
@@ -234,6 +243,64 @@
       "hint": "Поиск по названию или коду",
       "found": "Найдено: {0}",
       "empty": "Ничего не найдено"
+    },
+    "detail": {
+      "income": "Приход",
+      "expense": "Расход",
+      "balance": "Остаток",
+      "linked_products": "Привязанные товары",
+      "count": "{0} шт.",
+      "expense_history": "История расхода",
+      "no_expenses": "Расхода нет",
+      "order": "Заказ: {0}"
+    },
+    "attach": {
+      "title": "Привязать товар",
+      "mode_single": "Один товар",
+      "mode_category": "По категории",
+      "product_name": "Название товара *",
+      "search_hint": "Введите для поиска...",
+      "select_product": "Выберите товар из списка",
+      "barcode": "Штрих-код: {0}",
+      "category": "Выберите категорию *",
+      "category_hint": "Нажмите для поиска",
+      "category_required": "Выберите категорию",
+      "no_category": "Категория не найдена",
+      "load_categories_error": "Ошибка загрузки категорий: {0}",
+      "load_products_error": "Ошибка загрузки товаров: {0}",
+      "filter_hint": "Название или штрих-код товара",
+      "selected": "Выбрано: {0} / {1}",
+      "select_all": "Выбрать все",
+      "unselect_all": "Снять все",
+      "choose_category_first": "Сначала выберите категорию",
+      "no_products": "В этой категории товары не найдены",
+      "attached": "Привязан",
+      "grams": "Грамм на 1 шт. *",
+      "grams_invalid": "Положительное число, не более 3 знаков",
+      "active_from": "Дата начала расхода",
+      "active_from_hint": "например: 2026-03-01",
+      "active": "Активен",
+      "active_on": "Расход учитывается",
+      "active_off": "Расход не учитывается",
+      "submit": "Привязать",
+      "submit_bulk": "Привязать {0} шт."
+    },
+    "link": {
+      "edit_title": "Изменить граммы",
+      "delete_title": "Удалить привязку?",
+      "unknown": "Неизвестно",
+      "grams_per_unit": "{0} г/шт.",
+      "active_from": "с {0}"
+    },
+    "delete_link": {
+      "title": "Удалить связь",
+      "name": "Название",
+      "link": "Связь"
+    },
+    "category_picker": {
+      "title": "Выбор категории",
+      "search": "Поиск по названию",
+      "select": "Выбрать"
     }
   }
 }

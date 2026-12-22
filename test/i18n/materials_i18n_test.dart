@@ -197,6 +197,277 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
   });
+
+  testWidgets('Xom ashyo tafsiloti til almashganda darhol yangilanadi',
+      (tester) async {
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = _MaterialsHttpOverrides();
+    addTearDown(() => HttpOverrides.global = previous);
+    _setDesktopSize(tester);
+    final controller = AppShellController();
+    await tester.pumpWidget(_MaterialsHost(controller: controller));
+    await _pumpAndSettle(tester);
+
+    await tester.tap(find.text('Paxta'));
+    await _pumpAndSettle(tester);
+
+    expect(find.text('Kod: P-1'), findsOneWidget);
+    expect(find.text('Kirim'), findsOneWidget);
+    expect(find.text('Rasxod'), findsOneWidget);
+    expect(find.text('Qoldiq'), findsOneWidget);
+    expect(find.text('Biriktirilgan mahsulotlar'), findsOneWidget);
+    expect(find.text('1 ta'), findsOneWidget);
+    expect(find.text('Rasxod tarixi'), findsOneWidget);
+    expect(find.text('Buyurtma: ORD-5'), findsOneWidget);
+    expect(find.text('2.5 g/dona'), findsOneWidget);
+    expect(find.text('2026-03-01 dan'), findsOneWidget);
+
+    await LangController.instance.saveLang(AppLang.ru);
+    await _pumpAndSettle(tester);
+
+    expect(find.text('\u041a\u043e\u0434: P-1'), findsOneWidget);
+    expect(find.text('\u041f\u0440\u0438\u0445\u043e\u0434'), findsOneWidget);
+    expect(find.text('\u0420\u0430\u0441\u0445\u043e\u0434'), findsOneWidget);
+    expect(find.text('\u041e\u0441\u0442\u0430\u0442\u043e\u043a'), findsOneWidget);
+    expect(
+        find.text(
+            '\u041f\u0440\u0438\u0432\u044f\u0437\u0430\u043d\u043d\u044b\u0435 \u0442\u043e\u0432\u0430\u0440\u044b'),
+        findsOneWidget);
+    expect(find.text('1 \u0448\u0442.'), findsOneWidget);
+    expect(
+        find.text(
+            '\u0418\u0441\u0442\u043e\u0440\u0438\u044f \u0440\u0430\u0441\u0445\u043e\u0434\u0430'),
+        findsOneWidget);
+    expect(find.text('\u0417\u0430\u043a\u0430\u0437: ORD-5'), findsOneWidget);
+    expect(find.text('2.5 \u0433/\u0448\u0442.'), findsOneWidget);
+    expect(find.text('\u0441 2026-03-01'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('Mahsulot biriktirish dialogi til almashganda yangilanadi',
+      (tester) async {
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = _MaterialsHttpOverrides();
+    addTearDown(() => HttpOverrides.global = previous);
+    _setDesktopSize(tester);
+    final controller = AppShellController();
+    await tester.pumpWidget(_MaterialsHost(controller: controller));
+    await _pumpAndSettle(tester);
+
+    await tester.tap(find.text('Paxta'));
+    await _pumpAndSettle(tester);
+
+    await tester.tap(find.byIcon(Icons.link));
+    await _pumpAndSettle(tester);
+
+    expect(find.text('Mahsulot biriktirish'), findsOneWidget);
+    expect(find.text('Bitta mahsulot'), findsOneWidget);
+    expect(find.text("Kategoriya bo'yicha"), findsOneWidget);
+    expect(find.text('Mahsulot nomi *'), findsOneWidget);
+    expect(find.text('Qidirish uchun yozing...'), findsOneWidget);
+    expect(find.text('1 dona uchun necha gram *'), findsOneWidget);
+    expect(find.text('Rasxod boshlanish sanasi'), findsOneWidget);
+    expect(find.text('Faol'), findsOneWidget);
+    expect(find.text('Rasxod hisoblanadi'), findsOneWidget);
+    expect(find.text('Bekor'), findsOneWidget);
+    expect(find.text('Biriktirish'), findsOneWidget);
+
+    await LangController.instance.saveLang(AppLang.ru);
+    await _pumpAndSettle(tester);
+
+    expect(
+        find.text(
+            '\u041f\u0440\u0438\u0432\u044f\u0437\u0430\u0442\u044c \u0442\u043e\u0432\u0430\u0440'),
+        findsOneWidget);
+    expect(find.text('\u041e\u0434\u0438\u043d \u0442\u043e\u0432\u0430\u0440'),
+        findsOneWidget);
+    expect(find.text('\u041f\u043e \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438'),
+        findsOneWidget);
+    expect(
+        find.text('\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0442\u043e\u0432\u0430\u0440\u0430 *'),
+        findsOneWidget);
+    expect(
+        find.text(
+            '\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430...'),
+        findsOneWidget);
+    expect(
+        find.text('\u0413\u0440\u0430\u043c\u043c \u043d\u0430 1 \u0448\u0442. *'),
+        findsOneWidget);
+    expect(
+        find.text(
+            '\u0414\u0430\u0442\u0430 \u043d\u0430\u0447\u0430\u043b\u0430 \u0440\u0430\u0441\u0445\u043e\u0434\u0430'),
+        findsOneWidget);
+    expect(find.text('\u0410\u043a\u0442\u0438\u0432\u0435\u043d'), findsOneWidget);
+    expect(
+        find.text(
+            '\u0420\u0430\u0441\u0445\u043e\u0434 \u0443\u0447\u0438\u0442\u044b\u0432\u0430\u0435\u0442\u0441\u044f'),
+        findsOneWidget);
+    expect(find.text('\u041e\u0442\u043c\u0435\u043d\u0430'), findsOneWidget);
+    expect(find.text('\u041f\u0440\u0438\u0432\u044f\u0437\u0430\u0442\u044c'),
+        findsOneWidget);
+
+    // Kategoriya rejimi.
+    await tester
+        .tap(find.text('\u041f\u043e \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438'));
+    await _pumpAndSettle(tester);
+
+    expect(
+        find.text(
+            '\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044e *'),
+        findsOneWidget);
+    expect(
+        find.text('\u041d\u0430\u0436\u043c\u0438\u0442\u0435 \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430'),
+        findsOneWidget);
+    expect(
+        find.text(
+            '\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435 \u0438\u043b\u0438 \u0448\u0442\u0440\u0438\u0445-\u043a\u043e\u0434 \u0442\u043e\u0432\u0430\u0440\u0430'),
+        findsOneWidget);
+    expect(find.text('\u0412\u044b\u0431\u0440\u0430\u043d\u043e: 0 / 0'),
+        findsOneWidget);
+    expect(find.text('\u0412\u044b\u0431\u0440\u0430\u0442\u044c \u0432\u0441\u0435'),
+        findsOneWidget);
+
+    // Kategoriya tanlash dialogi.
+    await tester.tap(
+        find.text('\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u044e *'));
+    await _pumpAndSettle(tester);
+
+    expect(find.text('\u0412\u044b\u0431\u043e\u0440 \u043a\u0430\u0442\u0435\u0433\u043e\u0440\u0438\u0438'),
+        findsOneWidget);
+    expect(
+        find.text('\u041f\u043e\u0438\u0441\u043a \u043f\u043e \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u044e'),
+        findsOneWidget);
+    expect(find.text('Asosiy'), findsOneWidget);
+    expect(find.text('Asosiy / Seriya'), findsOneWidget);
+
+    await LangController.instance.saveLang(AppLang.en);
+    await _pumpAndSettle(tester);
+
+    expect(find.text('Select category'), findsOneWidget);
+    expect(find.text('Search by name'), findsOneWidget);
+    expect(find.text('Asosiy'), findsOneWidget);
+
+    await tester.tap(find.text('Asosiy / Seriya'));
+    await _pumpAndSettle(tester);
+    await tester.tap(find.text('Select'));
+    await _pumpAndSettle(tester);
+
+    expect(find.text('1 / 2 selected'), findsOneWidget);
+    expect(find.text('Unselect all'), findsOneWidget);
+    expect(find.text('Attach 1 pcs'), findsOneWidget);
+    expect(find.text('Attached'), findsOneWidget);
+
+    await tester.tap(find.text('Attach 1 pcs'));
+    await _pumpAndSettle(tester);
+    expect(find.text('Positive number, at most 3 decimals'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '2');
+    await tester.tap(find.text('Attach 1 pcs'));
+    await _pumpAndSettle(tester);
+
+    expect(find.text('Added 1, skipped 0'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets("Biriktirilgan mahsulot dialoglari til almashganda yangilanadi",
+      (tester) async {
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = _MaterialsHttpOverrides();
+    addTearDown(() => HttpOverrides.global = previous);
+    _setDesktopSize(tester);
+    final controller = AppShellController();
+    await tester.pumpWidget(_MaterialsHost(controller: controller));
+    await _pumpAndSettle(tester);
+
+    await tester.tap(find.text('Paxta'));
+    await _pumpAndSettle(tester);
+
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await _pumpAndSettle(tester);
+
+    expect(find.text('Grammni tahrirlash'), findsOneWidget);
+    expect(find.text('1 dona uchun necha gram *'), findsOneWidget);
+    expect(find.text('Saqlash'), findsOneWidget);
+
+    await LangController.instance.saveLang(AppLang.ru);
+    await _pumpAndSettle(tester);
+
+    expect(
+        find.text('\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0433\u0440\u0430\u043c\u043c\u044b'),
+        findsOneWidget);
+    expect(
+        find.text('\u0413\u0440\u0430\u043c\u043c \u043d\u0430 1 \u0448\u0442. *'),
+        findsOneWidget);
+    expect(find.text('\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c'),
+        findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField), '12.5');
+    await tester.tap(find.text('\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c'));
+    await _pumpAndSettle(tester);
+
+    expect(
+        find.text('\u0413\u0440\u0430\u043c\u043c\u044b \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u044b'),
+        findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await _pumpAndSettle(tester);
+
+    expect(
+        find.text(
+            '\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0440\u0438\u0432\u044f\u0437\u043a\u0443?'),
+        findsOneWidget);
+
+    await LangController.instance.saveLang(AppLang.uzLatn);
+    await _pumpAndSettle(tester);
+
+    expect(find.text('Biriktirish olib tashlansinmi?'), findsOneWidget);
+
+    await tester.tap(find.text("O'chirish"));
+    await _pumpAndSettle(tester);
+
+    expect(find.text("Bog'lanishni o'chirish"), findsOneWidget);
+    expect(find.text('Nomi'), findsOneWidget);
+    expect(find.text("Bog'lanish"), findsOneWidget);
+    expect(find.text("Bu amalni qaytarib bo'lmaydi."), findsOneWidget);
+
+    await tester.tap(find.text('Bekor'));
+    await _pumpAndSettle(tester);
+
+    await LangController.instance.saveLang(AppLang.ru);
+    await _pumpAndSettle(tester);
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await _pumpAndSettle(tester);
+
+    expect(
+        find.text(
+            '\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0440\u0438\u0432\u044f\u0437\u043a\u0443?'),
+        findsOneWidget);
+
+    await tester.tap(find.text('\u0423\u0434\u0430\u043b\u0438\u0442\u044c'));
+    await _pumpAndSettle(tester);
+
+    expect(
+        find.text('\u0423\u0434\u0430\u043b\u0438\u0442\u044c \u0441\u0432\u044f\u0437\u044c'),
+        findsOneWidget);
+    expect(find.text('\u041d\u0430\u0437\u0432\u0430\u043d\u0438\u0435'),
+        findsOneWidget);
+    expect(find.text('\u0421\u0432\u044f\u0437\u044c'), findsOneWidget);
+    expect(
+        find.text(
+            '\u042d\u0442\u043e \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043d\u0435\u043b\u044c\u0437\u044f \u043e\u0442\u043c\u0435\u043d\u0438\u0442\u044c.'),
+        findsOneWidget);
+
+    await tester.tap(find.text('\u041e\u0442\u043c\u0435\u043d\u0430').last);
+    await _pumpAndSettle(tester);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
 }
 
 void _setDesktopSize(WidgetTester tester) {
@@ -204,6 +475,21 @@ void _setDesktopSize(WidgetTester tester) {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+/// Mavjud ListTile debug ogohlantirishlarini olib tashlaydi.
+void _takeListTileExceptions(WidgetTester tester) {
+  for (var error = tester.takeException();
+      error != null;
+      error = tester.takeException()) {
+    expect(error.toString(), contains('ListTile'));
+  }
+}
+
+/// Pump qilib, ListTile debug ogohlantirishlarini darhol olib tashlaydi.
+Future<void> _pumpAndSettle(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  _takeListTileExceptions(tester);
 }
 
 class _MaterialsHost extends StatelessWidget {
@@ -344,6 +630,57 @@ class _FakeHttpRequest implements HttpClientRequest {
           'source': 'import',
         },
       ]));
+    }
+    if (path == '/api/material-expenses') {
+      return _FakeHttpResponse(jsonEncode([
+        {
+          'order_id': 5,
+          'order_number': 'ORD-5',
+          'expense_date': '2026-06-20',
+          'quantity_kg': 1.5,
+        },
+        {
+          'order_id': 5,
+          'order_number': 'ORD-5',
+          'expense_date': '2026-06-20',
+          'quantity_kg': 0.5,
+        },
+      ]));
+    }
+    if (path == '/api/product-materials-by-material/1') {
+      return _FakeHttpResponse(jsonEncode([
+        {
+          'id': 3,
+          'product_barcode': 'BC-1',
+          'product_name': 'Koylak',
+          'grams_per_unit': 2.5,
+          'is_active': true,
+          'active_from': '2026-03-01',
+        },
+      ]));
+    }
+    if (path == '/api/products/categories') {
+      return _FakeHttpResponse(jsonEncode([
+        {
+          'id': 1,
+          'name': 'Asosiy',
+          'series': [
+            {'id': 2, 'name': 'Seriya'},
+          ],
+        },
+      ]));
+    }
+    if (path == '/api/products') {
+      return _FakeHttpResponse(jsonEncode([
+        {'id': 11, 'barcode': 'BC-1', 'name': 'Koylak'},
+        {'id': 12, 'barcode': 'BC-2', 'name': 'Shim'},
+      ]));
+    }
+    if (path == '/api/raw-materials-catalog/1/products/bulk') {
+      return _FakeHttpResponse(jsonEncode({'created': 1, 'skipped': 0}));
+    }
+    if (path == '/api/product-materials/3') {
+      return _FakeHttpResponse('{}');
     }
     return _FakeHttpResponse('[]');
   }

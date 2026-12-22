@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/bulk_attach_payload.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../theme/app_palette.dart';
 
 Future<CategoryOption?> showCategoryPicker(
@@ -60,8 +62,10 @@ class _CategoryPickerDialogState extends State<_CategoryPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final visible = _visible();
-    return AlertDialog(
-      title: const Text('Kategoriya tanlash'),
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+      title: Text(context.t('materials.category_picker.title')),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       content: SizedBox(
         width: 440,
@@ -72,10 +76,10 @@ class _CategoryPickerDialogState extends State<_CategoryPickerDialog> {
             TextField(
               controller: _searchCtrl,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: "Nom bo'yicha qidirish",
-                prefixIcon: Icon(Icons.search, size: 20),
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: context.t('materials.category_picker.search'),
+                prefixIcon: const Icon(Icons.search, size: 20),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -85,7 +89,7 @@ class _CategoryPickerDialogState extends State<_CategoryPickerDialog> {
               child: visible.isEmpty
                   ? Center(
                       child: Text(
-                        'Kategoriya topilmadi',
+                        context.t('materials.attach.no_category'),
                         style: TextStyle(
                           color: context.palette.secondaryText,
                           fontSize: 13,
@@ -123,7 +127,7 @@ class _CategoryPickerDialogState extends State<_CategoryPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Bekor'),
+          child: Text(context.t('action.cancel')),
         ),
         ElevatedButton(
           onPressed: _selectedId == null
@@ -132,9 +136,10 @@ class _CategoryPickerDialogState extends State<_CategoryPickerDialog> {
                     context,
                     widget.options.firstWhere((option) => option.id == _selectedId),
                   ),
-          child: const Text('Tanlash'),
+          child: Text(context.t('materials.category_picker.select')),
         ),
       ],
+    ),
     );
   }
 }

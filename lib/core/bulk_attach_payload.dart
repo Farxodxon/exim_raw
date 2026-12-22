@@ -43,11 +43,15 @@ String? normalizeGramsText(String? text) {
   return normalized;
 }
 
-String? validateActiveFromText(String? text) {
+String? validateActiveFromText(
+  String? text, {
+  String formatMessage = "Sana YYYY-MM-DD formatida bo'lishi kerak",
+  String invalidDateMessage = "Sana noto'g'ri",
+}) {
   final value = (text ?? '').trim();
   if (value.isEmpty) return null;
   if (!_datePattern.hasMatch(value)) {
-    return "Sana YYYY-MM-DD formatida bo'lishi kerak";
+    return formatMessage;
   }
   final parsed = DateTime.tryParse(value);
   final parts = value.split('-').map(int.parse).toList();
@@ -55,7 +59,7 @@ String? validateActiveFromText(String? text) {
       parsed.year != parts[0] ||
       parsed.month != parts[1] ||
       parsed.day != parts[2]) {
-    return "Sana noto'g'ri";
+    return invalidDateMessage;
   }
   return null;
 }
@@ -103,14 +107,21 @@ BulkAttachPayloadResult buildBulkAttachPayload({
   required String? activeFromText,
   required bool isActive,
   required List<BulkAttachCandidate> candidates,
+  String gramsErrorMessage =
+      "1 dona uchun gram musbat son va ko'pi bilan 3 xona bo'lishi kerak",
+  String emptySelectionMessage = 'Kamida bitta mahsulot tanlang',
+  String formatMessage = "Sana YYYY-MM-DD formatida bo'lishi kerak",
+  String invalidDateMessage = "Sana noto'g'ri",
 }) {
   final grams = normalizeGramsText(gramsText);
   if (grams == null) {
-    return const BulkAttachPayloadResult(
-      error: "1 dona uchun gram musbat son va ko'pi bilan 3 xona bo'lishi kerak",
-    );
+    return BulkAttachPayloadResult(error: gramsErrorMessage);
   }
-  final dateError = validateActiveFromText(activeFromText);
+  final dateError = validateActiveFromText(
+    activeFromText,
+    formatMessage: formatMessage,
+    invalidDateMessage: invalidDateMessage,
+  );
   if (dateError != null) return BulkAttachPayloadResult(error: dateError);
 
   final activeFrom = (activeFromText ?? '').trim();
@@ -123,9 +134,7 @@ BulkAttachPayloadResult buildBulkAttachPayload({
     barcodes.add(barcode);
   }
   if (barcodes.isEmpty) {
-    return const BulkAttachPayloadResult(
-      error: "Kamida bitta mahsulot tanlang",
-    );
+    return BulkAttachPayloadResult(error: emptySelectionMessage);
   }
 
   return BulkAttachPayloadResult(
@@ -139,8 +148,13 @@ BulkAttachPayloadResult buildBulkAttachPayload({
   );
 }
 
-String bulkAttachMessage(Map<String, dynamic> response) {
+String bulkAttachMessage(
+  Map<String, dynamic> response, {
+  String template = "Qo'shildi {0}, o'tkazildi {1}",
+}) {
   final created = (response['created'] as num?)?.toInt() ?? 0;
   final skipped = (response['skipped'] as num?)?.toInt() ?? 0;
-  return "Qo'shildi $created, o'tkazildi $skipped";
+  return template
+      .replaceAll('{0}', '$created')
+      .replaceAll('{1}', '$skipped');
 }
