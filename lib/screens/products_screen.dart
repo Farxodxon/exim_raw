@@ -9,6 +9,16 @@ import '../core/product_search.dart';
 import '../widgets/app_skeleton.dart';
 import '../widgets/confirm_delete_dialog.dart';
 import '../widgets/product_form_dialog.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
+}
 
 class ProductsScreen extends StatefulWidget {
   const ProductsScreen({super.key});
@@ -44,6 +54,15 @@ class _ProductsScreenState extends State<ProductsScreen> {
       _shellController?.unregister('products');
       _shellController = controller;
     }
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
+    _updatePageChrome();
+  }
+
+  void _onLangChanged() {
+    if (!mounted) return;
+    setState(() {});
     _updatePageChrome();
   }
 
@@ -51,9 +70,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _shellController?.update(
       'products',
       PageChrome(
-        title: 'Mahsulotlar',
+        title: context.t('nav.products'),
         count: _productsLoaded ? _products.length : null,
-        primaryLabel: "+ Qo'shish",
+        primaryLabel: '+ ${context.t('action.add')}',
         onPrimary: () => _openForm(),
         onRefresh: _loadProducts,
       ),
@@ -62,6 +81,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   @override
   void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
     _shellController?.unregister('products');
     _searchCtrl.dispose();
     super.dispose();
@@ -90,7 +110,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        _showMsg('Xato: $e', isError: true);
+        _showMsg(_fill(context.t('materials.msg.error'), ['$e']),
+            isError: true);
       }
     }
   }
@@ -142,7 +163,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
       product: product,
     );
     if (saved == true) {
-      _showMsg(product == null ? "Mahsulot qo'shildi" : 'Mahsulot yangilandi');
+      if (!mounted) return;
+      _showMsg(product == null
+          ? context.t('order.msg.product_added')
+          : context.t('order.msg.product_updated'));
       _loadProducts();
       _loadCategories();
     }
@@ -151,21 +175,24 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Future<void> _confirmDelete(Product p) async {
     final confirmed = await showConfirmDeleteDialog(
       context: context,
-      title: "O'chirish",
-      children: [Text("«${p.name}» mahsulotini o'chirmoqchimisiz?")],
-      warningText: "Bu amalni qaytarib bo'lmaydi.",
-      confirmText: "O'chirish",
-      cancelText: "Yo'q",
+      title: context.t('action.delete'),
+      children: [
+        Text(_fill(context.t('products.delete.message'), [p.name])),
+      ],
+      warningText: context.t('materials.delete.warning'),
+      confirmText: context.t('action.delete'),
+      cancelText: context.t('history.delete.cancel'),
     );
     if (confirmed != true || !mounted) return;
 
     try {
       await _api.deleteProduct(p.id);
       if (!mounted) return;
-      _showMsg("O'chirildi");
+      _showMsg(context.t('products.msg.deleted'));
       _loadProducts();
     } catch (e) {
-      _showMsg('Xato: $e', isError: true);
+      _showMsg(_fill(context.t('materials.msg.error'), ['$e']),
+          isError: true);
     }
   }
 
@@ -180,7 +207,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
           child: TextField(
             controller: _searchCtrl,
             decoration: InputDecoration(
-              hintText: 'Nomi, barkod yoki TN VED...',
+              hintText: context.t('products.search.hint'),
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
@@ -204,7 +231,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               children: [
-                _mainChip('Hammasi', null),
+                _mainChip(context.t('materials.filter.all'), null),
                 ..._categoryTree.map((c) => _mainChip(c.name, c.id)),
               ],
             ),
@@ -218,7 +245,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
-                  _seriesChip('Barcha seriyalar', null),
+                  _seriesChip(context.t('products.filter.all_series'), null),
                   ...seriesForSelectedMain.map((s) => _seriesChip(s.name, s.id)),
                 ],
               ),
@@ -242,8 +269,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                             _searchCtrl.text.isNotEmpty &&
                                     (_selectedMainCategoryId != null ||
                                         _selectedSeriesId != null)
-                                ? 'Filtrlar yoqilgan'
-                                : 'Mahsulot topilmadi',
+                                ? context.t('products.empty.filters_on')
+                                : context.t('order.search.not_found'),
                             style: TextStyle(color: context.palette.muted),
                           ),
                           if (_searchCtrl.text.isNotEmpty &&
@@ -255,7 +282,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                   _selectedSeriesId != null))
                             FilledButton.tonal(
                               onPressed: _clearFilters,
-                              child: const Text('Filtrlarni tozalash'),
+                              child: Text(context.t('products.filter.clear')),
                             ),
                         ],
                       ),
@@ -331,17 +358,29 @@ class _ProductsScreenState extends State<ProductsScreen> {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Barcode: ${p.barcode}',
+            Text(_fill(context.t('products.card.barcode'), [p.barcode]),
                 style: TextStyle(fontSize: 12, color: context.palette.muted)),
             if (p.categoryLabel.isNotEmpty)
               Text(p.categoryLabel,
                   style: TextStyle(fontSize: 12, color: context.palette.muted)),
             const SizedBox(height: 2),
             Wrap(spacing: 6, runSpacing: 4, children: [
-              if (p.pcsInBox != null) _badge('${p.pcsInBox} dona/quti', context.palette.chipBlue),
+              if (p.pcsInBox != null)
+                _badge(
+                    _fill(context.t('products.badge.pcs_per_box'),
+                        ['${p.pcsInBox}']),
+                    context.palette.chipBlue),
               if (p.priceUsd != null) _badge('\$${p.priceUsd!.toStringAsFixed(2)}', context.palette.chipGreen),
-              if (p.tnved != null) _badge('TN: ${p.tnved}', context.palette.chipOrange),
-              if (p.boxVolumeM3 != null) _badge('${p.boxVolumeM3!.toStringAsFixed(4)} m³/quti', context.palette.chipPurple),
+              if (p.tnved != null)
+                _badge(
+                    _fill(context.t('products.badge.tnved'),
+                        ['${p.tnved}']),
+                    context.palette.chipOrange),
+              if (p.boxVolumeM3 != null)
+                _badge(
+                    _fill(context.t('products.badge.volume_per_box'),
+                        [p.boxVolumeM3!.toStringAsFixed(4)]),
+                    context.palette.chipPurple),
               if (p.boxLengthCm == null && p.boxWidthCm == null && p.boxHeightCm == null)
                 _missingDimBadge(),
             ]),
@@ -356,11 +395,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
           itemBuilder: (_) => [
             PopupMenuItem(value: 'edit', child: Row(children: [
               Icon(Icons.edit, size: 18, color: context.palette.chipBlue),
-              SizedBox(width: 8), Text('Tahrirlash'),
+              SizedBox(width: 8), Text(context.t('action.edit')),
             ])),
             PopupMenuItem(value: 'delete', child: Row(children: [
               Icon(Icons.delete, size: 18, color: context.palette.danger),
-              SizedBox(width: 8), Text("O'chirish"),
+              SizedBox(width: 8), Text(context.t('action.delete')),
             ])),
           ],
         ),
@@ -376,7 +415,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         border: Border.all(color: context.palette.secondaryText.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text("O'lchami yo'q",
+      child: Text(context.t('products.badge.no_dimensions'),
           style: TextStyle(fontSize: 10, color: context.palette.primaryText, fontWeight: FontWeight.w600)),
     );
   }

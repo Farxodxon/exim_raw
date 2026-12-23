@@ -28,7 +28,8 @@
     "save": "Save",
     "delete": "Delete",
     "add": "Add",
-    "close": "Close"
+    "close": "Close",
+    "edit": "Edit"
   },
   "order": {
     "action": {
@@ -636,6 +637,54 @@
         "suggestions": "Suggestions",
         "not_found": "Raw material not found"
       }
+    }
+  },
+  "products": {
+    "search": {
+      "hint": "Name, barcode or TN VED..."
+    },
+    "filter": {
+      "all_series": "All series",
+      "clear": "Clear filters"
+    },
+    "empty": {
+      "filters_on": "Filters are on"
+    },
+    "card": {
+      "barcode": "Barcode: {0}"
+    },
+    "badge": {
+      "pcs_per_box": "{0} pcs/box",
+      "tnved": "TN: {0}",
+      "volume_per_box": "{0} m³/box",
+      "no_dimensions": "No dimensions"
+    },
+    "msg": {
+      "deleted": "Deleted"
+    },
+    "delete": {
+      "message": "Delete product \"{0}\"?"
+    },
+    "form": {
+      "title_new": "New product",
+      "barcode": "Barcode *",
+      "order_quantity": "Order quantity (pcs)",
+      "main_category": "Main category",
+      "series": "Series",
+      "tnved": "TNVED code",
+      "pcs_in_box": "Pieces per box",
+      "price_usd": "Price (USD)",
+      "netto_per_piece": "Netto (1 pc, kg)",
+      "box_section": "Box dimensions — optional",
+      "length": "Length (cm)",
+      "width": "Width (cm)",
+      "height": "Height (cm)",
+      "volume": "Volume (m3)",
+      "box_netto": "Netto (kg)",
+      "box_brutto": "Brutto (kg)",
+      "composition": "Composition description (for invoice)",
+      "composition_hint": "1 piece includes: cream dye – 2 packs of 25 ml, ...",
+      "barcode_warning": "Warning: product_materials records may be linked to the old barcode."
     }
   }
 }

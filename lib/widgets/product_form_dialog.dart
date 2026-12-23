@@ -4,6 +4,8 @@ import '../models/product_category.dart';
 import '../services/api_service.dart';
 import '../utils/box_volume.dart';
 import '../theme/app_palette.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 
 /// Mahsulot qo'shish/tahrirlash formasi. products_screen va order_screen
 /// tomonidan bir xil ko'rinish va mantiq bilan ishlatiladi.
@@ -76,7 +78,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   int? seriesId;
   final formKey = GlobalKey<FormState>();
   bool saving = false;
-  String? _barcodeWarning;
+  bool _barcodeChanged = false;
 
   @override
   void initState() {
@@ -124,11 +126,8 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     final product = widget.product;
     if (product == null) return;
     final changed = barcodeCtrl.text.trim() != product.barcode.trim();
-    final warning = changed
-        ? "Diqqat: eski shtrix kod bilan bog'langan product_materials yozuvlari mavjud bo'lishi mumkin."
-        : null;
-    if (warning != _barcodeWarning) {
-      setState(() => _barcodeWarning = warning);
+    if (changed != _barcodeChanged) {
+      setState(() => _barcodeChanged = changed);
     }
   }
 
@@ -239,7 +238,8 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Xato: $e'),
+        content: Text(
+            context.t('materials.msg.error').replaceFirst('{0}', '$e')),
         backgroundColor: context.palette.danger,
       ));
       setState(() => saving = false);
@@ -252,8 +252,13 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     final seriesList =
         mainCat.isNotEmpty ? mainCat.first.series : <CategorySeries>[];
 
-    return AlertDialog(
-      title: Text(widget.product == null ? "Yangi mahsulot" : "Tahrirlash",
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+      title: Text(
+          widget.product == null
+              ? context.t('products.form.title_new')
+              : context.t('action.edit'),
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       content: SizedBox(
         width: 440,
@@ -261,7 +266,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
           key: formKey,
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (_barcodeWarning != null) ...[
+              if (_barcodeChanged) ...[
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -274,7 +279,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                         color: context.palette.warning, size: 18),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(_barcodeWarning!,
+                      child: Text(context.t('products.form.barcode_warning'),
                           style: TextStyle(
                               fontSize: 11, color: context.palette.warning)),
                     ),
@@ -282,23 +287,26 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                 ),
                 const SizedBox(height: 12),
               ],
-              _field(barcodeCtrl, 'Shtrix kod *',
-                  validator: (v) =>
-                      v == null || v.isEmpty ? 'Majburiy' : null),
+              _field(barcodeCtrl, context.t('products.form.barcode'),
+                  validator: (v) => v == null || v.isEmpty
+                      ? context.t('materials.validation.required')
+                      : null),
               const SizedBox(height: 12),
-              _field(nameCtrl, 'Nomi *',
-                  validator: (v) =>
-                      v == null || v.isEmpty ? 'Majburiy' : null),
+              _field(nameCtrl, context.t('materials.material_dialog.name'),
+                  validator: (v) => v == null || v.isEmpty
+                      ? context.t('materials.validation.required')
+                      : null),
               if (widget.orderQuantity != null) ...[
                 const SizedBox(height: 12),
-                _field(orderQtyCtrl, 'Buyurtma miqdori (dona)', readOnly: true),
+                _field(orderQtyCtrl, context.t('products.form.order_quantity'),
+                    readOnly: true),
               ],
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 initialValue: mainId,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Asosiy toifa',
+                decoration: InputDecoration(
+                  labelText: context.t('products.form.main_category'),
                   border: OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -317,8 +325,8 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
               DropdownButtonFormField<int>(
                 initialValue: seriesId,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Seriya',
+                decoration: InputDecoration(
+                  labelText: context.t('products.form.series'),
                   border: OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -332,24 +340,26 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                     mainId == null ? null : (v) => setState(() => seriesId = v),
               ),
               const SizedBox(height: 12),
-              _field(tnvedCtrl, 'TNVED kodi'),
+              _field(tnvedCtrl, context.t('products.form.tnved')),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
-                    child: _field(pcsCtrl, 'Qutidagi dona',
+                    child: _field(pcsCtrl,
+                        context.t('products.form.pcs_in_box'),
                         keyboardType: TextInputType.number)),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: _field(priceCtrl, 'Narxi (USD)',
+                    child: _field(priceCtrl,
+                        context.t('products.form.price_usd'),
                         keyboardType: TextInputType.number)),
               ]),
               const SizedBox(height: 12),
-              _field(nettoCtrl, 'Netto (1 dona, kg)',
+              _field(nettoCtrl, context.t('products.form.netto_per_piece'),
                   keyboardType: TextInputType.number),
               const SizedBox(height: 16),
               Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Karobka (quti) o\'lchamlari — ixtiyoriy',
+                  child: Text(context.t('products.form.box_section'),
                       style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -357,40 +367,40 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
-                    child: _field(lengthCtrl, 'Uzunligi (sm)',
+                    child: _field(lengthCtrl, context.t('products.form.length'),
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(_syncVolume))),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: _field(widthCtrl, 'Kengligi (sm)',
+                    child: _field(widthCtrl, context.t('products.form.width'),
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(_syncVolume))),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: _field(heightCtrl, 'Balandligi (sm)',
+                    child: _field(heightCtrl, context.t('products.form.height'),
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(_syncVolume))),
               ]),
               const SizedBox(height: 12),
-              _field(volumeCtrl, 'Hajm (m3)', readOnly: true),
+              _field(volumeCtrl, context.t('products.form.volume'),
+                  readOnly: true),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
-                    child: _field(boxNettoCtrl, 'Netto (kg)',
+                    child: _field(boxNettoCtrl, context.t('products.form.box_netto'),
                         keyboardType: TextInputType.number)),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: _field(boxBruttoCtrl, 'Brutto (kg)',
+                    child: _field(boxBruttoCtrl, context.t('products.form.box_brutto'),
                         keyboardType: TextInputType.number)),
               ]),
               const SizedBox(height: 12),
               TextFormField(
                 controller: compositionCtrl,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: "Tarkib tavsifi (schyot-faktura uchun)",
-                  hintText:
-                      "1 штука включает: крем-краска – 2 пакет по 25 мл, ...",
+                decoration: InputDecoration(
+                  labelText: context.t('products.form.composition'),
+                  hintText: context.t('products.form.composition_hint'),
                   border: OutlineInputBorder(),
                   isDense: true,
                   alignLabelWithHint: true,
@@ -403,7 +413,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Bekor')),
+            child: Text(context.t('action.cancel'))),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
               backgroundColor: context.palette.accent, foregroundColor: context.palette.onAccent),
@@ -414,9 +424,12 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                   height: 16,
                   child: CircularProgressIndicator(
                       strokeWidth: 2, color: context.palette.onAccent))
-              : Text(widget.product == null ? "Qo'shish" : 'Saqlash'),
+              : Text(widget.product == null
+                  ? context.t('action.add')
+                  : context.t('action.save')),
         ),
       ],
+      ),
     );
   }
 }

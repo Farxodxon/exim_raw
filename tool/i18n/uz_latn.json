@@ -28,7 +28,8 @@
     "save": "Saqlash",
     "delete": "O'chirish",
     "add": "Qo'shish",
-    "close": "Yopish"
+    "close": "Yopish",
+    "edit": "Tahrirlash"
   },
   "order": {
     "action": {
@@ -636,6 +637,54 @@
         "suggestions": "Takliflar",
         "not_found": "Xom ashyo topilmadi"
       }
+    }
+  },
+  "products": {
+    "search": {
+      "hint": "Nomi, barkod yoki TN VED..."
+    },
+    "filter": {
+      "all_series": "Barcha seriyalar",
+      "clear": "Filtrlarni tozalash"
+    },
+    "empty": {
+      "filters_on": "Filtrlar yoqilgan"
+    },
+    "card": {
+      "barcode": "Barkod: {0}"
+    },
+    "badge": {
+      "pcs_per_box": "{0} dona/quti",
+      "tnved": "TN: {0}",
+      "volume_per_box": "{0} m³/quti",
+      "no_dimensions": "O'lchami yo'q"
+    },
+    "msg": {
+      "deleted": "O'chirildi"
+    },
+    "delete": {
+      "message": "«{0}» mahsulotini o'chirmoqchimisiz?"
+    },
+    "form": {
+      "title_new": "Yangi mahsulot",
+      "barcode": "Shtrix kod *",
+      "order_quantity": "Buyurtma miqdori (dona)",
+      "main_category": "Asosiy toifa",
+      "series": "Seriya",
+      "tnved": "TNVED kodi",
+      "pcs_in_box": "Qutidagi dona",
+      "price_usd": "Narxi (USD)",
+      "netto_per_piece": "Netto (1 dona, kg)",
+      "box_section": "Karobka (quti) o'lchamlari — ixtiyoriy",
+      "length": "Uzunligi (sm)",
+      "width": "Kengligi (sm)",
+      "height": "Balandligi (sm)",
+      "volume": "Hajm (m3)",
+      "box_netto": "Netto (kg)",
+      "box_brutto": "Brutto (kg)",
+      "composition": "Tarkib tavsifi (schyot-faktura uchun)",
+      "composition_hint": "1 dona tarkibida: krem-bo'yoq – 25 ml dan 2 paket, ...",
+      "barcode_warning": "Diqqat: eski shtrix kod bilan bog'langan product_materials yozuvlari mavjud bo'lishi mumkin."
     }
   }
 }
