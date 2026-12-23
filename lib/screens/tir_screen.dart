@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:excel/excel.dart' as xls;
 import 'package:path_provider/path_provider.dart';
+import '../i18n/translate.dart';
 import '../models/tir_data.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
@@ -105,7 +106,7 @@ class _TirScreenState extends State<TirScreen> {
       if (!mounted) return;
       _showMsg('Excel saqlandi: ${file.path}');
     } catch (e) {
-      _showMsg('Xato: $e', isError: true);
+      _showMsg(tr('common.error').replaceFirst('{0}', '$e'), isError: true);
     } finally {
       if (mounted) setState(() => _generating = false);
     }

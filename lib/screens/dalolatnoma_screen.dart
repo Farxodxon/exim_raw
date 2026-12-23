@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:excel/excel.dart' as xls;
+import '../i18n/translate.dart';
 import '../models/dalolatnoma.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
@@ -134,7 +135,7 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
       if (!mounted) return;
       _showMsg('Excel saqlandi: ${file.path}');
     } catch (e) {
-      _showMsg('Xato: $e', isError: true);
+      _showMsg(tr('common.error').replaceFirst('{0}', '$e'), isError: true);
     } finally {
       if (mounted) setState(() => _generating = false);
     }

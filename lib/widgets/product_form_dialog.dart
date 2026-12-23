@@ -265,6 +265,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
         child: Form(
           key: formKey,
           child: SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 8),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (_barcodeChanged) ...[
                 Container(
