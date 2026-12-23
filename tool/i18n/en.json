@@ -467,9 +467,9 @@
       "number": "Permit {0}",
       "date": "Date: {0}",
       "valid_until": "Valid until: {0}",
-      "lines": "{0} lines",
-      "materials": "{0} materials",
-      "products": "{0} products"
+      "lines": "Lines: {0}",
+      "materials": "Materials: {0}",
+      "products": "Products: {0}"
     },
     "status": {
       "expired": "Expired",
@@ -503,6 +503,139 @@
       "deleted": "Permit deleted",
       "created": "Permit created",
       "error": "Error: {0}"
+    },
+    "detail": {
+      "title": "Permit",
+      "title_number": "Permit {0}",
+      "tooltip": {
+        "refresh": "Refresh",
+        "tnved_invalid": "TN VED is invalid or missing (10-digit number)"
+      },
+      "action": {
+        "retry": "Retry",
+        "edit": "Edit",
+        "add_line": "+ Line",
+        "add_product": "+ Product",
+        "link": "Link",
+        "change_line": "Change line",
+        "select": "Select",
+        "change": "Change",
+        "unlink": "Unlink"
+      },
+      "error": {
+        "generic": "Something went wrong"
+      },
+      "msg": {
+        "error": "Error: {0}"
+      },
+      "section": {
+        "lines": "Permit lines",
+        "materials": "Material lines",
+        "products": "Products"
+      },
+      "empty": {
+        "lines": "No lines",
+        "materials": "No materials",
+        "unlinked_materials": "No unlinked materials",
+        "products": "No products"
+      },
+      "materials": {
+        "unlinked": "Unlinked: {0} / {1}",
+        "only_unlinked": "Only unlinked"
+      },
+      "info": {
+        "date": "Date",
+        "valid_until": "Valid until",
+        "contracts": "Contracts",
+        "notes": "Note"
+      },
+      "column": {
+        "actions": "Actions",
+        "section": "Section",
+        "status": "Status",
+        "barcode": "Barcode"
+      },
+      "field": {
+        "name": "Name",
+        "name_required": "Name *",
+        "tnved": "TN VED",
+        "qty": "Pieces",
+        "net_kg": "Net, kg",
+        "usd": "USD",
+        "value_usd": "Value, USD",
+        "line": "Line"
+      },
+      "badge": {
+        "linked": "Linked",
+        "unlinked": "Unlinked"
+      },
+      "label": {
+        "line_unlinked": "Not linked to a line"
+      },
+      "delete": {
+        "title": "Delete line",
+        "material_message": "Line {0} will be deleted.",
+        "line_message": "Line \"{0}\" will be deleted.",
+        "line_message_plain": "Line will be deleted.",
+        "line_linked": "Line \"{0}\" will be deleted along with {1} linked product(s).",
+        "line_linked_plain": "Line will be deleted along with {0} linked product(s).",
+        "product_title": "Delete product",
+        "product_message": "{0} will be deleted.",
+        "product_message_empty": "Product will be deleted."
+      },
+      "bulk": {
+        "title": "Add result",
+        "summary": "{0} added, {1} failed",
+        "errors": "Errors:"
+      },
+      "header": {
+        "title": "Edit header",
+        "number": "Permit number *",
+        "date": "Date (YYYY-MM-DD) *",
+        "valid_until": "Valid until (YYYY-MM-DD)",
+        "contracts_hint": "Comma-separated list"
+      },
+      "validation": {
+        "number_required": "Permit number is required",
+        "date_required": "Permit date is required",
+        "date_invalid": "Date must be in YYYY-MM-DD format and valid",
+        "valid_until_invalid": "Valid until must be in YYYY-MM-DD format and valid",
+        "valid_until_before": "Valid until cannot be earlier than the permit date",
+        "qty_pcs": "Whole number 0 or greater",
+        "non_negative": "Number 0 or greater",
+        "positive_int": "Positive whole number"
+      },
+      "line": {
+        "title_edit": "Edit line",
+        "title_new": "New line"
+      },
+      "product_picker": {
+        "title": "Add product",
+        "search": "Search by name or barcode",
+        "not_found": "Product not found",
+        "already_added": "{0} - already added, TN VED: {1}",
+        "subtitle": "{0} - TN VED: {1}",
+        "line_hint": "If no line is selected, the product is added without a line",
+        "submit": "Add ({0})"
+      },
+      "product_line": {
+        "title": "Change product line",
+        "barcode": "Barcode: {0}",
+        "id_missing": "Product ID not found"
+      },
+      "material": {
+        "title_edit": "Edit material line",
+        "title_new": "New material line",
+        "line_no": "Line number",
+        "raw_material": "Raw material",
+        "id_missing": "Material line ID not found"
+      },
+      "raw_picker": {
+        "title": "Select raw material",
+        "search": "Search by name or code",
+        "suggestions": "Suggestions",
+        "not_found": "Raw material not found"
+      }
     }
   }
 }

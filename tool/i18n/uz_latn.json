@@ -467,9 +467,9 @@
       "number": "Ruxsatnoma {0}",
       "date": "Sana: {0}",
       "valid_until": "Amal qiladi: {0}",
-      "lines": "{0} qator",
-      "materials": "{0} xom ashyo",
-      "products": "{0} mahsulot"
+      "lines": "Qatorlar: {0}",
+      "materials": "Xom ashyo: {0}",
+      "products": "Mahsulot: {0}"
     },
     "status": {
       "expired": "Muddati tugagan",
@@ -503,6 +503,139 @@
       "deleted": "Ruxsatnoma o'chirildi",
       "created": "Ruxsatnoma yaratildi",
       "error": "Xatolik: {0}"
+    },
+    "detail": {
+      "title": "Ruxsatnoma",
+      "title_number": "Ruxsatnoma {0}",
+      "tooltip": {
+        "refresh": "Yangilash",
+        "tnved_invalid": "TN VED noto'g'ri yoki kiritilmagan (10 xonali raqam)"
+      },
+      "action": {
+        "retry": "Qayta urinish",
+        "edit": "Tahrirlash",
+        "add_line": "+ Qator",
+        "add_product": "+ Mahsulot",
+        "link": "Bog'lash",
+        "change_line": "Qatorni o'zgartirish",
+        "select": "Tanlash",
+        "change": "Almashtirish",
+        "unlink": "Bog'lashni olib tashlash"
+      },
+      "error": {
+        "generic": "Xatolik yuz berdi"
+      },
+      "msg": {
+        "error": "Xatolik: {0}"
+      },
+      "section": {
+        "lines": "Ruxsatnoma qatorlari",
+        "materials": "Xom ashyo qatorlari",
+        "products": "Mahsulotlar"
+      },
+      "empty": {
+        "lines": "Qatorlar yo'q",
+        "materials": "Xom ashyolar yo'q",
+        "unlinked_materials": "Bog'lanmagan xom ashyo yo'q",
+        "products": "Mahsulotlar yo'q"
+      },
+      "materials": {
+        "unlinked": "Bog'lanmagan: {0} / {1}",
+        "only_unlinked": "Bog'lanmaganlar"
+      },
+      "info": {
+        "date": "Sana",
+        "valid_until": "Amal qiladi",
+        "contracts": "Shartnomalar",
+        "notes": "Izoh"
+      },
+      "column": {
+        "actions": "Amallar",
+        "section": "Bo'lim",
+        "status": "Holat",
+        "barcode": "Shtrixkod"
+      },
+      "field": {
+        "name": "Nomi",
+        "name_required": "Nomi *",
+        "tnved": "TN VED",
+        "qty": "Dona",
+        "net_kg": "Netto, kg",
+        "usd": "USD",
+        "value_usd": "Qiymat, USD",
+        "line": "Qator"
+      },
+      "badge": {
+        "linked": "Bog'langan",
+        "unlinked": "Bog'lanmagan"
+      },
+      "label": {
+        "line_unlinked": "Qatorga bog'lanmagan"
+      },
+      "delete": {
+        "title": "Qatorni o'chirish",
+        "material_message": "{0} qatori o'chiriladi.",
+        "line_message": "\"{0}\" qatori o'chiriladi.",
+        "line_message_plain": "Qator o'chiriladi.",
+        "line_linked": "\"{0}\" qatori o'chiriladi va unga bog'langan {1} ta mahsulot ham o'chiriladi.",
+        "line_linked_plain": "Qator o'chiriladi va unga bog'langan {0} ta mahsulot ham o'chiriladi.",
+        "product_title": "Mahsulotni o'chirish",
+        "product_message": "{0} o'chiriladi.",
+        "product_message_empty": "Mahsulot o'chiriladi."
+      },
+      "bulk": {
+        "title": "Qo'shish natijasi",
+        "summary": "{0} qo'shildi, {1} xato",
+        "errors": "Xatolar:"
+      },
+      "header": {
+        "title": "Sarlavhani tahrirlash",
+        "number": "Ruxsatnoma raqami *",
+        "date": "Sana (YYYY-MM-DD) *",
+        "valid_until": "Amal qilish muddati (YYYY-MM-DD)",
+        "contracts_hint": "Vergul bilan ajratilgan ro'yxat"
+      },
+      "validation": {
+        "number_required": "Ruxsatnoma raqami majburiy",
+        "date_required": "Ruxsatnoma sanasi majburiy",
+        "date_invalid": "Sana YYYY-MM-DD formatida va haqiqiy bo'lishi kerak",
+        "valid_until_invalid": "Amal qilish muddati YYYY-MM-DD formatida va haqiqiy bo'lishi kerak",
+        "valid_until_before": "Amal qilish muddati ruxsatnoma sanasidan oldin bo'lishi mumkin emas",
+        "qty_pcs": "0 yoki undan katta butun son",
+        "non_negative": "0 yoki undan katta son",
+        "positive_int": "Musbat butun son"
+      },
+      "line": {
+        "title_edit": "Qatorni tahrirlash",
+        "title_new": "Yangi qator"
+      },
+      "product_picker": {
+        "title": "Mahsulot qo'shish",
+        "search": "Nom yoki shtrixkod bo'yicha qidirish",
+        "not_found": "Mahsulot topilmadi",
+        "already_added": "{0} - allaqachon qo'shilgan, TN VED: {1}",
+        "subtitle": "{0} - TN VED: {1}",
+        "line_hint": "Qator tanlanmasa, mahsulot qatorsiz qo'shiladi",
+        "submit": "Qo'shish ({0})"
+      },
+      "product_line": {
+        "title": "Mahsulot qatorini o'zgartirish",
+        "barcode": "Shtrixkod: {0}",
+        "id_missing": "Mahsulot ID topilmadi"
+      },
+      "material": {
+        "title_edit": "Xom ashyo qatorini tahrirlash",
+        "title_new": "Yangi xom ashyo qatori",
+        "line_no": "Qator raqami",
+        "raw_material": "Xom ashyo",
+        "id_missing": "Xom ashyo qatorining ID topilmadi"
+      },
+      "raw_picker": {
+        "title": "Xom ashyo tanlash",
+        "search": "Nom yoki kod bo'yicha qidirish",
+        "suggestions": "Takliflar",
+        "not_found": "Xom ashyo topilmadi"
+      }
     }
   }
 }

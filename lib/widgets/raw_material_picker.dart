@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 
 import '../core/raw_material_suggest.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../theme/app_palette.dart';
 
 class RawMaterialPickerResult {
@@ -78,8 +80,10 @@ class _RawMaterialPickerDialogState extends State<_RawMaterialPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final visibleItems = _visibleItems();
-    return AlertDialog(
-      title: const Text('Xom ashyo tanlash'),
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+        title: Text(context.t('permits.detail.raw_picker.title')),
       contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       content: SizedBox(
         width: 440,
@@ -90,17 +94,17 @@ class _RawMaterialPickerDialogState extends State<_RawMaterialPickerDialog> {
             TextField(
               controller: _searchCtrl,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: "Nom yoki kod bo'yicha qidirish",
-                prefixIcon: Icon(Icons.search, size: 20),
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: context.t('permits.detail.raw_picker.search'),
+                prefixIcon: const Icon(Icons.search, size: 20),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
             if (_suggestions.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
-                'Takliflar',
+                context.t('permits.detail.raw_picker.suggestions'),
                 style: TextStyle(
                   color: context.palette.secondaryText,
                   fontSize: 11,
@@ -134,7 +138,7 @@ class _RawMaterialPickerDialogState extends State<_RawMaterialPickerDialog> {
               child: visibleItems.isEmpty
                   ? Center(
                       child: Text(
-                        'Xom ashyo topilmadi',
+                        context.t('permits.detail.raw_picker.not_found'),
                         style: TextStyle(
                           color: context.palette.secondaryText,
                           fontSize: 13,
@@ -174,29 +178,30 @@ class _RawMaterialPickerDialogState extends State<_RawMaterialPickerDialog> {
           ],
         ),
       ),
-      actions: [
-        if (widget.currentId != null)
-          TextButton(
-            onPressed: () => Navigator.pop(
-              context,
-              const RawMaterialPickerResult(null),
+        actions: [
+          if (widget.currentId != null)
+            TextButton(
+              onPressed: () => Navigator.pop(
+                context,
+                const RawMaterialPickerResult(null),
+              ),
+              child: Text(context.t('permits.detail.action.unlink')),
             ),
-            child: const Text("Bog'lashni olib tashlash"),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.t('action.cancel')),
           ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Bekor'),
-        ),
-        ElevatedButton(
-          onPressed: _selectedId == null
-              ? null
-              : () => Navigator.pop(
-                    context,
-                    RawMaterialPickerResult(_selectedId),
-                  ),
-          child: const Text('Tanlash'),
-        ),
-      ],
+          ElevatedButton(
+            onPressed: _selectedId == null
+                ? null
+                : () => Navigator.pop(
+                      context,
+                      RawMaterialPickerResult(_selectedId),
+                    ),
+            child: Text(context.t('permits.detail.action.select')),
+          ),
+        ],
+      ),
     );
   }
 }

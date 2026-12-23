@@ -9,6 +9,8 @@ import '../core/permit_header_form.dart';
 import '../core/permit_lines.dart';
 import '../core/permit_materials_view.dart';
 import '../core/permit_status.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../models/product.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
@@ -16,6 +18,14 @@ import '../utils/date_format.dart';
 import '../widgets/app_card.dart';
 import '../widgets/permit_material_dialog.dart';
 import '../widgets/raw_material_picker.dart';
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
+}
 
 class PermitDetailScreen extends StatefulWidget {
   final int permitId;
@@ -47,6 +57,25 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     _ensureProducts();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = LangController.instance;
+    lang.removeListener(_onLangChanged);
+    lang.addListener(_onLangChanged);
+  }
+
+  void _onLangChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    LangController.instance.removeListener(_onLangChanged);
+    super.dispose();
+  }
+
   Future<void> _load({bool showLoader = true}) async {
     setState(() {
       if (showLoader) _isLoading = true;
@@ -66,7 +95,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         _isLoading = false;
         _error = message;
       });
-      _showError(message);
+      _showError(_fill(context.t('permits.detail.msg.error'), [message]));
     }
   }
 
@@ -86,7 +115,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       setState(() => _rawMaterialsCatalog = catalog);
       return catalog;
     } catch (e) {
-      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      _showError(
+        _fill(context.t('permits.detail.msg.error'),
+            [ApiErrorMessage.exceptionFromError(e).message]),
+      );
       return null;
     }
   }
@@ -108,7 +140,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       return products;
     } catch (e) {
       _productsRequest = null;
-      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      _showError(
+        _fill(context.t('permits.detail.msg.error'),
+            [ApiErrorMessage.exceptionFromError(e).message]),
+      );
       return null;
     }
   }
@@ -230,7 +265,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
 
     final materialId = _asInt(material['id']);
     if (materialId == null) {
-      _showError('Xom ashyo qatorining ID topilmadi');
+      _showError(context.t('permits.detail.material.id_missing'));
       return;
     }
 
@@ -243,7 +278,11 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       );
       await _load(showLoader: false);
     } catch (e) {
-      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      if (!mounted) return;
+      _showError(
+        _fill(context.t('permits.detail.msg.error'),
+            [ApiErrorMessage.exceptionFromError(e).message]),
+      );
     } finally {
       if (mounted) setState(() => _materialBusy = false);
     }
@@ -257,23 +296,28 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     final name = _text(material['name']);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Qatorni o'chirish"),
-        content: Text("$name qatori o'chiriladi."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Bekor'),
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (dctx, _) => AlertDialog(
+          title: Text(dctx.t('permits.detail.delete.title')),
+          content: Text(
+            _fill(dctx.t('permits.detail.delete.material_message'), [name]),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: context.palette.danger,
-              foregroundColor: context.palette.surface,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dctx, false),
+              child: Text(dctx.t('action.cancel')),
             ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text("O'chirish"),
-          ),
-        ],
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: context.palette.danger,
+                foregroundColor: context.palette.surface,
+              ),
+              onPressed: () => Navigator.pop(dctx, true),
+              child: Text(dctx.t('action.delete')),
+            ),
+          ],
+        ),
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -283,7 +327,11 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       await _api.deletePermitMaterial(widget.permitId, materialId);
       await _load(showLoader: false);
     } catch (e) {
-      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      if (!mounted) return;
+      _showError(
+        _fill(context.t('permits.detail.msg.error'),
+            [ApiErrorMessage.exceptionFromError(e).message]),
+      );
     } finally {
       if (mounted) setState(() => _materialBusy = false);
     }
@@ -320,27 +368,31 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         _list(_permit?['products']),
         lineId,
       );
+      final lineName = _text(line['line_name']);
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text("Qatorni o'chirish"),
-          content: Text(
-            lineDeleteMessage(_text(line['line_name']), linkedProducts),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Bekor'),
+        builder: (ctx) => ListenableBuilder(
+          listenable: LangController.instance,
+          builder: (dctx, _) => AlertDialog(
+            title: Text(dctx.t('permits.detail.delete.title')),
+            content: Text(
+              _lineDeleteMessage(dctx, lineName, linkedProducts),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.palette.danger,
-                foregroundColor: context.palette.surface,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dctx, false),
+                child: Text(dctx.t('action.cancel')),
               ),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text("O'chirish"),
-            ),
-          ],
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.palette.danger,
+                  foregroundColor: context.palette.surface,
+                ),
+                onPressed: () => Navigator.pop(dctx, true),
+                child: Text(dctx.t('action.delete')),
+              ),
+            ],
+          ),
         ),
       );
       if (confirmed != true || !mounted) return;
@@ -348,7 +400,11 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       await _api.deletePermitLine(widget.permitId, lineId);
       await _load(showLoader: false);
     } catch (e) {
-      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      if (!mounted) return;
+      _showError(
+        _fill(context.t('permits.detail.msg.error'),
+            [ApiErrorMessage.exceptionFromError(e).message]),
+      );
     } finally {
       if (mounted) setState(() => _lineBusy = false);
     }
@@ -391,8 +447,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   Future<void> _showBulkResult(BulkAddResult result) async {
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Qo'shish natijasi"),
+      builder: (ctx) => ListenableBuilder(
+        listenable: LangController.instance,
+        builder: (dctx, _) => AlertDialog(
+          title: Text(dctx.t('permits.detail.bulk.title')),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -400,7 +458,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                result.summary,
+                _fill(dctx.t('permits.detail.bulk.summary'),
+                    ['${result.added}', '${result.failed}']),
                 style: TextStyle(
                   color: context.palette.primaryText,
                   fontSize: 14,
@@ -410,7 +469,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               if (result.errors.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
-                  'Xatolar:',
+                  dctx.t('permits.detail.bulk.errors'),
                   style: TextStyle(
                     color: context.palette.secondaryText,
                     fontSize: 11,
@@ -443,12 +502,13 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Yopish'),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dctx),
+              child: Text(dctx.t('action.close')),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -486,25 +546,31 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       final label = name.isEmpty ? barcode : '$name ($barcode)';
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text("Mahsulotni o'chirish"),
-          content: Text(
-            label.isEmpty ? "Mahsulot o'chiriladi." : "$label o'chiriladi.",
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Bekor'),
+        builder: (ctx) => ListenableBuilder(
+          listenable: LangController.instance,
+          builder: (dctx, _) => AlertDialog(
+            title: Text(dctx.t('permits.detail.delete.product_title')),
+            content: Text(
+              label.isEmpty
+                  ? dctx.t('permits.detail.delete.product_message_empty')
+                  : _fill(dctx.t('permits.detail.delete.product_message'),
+                      [label]),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: context.palette.danger,
-                foregroundColor: context.palette.surface,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dctx, false),
+                child: Text(dctx.t('action.cancel')),
               ),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text("O'chirish"),
-            ),
-          ],
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.palette.danger,
+                  foregroundColor: context.palette.surface,
+                ),
+                onPressed: () => Navigator.pop(dctx, true),
+                child: Text(dctx.t('action.delete')),
+              ),
+            ],
+          ),
         ),
       );
       if (confirmed != true || !mounted) return;
@@ -512,7 +578,11 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       await _api.deletePermitProduct(widget.permitId, productId);
       await _load(showLoader: false);
     } catch (e) {
-      _showError(ApiErrorMessage.exceptionFromError(e).message);
+      if (!mounted) return;
+      _showError(
+        _fill(context.t('permits.detail.msg.error'),
+            [ApiErrorMessage.exceptionFromError(e).message]),
+      );
     } finally {
       if (mounted) setState(() => _productBusy = false);
     }
@@ -528,12 +598,15 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         foregroundColor: context.palette.primaryText,
         title: Text(
           permit == null
-              ? 'Ruxsatnoma'
-              : 'Ruxsatnoma ${_text(permit['permit_number'])}',
+              ? context.t('permits.detail.title')
+              : _fill(
+                  context.t('permits.detail.title_number'),
+                  [_text(permit['permit_number'])],
+                ),
         ),
         actions: [
           IconButton(
-            tooltip: 'Yangilash',
+            tooltip: context.t('permits.detail.tooltip.refresh'),
             onPressed: _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -560,11 +633,15 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         children: [
           Icon(Icons.error_outline, size: 48, color: context.palette.danger),
           const SizedBox(height: 12),
-          Text(_error ?? "Xatolik yuz berdi"),
+          Text(
+            _error == null
+                ? context.t('permits.detail.error.generic')
+                : _fill(context.t('permits.detail.msg.error'), [_error!]),
+          ),
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: _load,
-            child: const Text('Qayta urinish'),
+            child: Text(context.t('permits.detail.action.retry')),
           ),
         ],
       ),
@@ -589,7 +666,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         _headerCard(permit),
         const SizedBox(height: 16),
         _section(
-          title: 'Ruxsatnoma qatorlari',
+          title: context.t('permits.detail.section.lines'),
           count: lines.length,
           trailing: FilledButton.tonal(
             onPressed: _lineBusy ? null : () => _openLineDialog(),
@@ -601,20 +678,24 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            child: const Text('+ Qator'),
+            child: Text(context.t('permits.detail.action.add_line')),
           ),
-          child:
-              lines.isEmpty ? _emptyRow("Qatorlar yo'q") : _linesTable(lines),
+          child: lines.isEmpty
+              ? _emptyRow(context.t('permits.detail.empty.lines'))
+              : _linesTable(lines),
         ),
         const SizedBox(height: 16),
         _section(
-          title: 'Xom ashyo qatorlari',
+          title: context.t('permits.detail.section.materials'),
           count: materials.length,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                "Bog'lanmagan: $unlinkedCount / ${materials.length}",
+                _fill(
+                  context.t('permits.detail.materials.unlinked'),
+                  ['$unlinkedCount', '${materials.length}'],
+                ),
                 style: TextStyle(
                   color: context.palette.secondaryText,
                   fontSize: 11,
@@ -623,7 +704,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               ),
               const SizedBox(width: 10),
               FilterChip(
-                label: const Text("Bog'lanmaganlar"),
+                label: Text(context.t('permits.detail.materials.only_unlinked')),
                 selected: _onlyUnlinked,
                 onSelected: _materialBusy
                     ? null
@@ -640,21 +721,21 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                child: const Text('+ Qator'),
+                child: Text(context.t('permits.detail.action.add_line')),
               ),
             ],
           ),
           child: visibleMaterials.isEmpty
               ? _emptyRow(
                   _onlyUnlinked
-                      ? "Bog'lanmagan xom ashyo yo'q"
-                      : "Xom ashyolar yo'q",
+                      ? context.t('permits.detail.empty.unlinked_materials')
+                      : context.t('permits.detail.empty.materials'),
                 )
               : _materialsTable(visibleMaterials),
         ),
         const SizedBox(height: 16),
         _section(
-          title: 'Mahsulotlar',
+          title: context.t('permits.detail.section.products'),
           count: products.length,
           trailing: FilledButton.tonal(
             onPressed: _productBusy ? null : _openAddProducts,
@@ -666,10 +747,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            child: const Text('+ Mahsulot'),
+            child: Text(context.t('permits.detail.action.add_product')),
           ),
           child: products.isEmpty
-              ? _emptyRow("Mahsulotlar yo'q")
+              ? _emptyRow(context.t('permits.detail.empty.products'))
               : _productsTable(products, lines),
         ),
       ],
@@ -688,7 +769,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Ruxsatnoma ${_text(permit['permit_number'])}',
+                  _fill(
+                    context.t('permits.detail.title_number'),
+                    [_text(permit['permit_number'])],
+                  ),
                   style: TextStyle(
                     color: context.palette.primaryText,
                     fontSize: 18,
@@ -701,7 +785,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               TextButton.icon(
                 onPressed: _headerBusy ? null : _openHeaderDialog,
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Tahrirlash'),
+                label: Text(context.t('permits.detail.action.edit')),
               ),
             ],
           ),
@@ -710,10 +794,18 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             spacing: 24,
             runSpacing: 10,
             children: [
-              _info('Sana', _dateText(permit['permit_date'])),
-              _info('Amal qiladi', _dateText(permit['valid_until'])),
-              if (contracts.isNotEmpty) _info('Shartnomalar', contracts),
-              if (notes.isNotEmpty) _info('Izoh', notes),
+              _info(
+                context.t('permits.detail.info.date'),
+                _dateText(permit['permit_date']),
+              ),
+              _info(
+                context.t('permits.detail.info.valid_until'),
+                _dateText(permit['valid_until']),
+              ),
+              if (contracts.isNotEmpty)
+                _info(context.t('permits.detail.info.contracts'), contracts),
+              if (notes.isNotEmpty)
+                _info(context.t('permits.detail.info.notes'), notes),
             ],
           ),
         ],
@@ -798,7 +890,14 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     return Column(
       children: [
         _tableHeader(
-          const ['Nomi', 'TN VED', 'Dona', 'Netto, kg', 'USD', 'Amallar'],
+          [
+            context.t('permits.detail.field.name'),
+            context.t('permits.detail.field.tnved'),
+            context.t('permits.detail.field.qty'),
+            context.t('permits.detail.field.net_kg'),
+            context.t('permits.detail.field.usd'),
+            context.t('permits.detail.column.actions'),
+          ],
           flex,
         ),
         for (var i = 0; i < lines.length; i++) ...[
@@ -824,7 +923,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Tahrirlash',
+          tooltip: context.t('permits.detail.action.edit'),
           onPressed: _lineBusy ? null : () => _openLineDialog(line),
           icon: const Icon(Icons.edit_outlined, size: 18),
           visualDensity: VisualDensity.compact,
@@ -832,7 +931,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           padding: const EdgeInsets.all(6),
         ),
         IconButton(
-          tooltip: "O'chirish",
+          tooltip: context.t('action.delete'),
           onPressed: _lineBusy ? null : () => _confirmDeleteLine(line),
           icon: Icon(
             Icons.delete_outline,
@@ -852,7 +951,14 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     return Column(
       children: [
         _tableHeader(
-          const ['№', 'Nomi', "Bo'lim", 'Netto, kg', 'Holat', 'Amallar'],
+          [
+            '№',
+            context.t('permits.detail.field.name'),
+            context.t('permits.detail.column.section'),
+            context.t('permits.detail.field.net_kg'),
+            context.t('permits.detail.column.status'),
+            context.t('permits.detail.column.actions'),
+          ],
           flex,
         ),
         for (var i = 0; i < materials.length; i++) ...[
@@ -891,10 +997,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            child: const Text("Bog'lash"),
+            child: Text(context.t('permits.detail.action.link')),
           ),
         IconButton(
-          tooltip: 'Tahrirlash',
+          tooltip: context.t('permits.detail.action.edit'),
           onPressed: _materialBusy ? null : () => _openMaterialDialog(material),
           icon: const Icon(Icons.edit_outlined, size: 18),
           visualDensity: VisualDensity.compact,
@@ -902,7 +1008,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           padding: const EdgeInsets.all(6),
         ),
         IconButton(
-          tooltip: "O'chirish",
+          tooltip: context.t('action.delete'),
           onPressed:
               _materialBusy ? null : () => _confirmDeleteMaterial(material),
           icon: Icon(
@@ -934,7 +1040,13 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     return Column(
       children: [
         _tableHeader(
-          const ['Shtrixkod', 'Nomi', 'TN VED', 'Qator', 'Amallar'],
+          [
+            context.t('permits.detail.column.barcode'),
+            context.t('permits.detail.field.name'),
+            context.t('permits.detail.field.tnved'),
+            context.t('permits.detail.field.line'),
+            context.t('permits.detail.column.actions'),
+          ],
           flex,
         ),
         for (var i = 0; i < products.length; i++) ...[
@@ -984,7 +1096,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       return _cell(value);
     }
     return Tooltip(
-      message: "TN VED noto'g'ri yoki kiritilmagan (10 xonali raqam)",
+      message: context.t('permits.detail.tooltip.tnved_invalid'),
       child: Text(
         value.isEmpty ? '-' : value,
         maxLines: 2,
@@ -999,7 +1111,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: "Qatorni o'zgartirish",
+          tooltip: context.t('permits.detail.action.change_line'),
           onPressed: _productBusy ? null : () => _openEditProduct(product),
           icon: const Icon(Icons.edit_outlined, size: 18),
           visualDensity: VisualDensity.compact,
@@ -1007,7 +1119,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           padding: const EdgeInsets.all(6),
         ),
         IconButton(
-          tooltip: "O'chirish",
+          tooltip: context.t('action.delete'),
           onPressed:
               _productBusy ? null : () => _confirmDeleteProduct(product),
           icon: Icon(
@@ -1069,7 +1181,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
 
   String _lineLabel(dynamic lineId, Map<int, String> lineNames) {
     final id = _asInt(lineId);
-    if (id == null) return "Qatorga bog'lanmagan";
+    if (id == null) return context.t('permits.detail.label.line_unlinked');
     final name = lineNames[id];
     if (name == null || name.isEmpty) return '-';
     return name;
@@ -1086,7 +1198,9 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
-          linked ? "Bog'langan" : "Bog'lanmagan",
+          linked
+              ? context.t('permits.detail.badge.linked')
+              : context.t('permits.detail.badge.unlinked'),
           style: TextStyle(
             color: color,
             fontSize: 10,
@@ -1115,7 +1229,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
           ),
           const SizedBox(width: 5),
           Text(
-            _statusLabel(status),
+            _statusLabel(status, context),
             style: TextStyle(
               color: color,
               fontSize: 10,
@@ -1224,8 +1338,10 @@ class _PermitHeaderDialogState extends State<_PermitHeaderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Sarlavhani tahrirlash'),
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+        title: Text(context.t('permits.detail.header.title')),
       content: SizedBox(
         width: 480,
         child: Form(
@@ -1239,44 +1355,71 @@ class _PermitHeaderDialogState extends State<_PermitHeaderDialog> {
                 TextFormField(
                   controller: _numberCtrl,
                   enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'Ruxsatnoma raqami *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t('permits.detail.header.number'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
-                  validator: validatePermitNumber,
+                  validator: (value) {
+                    final error = validatePermitNumber(value);
+                    if (error == null) return null;
+                    return context
+                        .t('permits.detail.validation.number_required');
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _permitDateCtrl,
                   enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'Sana (YYYY-MM-DD) *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t('permits.detail.header.date'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
-                  validator: validatePermitDate,
+                  validator: (value) {
+                    final error = validatePermitDate(value);
+                    if (error == null) return null;
+                    final text = (value ?? '').trim();
+                    return context.t(
+                      text.isEmpty
+                          ? 'permits.detail.validation.date_required'
+                          : 'permits.detail.validation.date_invalid',
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _validUntilCtrl,
                   enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'Amal qilish muddati (YYYY-MM-DD)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        context.t('permits.detail.header.valid_until'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
-                  validator: (value) =>
-                      validateValidUntil(value, _permitDateCtrl.text),
+                  validator: (value) {
+                    final error =
+                        validateValidUntil(value, _permitDateCtrl.text);
+                    if (error == null) return null;
+                    if (validateValidUntil(value, null) != null) {
+                      return context.t(
+                        'permits.detail.validation.valid_until_invalid',
+                      );
+                    }
+                    return context.t(
+                      'permits.detail.validation.valid_until_before',
+                    );
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _contractsCtrl,
                   enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'Shartnomalar',
-                    helperText: "Vergul bilan ajratilgan ro'yxat",
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t('permits.detail.info.contracts'),
+                    helperText:
+                        context.t('permits.detail.header.contracts_hint'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -1286,9 +1429,9 @@ class _PermitHeaderDialogState extends State<_PermitHeaderDialog> {
                   enabled: !_saving,
                   minLines: 2,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Izoh',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t('permits.detail.info.notes'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -1314,29 +1457,31 @@ class _PermitHeaderDialogState extends State<_PermitHeaderDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Bekor'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: context.palette.accent,
-            foregroundColor: context.palette.onAccent,
+        actions: [
+          TextButton(
+            onPressed:
+                _saving ? null : () => Navigator.pop(context, false),
+            child: Text(context.t('action.cancel')),
           ),
-          onPressed: _saving ? null : _submit,
-          child: _saving
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.palette.onAccent,
-                  ),
-                )
-              : const Text('Saqlash'),
-        ),
-      ],
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.palette.accent,
+              foregroundColor: context.palette.onAccent,
+            ),
+            onPressed: _saving ? null : _submit,
+            child: _saving
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.palette.onAccent,
+                    ),
+                  )
+                : Text(context.t('action.save')),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1438,8 +1583,14 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(_editing ? 'Qatorni tahrirlash' : 'Yangi qator'),
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+        title: Text(
+          _editing
+              ? context.t('permits.detail.line.title_edit')
+              : context.t('permits.detail.line.title_new'),
+        ),
       content: SizedBox(
         width: 480,
         child: Form(
@@ -1452,14 +1603,15 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
                 TextFormField(
                   controller: _nameCtrl,
                   enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'Nomi *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        context.t('permits.detail.field.name_required'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return 'Majburiy';
+                      return context.t('permits.validation.required');
                     }
                     return null;
                   },
@@ -1468,9 +1620,9 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
                 TextFormField(
                   controller: _tnvedCtrl,
                   enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'TN VED',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t('permits.detail.field.tnved'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -1483,12 +1635,13 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
                         controller: _qtyCtrl,
                         enabled: !_saving,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Dona',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.t('permits.detail.field.qty'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: _validateQtyPcs,
+                        validator: (value) =>
+                            _validateQtyPcs(context, value),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1499,12 +1652,14 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Netto, kg',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText:
+                              context.t('permits.detail.field.net_kg'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: _validateNonNegativeNumber,
+                        validator: (value) =>
+                            _validateNonNegativeNumber(context, value),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -1515,12 +1670,14 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Qiymat, USD',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText:
+                              context.t('permits.detail.field.value_usd'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: _validateNonNegativeNumber,
+                        validator: (value) =>
+                            _validateNonNegativeNumber(context, value),
                       ),
                     ),
                   ],
@@ -1547,29 +1704,35 @@ class _PermitLineDialogState extends State<_PermitLineDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Bekor'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: context.palette.accent,
-            foregroundColor: context.palette.onAccent,
+        actions: [
+          TextButton(
+            onPressed:
+                _saving ? null : () => Navigator.pop(context, false),
+            child: Text(context.t('action.cancel')),
           ),
-          onPressed: _saving ? null : _submit,
-          child: _saving
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.palette.onAccent,
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.palette.accent,
+              foregroundColor: context.palette.onAccent,
+            ),
+            onPressed: _saving ? null : _submit,
+            child: _saving
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.palette.onAccent,
+                    ),
+                  )
+                : Text(
+                    _editing
+                        ? context.t('action.save')
+                        : context.t('action.add'),
                   ),
-                )
-              : Text(_editing ? 'Saqlash' : "Qo'shish"),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1661,8 +1824,10 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
   @override
   Widget build(BuildContext context) {
     final visible = _visibleProducts();
-    return AlertDialog(
-      title: const Text("Mahsulot qo'shish"),
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+        title: Text(context.t('permits.detail.product_picker.title')),
       content: SizedBox(
         width: 560,
         child: Column(
@@ -1673,10 +1838,10 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
               controller: _searchCtrl,
               enabled: !_saving,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: "Nom yoki shtrixkod bo'yicha qidirish",
-                prefixIcon: Icon(Icons.search, size: 20),
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: context.t('permits.detail.product_picker.search'),
+                prefixIcon: const Icon(Icons.search, size: 20),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -1686,7 +1851,7 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
               child: visible.isEmpty
                   ? Center(
                       child: Text(
-                        'Mahsulot topilmadi',
+                        context.t('permits.detail.product_picker.not_found'),
                         style: TextStyle(
                           color: context.palette.secondaryText,
                           fontSize: 13,
@@ -1714,11 +1879,24 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
                           ),
                           subtitle: Text(
                             existing
-                                ? "${product.barcode} - allaqachon "
-                                    "qo'shilgan, TN VED: "
-                                    "${_tnvedText(product.tnved)}"
-                                : "${product.barcode} - TN VED: "
-                                    "${_tnvedText(product.tnved)}",
+                                ? _fill(
+                                    context.t(
+                                      'permits.detail.product_picker.already_added',
+                                    ),
+                                    [
+                                      product.barcode,
+                                      _tnvedText(product.tnved),
+                                    ],
+                                  )
+                                : _fill(
+                                    context.t(
+                                      'permits.detail.product_picker.subtitle',
+                                    ),
+                                    [
+                                      product.barcode,
+                                      _tnvedText(product.tnved),
+                                    ],
+                                  ),
                           ),
                         );
                       },
@@ -1727,19 +1905,19 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
             const SizedBox(height: 10),
             DropdownButtonFormField<int>(
               initialValue: _lineChoice,
-              decoration: const InputDecoration(
-                labelText: 'Qator',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.t('permits.detail.field.line'),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
-              items: _lineDropdownItems(widget.lines),
+              items: _lineDropdownItems(context, widget.lines),
               onChanged: _saving
                   ? null
                   : (value) => setState(() => _lineChoice = value ?? 0),
             ),
             const SizedBox(height: 4),
             Text(
-              "Qator tanlanmasa, mahsulot qatorsiz qo'shiladi",
+              context.t('permits.detail.product_picker.line_hint'),
               style: TextStyle(
                 color: context.palette.secondaryText,
                 fontSize: 11,
@@ -1748,29 +1926,35 @@ class _ProductPickerDialogState extends State<_ProductPickerDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('Bekor'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: context.palette.accent,
-            foregroundColor: context.palette.onAccent,
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text(context.t('action.cancel')),
           ),
-          onPressed: _saving || _selected.isEmpty ? null : _submit,
-          child: _saving
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.palette.onAccent,
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.palette.accent,
+              foregroundColor: context.palette.onAccent,
+            ),
+            onPressed: _saving || _selected.isEmpty ? null : _submit,
+            child: _saving
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.palette.onAccent,
+                    ),
+                  )
+                : Text(
+                    _fill(
+                      context.t('permits.detail.product_picker.submit'),
+                      ['${_selected.length}'],
+                    ),
                   ),
-                )
-              : Text("Qo'shish (${_selected.length})"),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1810,7 +1994,10 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
     if (_saving) return;
     final productId = _asInt(widget.product['id']);
     if (productId == null) {
-      setState(() => _errorText = 'Mahsulot ID topilmadi');
+      setState(
+        () => _errorText =
+            context.t('permits.detail.product_line.id_missing'),
+      );
       return;
     }
 
@@ -1836,8 +2023,10 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text("Mahsulot qatorini o'zgartirish"),
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+        title: Text(context.t('permits.detail.product_line.title')),
       content: SizedBox(
         width: 420,
         child: Column(
@@ -1845,7 +2034,10 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Shtrixkod: ${_text(widget.product['product_barcode'])}',
+              _fill(
+                context.t('permits.detail.product_line.barcode'),
+                [_text(widget.product['product_barcode'])],
+              ),
               style: TextStyle(
                 color: context.palette.secondaryText,
                 fontSize: 12,
@@ -1854,12 +2046,12 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               initialValue: _lineChoice,
-              decoration: const InputDecoration(
-                labelText: 'Qator',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.t('permits.detail.field.line'),
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
-              items: _lineDropdownItems(widget.lines),
+              items: _lineDropdownItems(context, widget.lines),
               onChanged: _saving
                   ? null
                   : (value) => setState(() => _lineChoice = value ?? 0),
@@ -1884,40 +2076,43 @@ class _ProductLineDialogState extends State<_ProductLineDialog> {
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Bekor'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: context.palette.accent,
-            foregroundColor: context.palette.onAccent,
+        actions: [
+          TextButton(
+            onPressed:
+                _saving ? null : () => Navigator.pop(context, false),
+            child: Text(context.t('action.cancel')),
           ),
-          onPressed: _saving ? null : _submit,
-          child: _saving
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.palette.onAccent,
-                  ),
-                )
-              : const Text('Saqlash'),
-        ),
-      ],
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.palette.accent,
+              foregroundColor: context.palette.onAccent,
+            ),
+            onPressed: _saving ? null : _submit,
+            child: _saving
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.palette.onAccent,
+                    ),
+                  )
+                : Text(context.t('action.save')),
+          ),
+        ],
+      ),
     );
   }
 }
 
 List<DropdownMenuItem<int>> _lineDropdownItems(
+  BuildContext context,
   List<Map<String, dynamic>> lines,
 ) {
   final items = <DropdownMenuItem<int>>[
-    const DropdownMenuItem<int>(
+    DropdownMenuItem<int>(
       value: 0,
-      child: Text("Qatorga bog'lanmagan"),
+      child: Text(context.t('permits.detail.label.line_unlinked')),
     ),
   ];
   for (final line in lines) {
@@ -1943,20 +2138,22 @@ bool _hasLine(List<Map<String, dynamic>> lines, int lineId) {
   return false;
 }
 
-String? _validateQtyPcs(String? value) {
+String? _validateQtyPcs(BuildContext context, String? value) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return null;
   final parsed = int.tryParse(text);
-  if (parsed == null || parsed < 0) return '0 yoki undan katta butun son';
+  if (parsed == null || parsed < 0) {
+    return context.t('permits.detail.validation.qty_pcs');
+  }
   return null;
 }
 
-String? _validateNonNegativeNumber(String? value) {
+String? _validateNonNegativeNumber(BuildContext context, String? value) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return null;
   final parsed = double.tryParse(text);
   if (parsed == null || !parsed.isFinite || parsed < 0) {
-    return '0 yoki undan katta son';
+    return context.t('permits.detail.validation.non_negative');
   }
   return null;
 }
@@ -2035,16 +2232,38 @@ List<Map<String, dynamic>> _list(dynamic value) {
       .toList();
 }
 
-String _statusLabel(PermitStatus status) {
+String _lineDeleteMessage(
+  BuildContext context,
+  String lineName,
+  int linkedProducts,
+) {
+  final name = lineName.trim();
+  if (name.isEmpty) {
+    return linkedProducts <= 0
+        ? context.t('permits.detail.delete.line_message_plain')
+        : _fill(
+            context.t('permits.detail.delete.line_linked_plain'),
+            ['$linkedProducts'],
+          );
+  }
+  return linkedProducts <= 0
+      ? _fill(context.t('permits.detail.delete.line_message'), [name])
+      : _fill(
+          context.t('permits.detail.delete.line_linked'),
+          [name, '$linkedProducts'],
+        );
+}
+
+String _statusLabel(PermitStatus status, BuildContext context) {
   switch (status) {
     case PermitStatus.expired:
-      return 'Muddati tugagan';
+      return context.t('permits.status.expired');
     case PermitStatus.soon:
-      return 'Tez tugaydi';
+      return context.t('permits.status.soon');
     case PermitStatus.active:
-      return 'Faol';
+      return context.t('permits.status.active');
     case PermitStatus.unknown:
-      return "Sana yo'q";
+      return context.t('permits.status.unknown');
   }
 }
 

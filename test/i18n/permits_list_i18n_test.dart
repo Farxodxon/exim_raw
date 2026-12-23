@@ -50,7 +50,7 @@ void main() {
     expect(find.text('Ruxsatnoma P-001'), findsOneWidget);
     expect(find.text('Sana: 01.01.2026'), findsOneWidget);
     expect(find.text('Amal qiladi: 01.01.2099'), findsOneWidget);
-    expect(find.text('2 qator / 3 xom ashyo / 4 mahsulot'), findsOneWidget);
+    expect(find.text('Qatorlar: 2 / Xom ashyo: 3 / Mahsulot: 4'), findsOneWidget);
     expect(find.text('Faol'), findsOneWidget);
     expect(find.text('Muddati tugagan'), findsOneWidget);
     expect(find.text("Sana yo'q"), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
         findsOneWidget);
     expect(
         find.text(
-            '2 \u0441\u0442\u0440\u043e\u043a / 3 \u0441\u044b\u0440\u044c\u044f / 4 \u043f\u0440\u043e\u0434\u0443\u043a\u0446\u0438\u0438'),
+            '\u0421\u0442\u0440\u043e\u043a\u0438: 2 / \u0421\u044b\u0440\u044c\u0451: 3 / \u041f\u0440\u043e\u0434\u0443\u043a\u0446\u0438\u044f: 4'),
         findsOneWidget);
     expect(find.text('\u0410\u043a\u0442\u0438\u0432\u043d\u043e'),
         findsOneWidget);
@@ -96,7 +96,7 @@ void main() {
     expect(find.text('Permit P-001'), findsOneWidget);
     expect(find.text('Date: 01.01.2026'), findsOneWidget);
     expect(find.text('Valid until: 01.01.2099'), findsOneWidget);
-    expect(find.text('2 lines / 3 materials / 4 products'), findsOneWidget);
+    expect(find.text('Lines: 2 / Materials: 3 / Products: 4'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
     expect(find.text('Expired'), findsOneWidget);
     expect(find.text('No date'), findsOneWidget);

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/api_error_message.dart';
 import '../core/permit_material_section.dart';
+import '../i18n/app_lang.dart';
+import '../i18n/translate.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
 import 'raw_material_picker.dart';
@@ -157,12 +159,14 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
       widget.catalog,
       _rawMaterialId,
     );
-    return AlertDialog(
-      title: Text(
-        _editing
-            ? 'Xom ashyo qatorini tahrirlash'
-            : 'Yangi xom ashyo qatori',
-      ),
+    return ListenableBuilder(
+      listenable: LangController.instance,
+      builder: (context, _) => AlertDialog(
+        title: Text(
+          _editing
+              ? context.t('permits.detail.material.title_edit')
+              : context.t('permits.detail.material.title_new'),
+        ),
       content: SizedBox(
         width: 460,
         child: Form(
@@ -181,12 +185,14 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                         controller: _lineNoCtrl,
                         enabled: !_saving,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Qator raqami',
+                        decoration: InputDecoration(
+                          labelText:
+                              context.t('permits.detail.material.line_no'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: _validateLineNo,
+                        validator: (value) =>
+                            _validateLineNo(context, value),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -194,14 +200,16 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                       child: TextFormField(
                         controller: _nameCtrl,
                         enabled: !_saving,
-                        decoration: const InputDecoration(
-                          labelText: 'Nomi *',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context
+                              .t('permits.detail.field.name_required'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
-                            return 'Majburiy';
+                            return context
+                                .t('permits.validation.required');
                           }
                           return null;
                         },
@@ -213,9 +221,9 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                 TextFormField(
                   controller: _tnvedCtrl,
                   enabled: !_saving,
-                  decoration: const InputDecoration(
-                    labelText: 'TN VED',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.t('permits.detail.field.tnved'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                 ),
@@ -230,12 +238,14 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Netto, kg',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText:
+                              context.t('permits.detail.field.net_kg'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: _validateNonNegative,
+                        validator: (value) =>
+                            _validateNonNegative(context, value),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -246,21 +256,24 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Qiymat, USD',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText:
+                              context.t('permits.detail.field.value_usd'),
+                          border: const OutlineInputBorder(),
                           isDense: true,
                         ),
-                        validator: _validateNonNegative,
+                        validator: (value) =>
+                            _validateNonNegative(context, value),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Xom ashyo',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText:
+                        context.t('permits.detail.material.raw_material'),
+                    border: const OutlineInputBorder(),
                     isDense: true,
                   ),
                   child: Row(
@@ -269,7 +282,8 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                         child: Text(
                           rawMaterialName ??
                               (_rawMaterialId == null
-                                  ? "Bog'lanmagan"
+                                  ? context
+                                      .t('permits.detail.badge.unlinked')
                                   : '#$_rawMaterialId'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -283,7 +297,7 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                       ),
                       if (_rawMaterialId != null)
                         IconButton(
-                          tooltip: "Bog'lashni olib tashlash",
+                          tooltip: context.t('permits.detail.action.unlink'),
                           onPressed: _saving
                               ? null
                               : () => setState(() => _rawMaterialId = null),
@@ -295,7 +309,9 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
                       TextButton(
                         onPressed: _saving ? null : _pickRawMaterial,
                         child: Text(
-                          _rawMaterialId == null ? 'Tanlash' : 'Almashtirish',
+                          _rawMaterialId == null
+                              ? context.t('permits.detail.action.select')
+                              : context.t('permits.detail.action.change'),
                         ),
                       ),
                     ],
@@ -324,47 +340,55 @@ class _PermitMaterialDialogState extends State<_PermitMaterialDialog> {
           ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context, false),
-          child: const Text('Bekor'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: context.palette.accent,
-            foregroundColor: context.palette.onAccent,
+        actions: [
+          TextButton(
+            onPressed:
+                _saving ? null : () => Navigator.pop(context, false),
+            child: Text(context.t('action.cancel')),
           ),
-          onPressed: _saving ? null : _submit,
-          child: _saving
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.palette.onAccent,
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.palette.accent,
+              foregroundColor: context.palette.onAccent,
+            ),
+            onPressed: _saving ? null : _submit,
+            child: _saving
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: context.palette.onAccent,
+                    ),
+                  )
+                : Text(
+                    _editing
+                        ? context.t('action.save')
+                        : context.t('action.add'),
                   ),
-                )
-              : Text(_editing ? 'Saqlash' : "Qo'shish"),
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
 
-String? _validateLineNo(String? value) {
+String? _validateLineNo(BuildContext context, String? value) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return null;
   final parsed = int.tryParse(text);
-  if (parsed == null || parsed <= 0) return 'Musbat butun son';
+  if (parsed == null || parsed <= 0) {
+    return context.t('permits.detail.validation.positive_int');
+  }
   return null;
 }
 
-String? _validateNonNegative(String? value) {
+String? _validateNonNegative(BuildContext context, String? value) {
   final text = (value ?? '').trim();
   if (text.isEmpty) return null;
   final parsed = double.tryParse(text);
   if (parsed == null || !parsed.isFinite || parsed < 0) {
-    return '0 yoki undan katta son';
+    return context.t('permits.detail.validation.non_negative');
   }
   return null;
 }
