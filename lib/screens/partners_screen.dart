@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/partner.dart';
 import '../core/app_shell_controller.dart';
+import '../core/api_error_message.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
 import '../widgets/app_motion.dart';
@@ -93,7 +94,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = ApiErrorMessage.exceptionFromError(e).message;
           _isLoading = false;
         });
       }
@@ -363,7 +364,8 @@ class _PartnersScreenState extends State<PartnersScreen> {
                         _loadPartners();
                       } catch (e) {
                         setS(() => isSaving = false);
-                        _showMsg(_fill(errorTemplate, ['$e']),
+                        _showMsg(
+                            _fill(errorTemplate, [ApiErrorMessage.exceptionFromError(e).message]),
                             isError: true);
                       }
                     },
@@ -412,7 +414,7 @@ class _PartnersScreenState extends State<PartnersScreen> {
       _showMsg(deletedMsg);
       _loadPartners();
     } catch (e) {
-      _showMsg(_fill(errorTemplate, ['$e']), isError: true);
+      _showMsg(_fill(errorTemplate, [ApiErrorMessage.exceptionFromError(e).message]), isError: true);
     }
   }
 

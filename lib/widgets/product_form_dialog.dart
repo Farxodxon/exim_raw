@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/product.dart';
 import '../models/product_category.dart';
 import '../services/api_service.dart';
+import '../core/api_error_message.dart';
 import '../utils/box_volume.dart';
 import '../theme/app_palette.dart';
 import '../i18n/app_lang.dart';
@@ -239,7 +240,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-            context.t('materials.msg.error').replaceFirst('{0}', '$e')),
+            context.t('materials.msg.error').replaceFirst('{0}', ApiErrorMessage.exceptionFromError(e).message)),
         backgroundColor: context.palette.danger,
       ));
       setState(() => saving = false);

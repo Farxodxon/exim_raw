@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/order.dart';
 import '../core/app_shell_controller.dart';
+import '../core/api_error_message.dart';
 import '../i18n/app_lang.dart';
 import '../i18n/translate.dart';
 import 'combined_documents_screen.dart';
@@ -86,7 +87,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        _msgKey('history.error', args: ['$e'], err: true);
+        _msgKey('history.error',
+            args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
       }
     }
   }
@@ -125,7 +127,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
       if (!mounted) return;
       _load();
     } catch (e) {
-      _msgKey('history.error', args: ['$e'], err: true);
+      _msgKey('history.error',
+          args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
     }
   }
 
@@ -157,7 +160,8 @@ class _OrdersHistoryScreenState extends State<OrdersHistoryScreen> {
         materials: materials,
       );
     } catch (e) {
-      _msgKey('history.error', args: ['$e'], err: true);
+      _msgKey('history.error',
+          args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
     }
   }
 
@@ -345,7 +349,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _expenseError = e.toString();
+          _expenseError = ApiErrorMessage.exceptionFromError(e).message;
           _expenseLoading = false;
         });
       }

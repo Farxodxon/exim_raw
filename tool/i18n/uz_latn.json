@@ -68,7 +68,8 @@
     "request_failed": "So'rovni bajarib bo'lmadi",
     "timeout": "So'rov vaqti tugadi. Keyinroq urinib ko'ring",
     "network": "Tarmoq bilan bog'lanib bo'lmadi. Internet aloqangizni tekshiring",
-    "connection": "Server bilan bog'lanishda xato yuz berdi"
+    "connection": "Server bilan bog'lanishda xato yuz berdi",
+    "file_error": "faylni o'qib/saqlab bo'lmadi ({0}), fayl boshqa dasturda ochiq emasligini tekshiring"
   },
   "common": {
     "error": "Xato: {0}"

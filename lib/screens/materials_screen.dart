@@ -209,7 +209,8 @@ class _MaterialsScreenState extends State<MaterialsScreen>
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        _msgKey('materials.msg.error', args: ['$e'], err: true);
+        _msgKey('materials.msg.error',
+            args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
       }
     }
   }
@@ -279,7 +280,8 @@ class _MaterialsScreenState extends State<MaterialsScreen>
       }
     } catch (e) {
       if (mounted) {
-        _msgKey('materials.msg.error', args: ['$e'], err: true);
+        _msgKey('materials.msg.error',
+            args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
       }
     } finally {
       if (mounted) {
@@ -333,7 +335,10 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                   if (ctx.mounted) Navigator.pop(ctx);
                   _loadAll();
                   _msgKey('materials.msg.material_added');
-                } catch (e) { _msgKey('materials.msg.error', args: ['$e'], err: true); }
+                } catch (e) {
+                  _msgKey('materials.msg.error',
+                      args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
+                }
               },
               child: Text(ctx.t('action.add'))),
           ],
@@ -657,7 +662,8 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                                 : 'materials.msg.income_added');
                             _showWarnings(result);
                           } catch (e) {
-                            _msgKey('materials.msg.error', args: ['$e'], err: true);
+                            _msgKey('materials.msg.error',
+                                args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
                           }
                         },
                         child: Text(ctx.t('action.save')),
@@ -1028,7 +1034,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       allProducts = await _api.getProducts();
     } catch (e) {
       if (mounted) {
-        _msgKey('materials.attach.load_products_error', args: ['$e'], err: true);
+        _msgKey('materials.attach.load_products_error',
+            args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
       }
       return;
     }
@@ -1084,7 +1091,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
               categoryOptions = buildCategoryOptions(await _api.getCategoryTree());
               if (categoryOptions.isEmpty) categoriesError = noCategoryText;
             } catch (e) {
-              categoriesError = _fill(loadErrorTemplate, ['$e']);
+              categoriesError = _fill(loadErrorTemplate, [ApiErrorMessage.exceptionFromError(e).message]);
             }
             categoriesLoading = false;
             if (ctx.mounted) setS(() {});
@@ -1102,7 +1109,10 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                     .toSet();
               });
             } catch (e) {
-              if (mounted) _msgKey('materials.attach.load_products_error', args: ['$e'], err: true);
+              if (mounted) {
+                _msgKey('materials.attach.load_products_error',
+                    args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
+              }
             }
           }
 
@@ -1412,7 +1422,10 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                       await _load();
                       if (mounted) _msg(bulkAttachMessage(response, template: context.t('materials.msg.bulk_result')));
                     } catch (e) {
-                      if (mounted) _msgKey('materials.msg.error', args: ['$e'], err: true);
+                      if (mounted) {
+                        _msgKey('materials.msg.error',
+                            args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
+                      }
                     }
                     return;
                   }
@@ -1435,7 +1448,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                   } catch (e) {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text(_fill(context.t('materials.msg.error'), ['$e'])),
+                          content: Text(_fill(
+                              context.t('materials.msg.error'),
+                              [ApiErrorMessage.exceptionFromError(e).message])),
                           backgroundColor: context.palette.danger));
                     }
                   }
@@ -1458,7 +1473,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       _msgKey('materials.msg.grams_updated');
       await _load();
     } catch (e) {
-      _msgKey('materials.msg.error', args: ['$e'], err: true);
+      _msgKey('materials.msg.error',
+          args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
     }
   }
 
@@ -1497,7 +1513,8 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
-        _msgKey('materials.msg.error', args: ['$e'], err: true);
+        _msgKey('materials.msg.error',
+            args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
       }
     } finally {
       if (mounted) {

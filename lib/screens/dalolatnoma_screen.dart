@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:excel/excel.dart' as xls;
 import '../i18n/translate.dart';
+import '../core/api_error_message.dart';
 import '../models/dalolatnoma.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
@@ -75,7 +76,7 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
       });
     } catch (e) {
       setState(() {
-        _error = e.toString();
+        _error = ApiErrorMessage.exceptionFromError(e).message;
         _isLoading = false;
       });
     }
@@ -135,7 +136,7 @@ class _DalolatnomaScreenState extends State<DalolatnomaScreen> {
       if (!mounted) return;
       _showMsg('Excel saqlandi: ${file.path}');
     } catch (e) {
-      _showMsg(tr('common.error').replaceFirst('{0}', '$e'), isError: true);
+      _showMsg(tr('common.error').replaceFirst('{0}', ApiErrorMessage.exceptionFromError(e).message), isError: true);
     } finally {
       if (mounted) setState(() => _generating = false);
     }

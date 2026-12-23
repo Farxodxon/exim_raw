@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:excel/excel.dart' as xls;
 import 'package:path_provider/path_provider.dart';
 import '../i18n/translate.dart';
+import '../core/api_error_message.dart';
 import '../models/dalolatnoma.dart';
 import '../models/tir_data.dart';
 import '../models/invoice_data.dart';
@@ -86,7 +87,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e.toString(); _isLoading = false; });
+      if (mounted) setState(() { _error = ApiErrorMessage.exceptionFromError(e).message; _isLoading = false; });
     }
   }
 
@@ -238,7 +239,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
       if (!mounted) return;
       _showMsg('Excel saqlandi: ${file.path}');
     } catch (e) {
-      _showMsg(tr('common.error').replaceFirst('{0}', '$e'), isError: true);
+      _showMsg(tr('common.error').replaceFirst('{0}', ApiErrorMessage.exceptionFromError(e).message), isError: true);
     } finally {
       if (mounted) setState(() => _generating = false);
     }

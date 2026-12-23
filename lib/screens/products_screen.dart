@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_palette.dart';
 import '../models/product.dart';
 import '../core/app_shell_controller.dart';
+import '../core/api_error_message.dart';
 import '../models/product_category.dart';
 import '../services/api_service.dart';
 import '../widgets/app_motion.dart';
@@ -110,7 +111,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        _showMsg(_fill(context.t('materials.msg.error'), ['$e']),
+        _showMsg(
+            _fill(context.t('materials.msg.error'), [ApiErrorMessage.exceptionFromError(e).message]),
             isError: true);
       }
     }
@@ -191,7 +193,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
       _showMsg(context.t('products.msg.deleted'));
       _loadProducts();
     } catch (e) {
-      _showMsg(_fill(context.t('materials.msg.error'), ['$e']),
+      _showMsg(
+          _fill(context.t('materials.msg.error'), [ApiErrorMessage.exceptionFromError(e).message]),
           isError: true);
     }
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../i18n/translate.dart';
@@ -151,12 +152,39 @@ class ApiErrorMessage {
       return ApiException(tr('api.network'));
     }
     if (error is http.ClientException) {
+      final text = error.message;
+      if (text.contains('SocketException') ||
+          text.contains('Failed host lookup')) {
+        return ApiException(tr('api.network'));
+      }
       return ApiException(tr('api.connection'));
+    }
+    if (error is FileSystemException) {
+      return ApiException(_fileError(error));
     }
     if (error is ApiException) {
       return error;
     }
+    if (error is Exception) {
+      final text = error.toString();
+      const prefix = 'Exception: ';
+      if (text.startsWith(prefix) && text.length > prefix.length) {
+        return ApiException(text.substring(prefix.length));
+      }
+    }
+    debugPrint('ApiErrorMessage: $error');
     return ApiException(tr('api.request_failed'));
+  }
+
+  /// Fayl xatosida faqat fayl nomini ko'rsatadi (to'liq yo'lni emas).
+  static String _fileError(FileSystemException error) {
+    final path = error.path ?? '';
+    final name = path.replaceAll('\\', '/').split('/').last;
+    final template = tr('api.file_error');
+    if (name.isEmpty) {
+      return template.replaceFirst(RegExp(r'\s*\(\{0\}\)'), '');
+    }
+    return template.replaceFirst('{0}', name);
   }
 
   static List<String> warnings(dynamic body) {

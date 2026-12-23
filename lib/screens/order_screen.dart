@@ -104,7 +104,7 @@ class _OrderScreenState extends State<OrderScreen> {
       partners = await _api.getPartners();
     } catch (e) {
       _showMsgKey('order.msg.partners_load_error',
-          args: ['$e'], isError: true);
+          args: [ApiErrorMessage.exceptionFromError(e).message], isError: true);
       return;
     }
     if (!mounted) return;
@@ -260,7 +260,7 @@ class _OrderScreenState extends State<OrderScreen> {
                 } catch (e) {
                   setS(() => isSaving = false);
                   _showMsgKey('order.msg.error',
-                      args: ['$e'], isError: true);
+                      args: [ApiErrorMessage.exceptionFromError(e).message], isError: true);
                 }
               },
               child: isSaving
@@ -348,11 +348,11 @@ class _OrderScreenState extends State<OrderScreen> {
       }
     } catch (e) {
       setState(() {
-        _setStatus('order.status.error', ['$e']);
+        _setStatus('order.status.error', [ApiErrorMessage.exceptionFromError(e).message]);
         _isLoading = false;
       });
       if (e is ApiException) {
-        _showMsg(e.toString(), isError: true);
+        _showMsg(ApiErrorMessage.exceptionFromError(e).message, isError: true);
       }
     }
   }
@@ -379,9 +379,9 @@ class _OrderScreenState extends State<OrderScreen> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _setStatus('order.status.error', ['$e']);
+        _setStatus('order.status.error', [ApiErrorMessage.exceptionFromError(e).message]);
       });
-      _showMsgKey('order.msg.error', args: ['$e'], isError: true);
+      _showMsgKey('order.msg.error', args: [ApiErrorMessage.exceptionFromError(e).message], isError: true);
     }
   }
 
@@ -393,7 +393,7 @@ class _OrderScreenState extends State<OrderScreen> {
       return categories;
     } catch (e) {
       _showMsgKey('order.msg.categories_load_error',
-          args: ['$e'], isError: true);
+          args: [ApiErrorMessage.exceptionFromError(e).message], isError: true);
       return null;
     }
   }
@@ -469,7 +469,7 @@ class _OrderScreenState extends State<OrderScreen> {
         if (dialogClosed) return;
         setS(() {
           loading = false;
-          error = '$e';
+          error = ApiErrorMessage.exceptionFromError(e).message;
         });
       }
     }
@@ -478,7 +478,7 @@ class _OrderScreenState extends State<OrderScreen> {
       try {
         results = await _api.getProducts(search: initialQuery.trim());
       } catch (e) {
-        error = '$e';
+        error = ApiErrorMessage.exceptionFromError(e).message;
       }
     }
     if (!mounted) return null;

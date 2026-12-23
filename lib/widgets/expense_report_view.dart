@@ -400,7 +400,8 @@ Future<Map<String, dynamic>?> showExpenseCalculationDialog(
                       }
                     } catch (e) {
                       setS(() => calculating = false);
-                      onMessage(_fill(errorText, ['$e']), err: true);
+                      onMessage(
+                          _fill(errorText, [ApiErrorMessage.exceptionFromError(e).message]), err: true);
                     }
                   },
             icon: calculating

@@ -68,7 +68,8 @@
     "request_failed": "Request failed",
     "timeout": "Request timed out. Please try again later",
     "network": "Could not connect to the network. Check your internet connection",
-    "connection": "An error occurred while connecting to the server"
+    "connection": "An error occurred while connecting to the server",
+    "file_error": "could not read/save the file ({0}), check that the file is not open in another program"
   },
   "common": {
     "error": "Error: {0}"
