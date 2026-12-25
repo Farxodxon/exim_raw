@@ -714,6 +714,58 @@
       }
     }
   },
+  "documents": {
+    "title": "Hujjatlar",
+    "order": {
+      "number": "Buyurtma {0}",
+      "company": "Firma: {0}",
+      "country": "Yo'nalish davlati: {0}",
+      "totals": "Jami karobka: {0} ta  •  Jami brutto: {1} kg"
+    },
+    "field": {
+      "invoice_number": "Invoys raqami *",
+      "invoice_date": "Invoys sanasi (masalan 30.07.2026) *",
+      "cmr_number": "CMR raqami *",
+      "cmr_date": "CMR sanasi (masalan 10.08.2026) *",
+      "vehicle": "Mashina/tirkama raqami *",
+      "pallets": "Paletta soni *"
+    },
+    "section": {
+      "income_documents": "Dalolatnoma — xomashyo kirim hujjatlari",
+      "category_total": "{0}  —  jami {1} dona"
+    },
+    "netto": "Netto: {0} kg",
+    "incoming_document": "Kirim hujjati",
+    "incoming_not_found": "Kirim hujjati topilmadi",
+    "button": {
+      "generate": "Barcha hujjatlarni yaratish",
+      "generating": "Tayyorlanmoqda..."
+    },
+    "msg": {
+      "income_missing": "Quyidagi xomashyolar uchun kirim hujjati tanlanmagan: {0}",
+      "excel_saved": "Excel saqlandi: {0}"
+    },
+    "issues": {
+      "title": "Hujjatda to'liq bo'lmagan ma'lumotlar",
+      "description": "Quyidagi mahsulotlarda hujjat uchun zarur maydonlar yo'q:",
+      "warning": "Davom etsangiz, bu joylar bo'sh yoki 0 bo'lib chiqadi.",
+      "price": "narx (USD)",
+      "tnved": "TNVED",
+      "box_dimensions": "karobka o'lchami (L/W/H)",
+      "box_netto_brutto": "karobka netto/brutto",
+      "cancel": "Bekor qilish",
+      "proceed": "Baribir davom etish"
+    },
+    "validation": {
+      "required": "Majburiy",
+      "date_format": "Sana to'liq emas. Namuna: 30.07.2026",
+      "date_invalid": "Mavjud bo'lmagan sana",
+      "date_year": "Yil 2020-2100 oralig'ida bo'lishi kerak",
+      "pallets_range": "1 dan 999 gacha butun son",
+      "max_length": "30 belgidan oshmasligi kerak",
+      "vehicle_chars": "Faqat harf, raqam, bo'sh joy, \"/\" va \"-\" ishlatilishi mumkin"
+    }
+  },
   "products": {
     "search": {
       "hint": "Nomi, barkod yoki TN VED..."

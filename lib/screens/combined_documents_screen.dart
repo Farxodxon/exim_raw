@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:excel/excel.dart' as xls;
 import 'package:path_provider/path_provider.dart';
 import '../i18n/translate.dart';
 import '../core/api_error_message.dart';
+import '../core/document_validators.dart';
 import '../models/dalolatnoma.dart';
 import '../models/tir_data.dart';
 import '../models/invoice_data.dart';
@@ -11,6 +13,14 @@ import '../models/product.dart';
 import '../services/api_service.dart';
 import '../theme/app_palette.dart';
 import '../utils/date_format.dart';
+
+String _fill(String text, List<String> args) {
+  var out = text;
+  for (var i = 0; i < args.length; i++) {
+    out = out.replaceAll('{$i}', args[i]);
+  }
+  return out;
+}
 
 class CombinedDocumentsScreen extends StatefulWidget {
   final int orderId;
@@ -41,6 +51,36 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
   final _palletsCtrl = TextEditingController();
 
   bool _generating = false;
+
+  final _formKey = GlobalKey<FormState>();
+  final _invoiceNumberKey = GlobalKey<FormFieldState<String>>();
+  final _invoiceDateKey = GlobalKey<FormFieldState<String>>();
+  final _cmrNumberKey = GlobalKey<FormFieldState<String>>();
+  final _cmrDateKey = GlobalKey<FormFieldState<String>>();
+  final _vehicleKey = GlobalKey<FormFieldState<String>>();
+  final _palletsKey = GlobalKey<FormFieldState<String>>();
+
+  String? _errorText(String? key) => key == null ? null : tr(key);
+
+  void _scrollToFirstError() {
+    final keys = <GlobalKey<FormFieldState<String>>>[
+      _invoiceNumberKey,
+      _invoiceDateKey,
+      _cmrNumberKey,
+      _cmrDateKey,
+      _vehicleKey,
+      _palletsKey,
+    ];
+    for (final key in keys) {
+      final state = key.currentState;
+      final ctx = key.currentContext;
+      if (state != null && state.hasError && ctx != null) {
+        Scrollable.ensureVisible(ctx,
+            duration: const Duration(milliseconds: 250));
+        return;
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -112,18 +152,18 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
     final issues = <String>[];
     for (final it in _invoiceData!.items) {
       final missing = <String>[];
-      if (it.priceUsd <= 0) missing.add('narx (USD)');
-      if ((it.tnved ?? '').trim().isEmpty) missing.add('TNVED');
+      if (it.priceUsd <= 0) missing.add(tr('documents.issues.price'));
+      if ((it.tnved ?? '').trim().isEmpty) missing.add(tr('documents.issues.tnved'));
       final p = products[it.barcode];
       if (p != null) {
         if (p.boxLengthCm == null || p.boxWidthCm == null || p.boxHeightCm == null) {
-          missing.add("karobka o'lchami (L/W/H)");
+          missing.add(tr('documents.issues.box_dimensions'));
         }
         if (p.boxNettoKg == null || p.boxBruttoKg == null) {
-          missing.add('karobka netto/brutto');
+          missing.add(tr('documents.issues.box_netto_brutto'));
         }
       } else if (it.boxNettoKg == null || it.boxBruttoKg == null) {
-        missing.add('karobka netto/brutto');
+        missing.add(tr('documents.issues.box_netto_brutto'));
       }
       if (missing.isNotEmpty) issues.add('${it.name} - ${missing.join(', ')}');
     }
@@ -134,7 +174,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Hujjatda to'liq bo'lmagan ma'lumotlar"),
+        title: Text(tr('documents.issues.title')),
         content: SizedBox(
           width: 460,
           child: SingleChildScrollView(
@@ -142,7 +182,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text("Quyidagi mahsulotlarda hujjat uchun zarur maydonlar yo'q:"),
+                Text(tr('documents.issues.description')),
                 const SizedBox(height: 8),
                 for (final line in issues)
                   Padding(
@@ -150,7 +190,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
                     child: Text('- $line', style: const TextStyle(fontSize: 12)),
                   ),
                 const SizedBox(height: 8),
-                Text("Davom etsangiz, bu joylar bo'sh yoki 0 bo'lib chiqadi.",
+                Text(tr('documents.issues.warning'),
                     style: TextStyle(fontSize: 12, color: context.palette.secondaryText)),
               ],
             ),
@@ -159,13 +199,13 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Bekor qilish'),
+            child: Text(tr('documents.issues.cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
                 backgroundColor: context.palette.warning, foregroundColor: context.palette.surface),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Baribir davom etish'),
+            child: Text(tr('documents.issues.proceed')),
           ),
         ],
       ),
@@ -175,11 +215,8 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
   Future<void> _generateAll() async {
     if (_dalolatnomaData == null || _tirData == null || _invoiceData == null) return;
 
-    if (_invoiceNumberCtrl.text.trim().isEmpty ||
-        _cmrNumberCtrl.text.trim().isEmpty ||
-        _vehicleCtrl.text.trim().isEmpty ||
-        _palletsCtrl.text.trim().isEmpty) {
-      _showMsg("Invoys, CMR, mashina raqami va paletta sonini to'ldiring", isError: true);
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      _scrollToFirstError();
       return;
     }
 
@@ -192,7 +229,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
       }
     }
     if (missing.isNotEmpty) {
-      _showMsg("Quyidagi xomashyolar uchun kirim hujjati tanlanmagan: ${missing.join(', ')}", isError: true);
+      _showMsg(_fill(tr('documents.msg.income_missing'), [missing.join(', ')]), isError: true);
       return;
     }
 
@@ -237,7 +274,7 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
       }
 
       if (!mounted) return;
-      _showMsg('Excel saqlandi: ${file.path}');
+      _showMsg(_fill(tr('documents.msg.excel_saved'), [file.path]));
     } catch (e) {
       _showMsg(tr('common.error').replaceFirst('{0}', ApiErrorMessage.exceptionFromError(e).message), isError: true);
     } finally {
@@ -252,13 +289,13 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
       appBar: AppBar(
         backgroundColor: context.palette.brand,
         foregroundColor: context.palette.surface,
-        title: const Text('Hujjatlar'),
+        title: Text(context.t('documents.title')),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Text('Xatolik: $_error'))
-              : _buildBody(),
+              ? Center(child: Text(_fill(tr('common.error'), [_error ?? ''])))
+              : Form(key: _formKey, child: _buildBody()),
       bottomNavigationBar: _isLoading || _error != null
           ? null
           : SafeArea(
@@ -275,7 +312,9 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
                       ? SizedBox(width: 16, height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2, color: context.palette.surface))
                       : const Icon(Icons.grid_on),
-                  label: Text(_generating ? 'Tayyorlanmoqda...' : 'Barcha hujjatlarni yaratish'),
+                  label: Text(_generating
+                      ? tr('documents.button.generating')
+                      : tr('documents.button.generate')),
                 ),
               ),
             ),
@@ -296,25 +335,67 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
             border: Border.all(color: context.palette.brand.withValues(alpha: 0.2)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Buyurtma ${dData.order.orderNumber}',
+            Text(_fill(tr('documents.order.number'), [dData.order.orderNumber]),
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             const SizedBox(height: 4),
-            Text('Firma: ${dData.order.firmaNomi ?? '-'}', style: const TextStyle(fontSize: 13)),
-            Text('Yo\'nalish davlati: ${tData.order.davlati ?? '-'}', style: const TextStyle(fontSize: 13)),
-            Text('Jami karobka: ${tData.totalBoxes} ta  •  Jami brutto: ${tData.totalWeightBrutto.toStringAsFixed(2)} kg',
+            Text(_fill(tr('documents.order.company'), [dData.order.firmaNomi ?? '-']),
+                style: const TextStyle(fontSize: 13)),
+            Text(_fill(tr('documents.order.country'), [tData.order.davlati ?? '-']),
+                style: const TextStyle(fontSize: 13)),
+            Text(
+                _fill(tr('documents.order.totals'), [
+                  '${tData.totalBoxes}',
+                  tData.totalWeightBrutto.toStringAsFixed(2),
+                ]),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.chipBlue)),
             const SizedBox(height: 12),
-            _field(_invoiceNumberCtrl, 'Invoys raqami *'),
+            _field(
+              _invoiceNumberCtrl,
+              tr('documents.field.invoice_number'),
+              fieldKey: _invoiceNumberKey,
+              validator: (v) => _errorText(validateDocumentNumber(v)),
+            ),
             const SizedBox(height: 10),
-            _field(_invoiceDateCtrl, 'Invoys sanasi (masalan 30.07.2026)'),
+            _field(
+              _invoiceDateCtrl,
+              tr('documents.field.invoice_date'),
+              keyboardType: TextInputType.number,
+              inputFormatters: const [_DateMaskFormatter()],
+              fieldKey: _invoiceDateKey,
+              validator: (v) => _errorText(validateDocumentDate(v)),
+            ),
             const Divider(height: 24),
-            _field(_cmrNumberCtrl, 'CMR raqami *'),
+            _field(
+              _cmrNumberCtrl,
+              tr('documents.field.cmr_number'),
+              fieldKey: _cmrNumberKey,
+              validator: (v) => _errorText(validateDocumentNumber(v)),
+            ),
             const SizedBox(height: 10),
-            _field(_cmrDateCtrl, 'CMR sanasi (masalan 10.08.2026)'),
+            _field(
+              _cmrDateCtrl,
+              tr('documents.field.cmr_date'),
+              keyboardType: TextInputType.number,
+              inputFormatters: const [_DateMaskFormatter()],
+              fieldKey: _cmrDateKey,
+              validator: (v) => _errorText(validateDocumentDate(v)),
+            ),
             const SizedBox(height: 10),
-            _field(_vehicleCtrl, 'Mashina/tirkama raqami *'),
+            _field(
+              _vehicleCtrl,
+              tr('documents.field.vehicle'),
+              fieldKey: _vehicleKey,
+              validator: (v) => _errorText(validateVehicleNumber(v)),
+            ),
             const SizedBox(height: 10),
-            _field(_palletsCtrl, 'Paletta soni *', keyboardType: TextInputType.number),
+            _field(
+              _palletsCtrl,
+              tr('documents.field.pallets'),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              fieldKey: _palletsKey,
+              validator: (v) => _errorText(validatePalletCount(v)),
+            ),
           ]),
         ),
         const SizedBox(height: 12),
@@ -322,14 +403,16 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(color: context.palette.warning.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
-          child: const Text('Далолатнома — xomashyo kirim hujjatlari', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+          child: Text(tr('documents.section.income_documents'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
         ),
         for (final cat in dData.categories) ...[
           Container(
             margin: const EdgeInsets.only(bottom: 8, top: 4),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(color: context.palette.brand.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
-            child: Text('${cat.category}  —  jami ${cat.totalPcs} dona',
+            child: Text(
+                _fill(tr('documents.section.category_total'), [cat.category, '${cat.totalPcs}']),
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
           ),
           for (final m in cat.materials) _buildMaterialRow(m),
@@ -354,18 +437,20 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
           flex: 3,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(m.materialName, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            Text('Netto: ${m.totalKg.toStringAsFixed(3)} kg', style: TextStyle(fontSize: 11, color: context.palette.muted)),
+            Text(_fill(tr('documents.netto'), [m.totalKg.toStringAsFixed(3)]),
+                style: TextStyle(fontSize: 11, color: context.palette.muted)),
           ]),
         ),
         const SizedBox(width: 8),
         Expanded(
           flex: 3,
           child: incomes.isEmpty
-              ? Text('Kirim hujjati topilmadi', style: TextStyle(fontSize: 11, color: context.palette.danger))
+              ? Text(tr('documents.incoming_not_found'),
+                  style: TextStyle(fontSize: 11, color: context.palette.danger))
               : DropdownButtonFormField<int>(
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Kirim hujjati',
+                  decoration: InputDecoration(
+                    labelText: tr('documents.incoming_document'),
                     border: OutlineInputBorder(),
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -392,11 +477,35 @@ class _CombinedDocumentsScreenState extends State<CombinedDocumentsScreen> {
     );
   }
 
-  Widget _field(TextEditingController ctrl, String label, {TextInputType? keyboardType}) {
+  Widget _field(
+    TextEditingController ctrl,
+    String label, {
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
+    GlobalKey<FormFieldState<String>>? fieldKey,
+    String? Function(String?)? validator,
+  }) {
     return TextFormField(
+      key: fieldKey,
       controller: ctrl,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      validator: validator,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), isDense: true),
+    );
+  }
+}
+
+class _DateMaskFormatter extends TextInputFormatter {
+  const _DateMaskFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final masked = maskDocumentDate(newValue.text);
+    return TextEditingValue(
+      text: masked,
+      selection: TextSelection.collapsed(offset: masked.length),
     );
   }
 }

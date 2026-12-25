@@ -714,6 +714,58 @@
       }
     }
   },
+  "documents": {
+    "title": "Documents",
+    "order": {
+      "number": "Order {0}",
+      "company": "Company: {0}",
+      "country": "Destination country: {0}",
+      "totals": "Total boxes: {0}  •  Total gross: {1} kg"
+    },
+    "field": {
+      "invoice_number": "Invoice number *",
+      "invoice_date": "Invoice date (e.g. 30.07.2026) *",
+      "cmr_number": "CMR number *",
+      "cmr_date": "CMR date (e.g. 10.08.2026) *",
+      "vehicle": "Truck/trailer number *",
+      "pallets": "Pallet count *"
+    },
+    "section": {
+      "income_documents": "Dalolatnoma — raw material incoming documents",
+      "category_total": "{0}  —  total {1} pcs"
+    },
+    "netto": "Netto: {0} kg",
+    "incoming_document": "Incoming document",
+    "incoming_not_found": "Incoming document not found",
+    "button": {
+      "generate": "Generate all documents",
+      "generating": "Preparing..."
+    },
+    "msg": {
+      "income_missing": "No incoming document selected for the following raw materials: {0}",
+      "excel_saved": "Excel saved: {0}"
+    },
+    "issues": {
+      "title": "Incomplete data in the document",
+      "description": "The following products are missing fields required for the document:",
+      "warning": "If you continue, these places will be empty or 0.",
+      "price": "price (USD)",
+      "tnved": "TN VED",
+      "box_dimensions": "box dimensions (L/W/H)",
+      "box_netto_brutto": "box netto/brutto",
+      "cancel": "Cancel",
+      "proceed": "Continue anyway"
+    },
+    "validation": {
+      "required": "Required",
+      "date_format": "Date is incomplete. Example: 30.07.2026",
+      "date_invalid": "Date does not exist",
+      "date_year": "Year must be within 2020-2100",
+      "pallets_range": "Whole number from 1 to 999",
+      "max_length": "Must not exceed 30 characters",
+      "vehicle_chars": "Only letters, digits, space, \"/\" and \"-\" are allowed"
+    }
+  },
   "products": {
     "search": {
       "hint": "Name, barcode or TN VED..."
