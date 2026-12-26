@@ -28,4 +28,20 @@ void main() {
     expect(formatUsd("3180000.000000"), "3 180 000.00");
     expect(formatUsd(0), "0.00");
   });
+
+  test("xom string ko'rsatishda", () {
+    expect(formatQtyDisplay("21600.000000000000000000000000"), "21 600");
+    expect(formatQtyDisplay("0.000000000000000000000000"), "0");
+    expect(formatQtyDisplay("1234.500"), "1 234.5");
+    expect(formatQtyDisplay("0.0005"), "0.0005");
+  });
+
+  test("manfiy son va yaxlitlash", () {
+    expect(formatQtyDisplay("-1234.500"), "-1 234.5");
+    expect(formatQtyDisplay("-21600.000000000000000000000000"), "-21 600");
+    expect(formatQtyDisplay("-0.000000000000000000000000"), "0");
+    expect(formatQtyDisplay("1.9999999"), "2");
+    expect(formatQtyDisplay(""), "-");
+    expect(formatQtyDisplay("abc"), "-");
+  });
 }

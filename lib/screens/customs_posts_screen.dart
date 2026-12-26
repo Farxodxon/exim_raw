@@ -13,6 +13,7 @@ import '../theme/app_palette.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_motion.dart';
 import '../widgets/app_skeleton.dart';
+import './customs_post_balances_screen.dart';
 
 String _fill(String text, List<String> args) {
   var out = text;
@@ -187,6 +188,19 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
   }
 
   Future<void> _showCreateDialog() => _showPostDialog();
+
+  void _openBalances(Map<String, dynamic> post) {
+    final code = _text(post['code']);
+    if (code.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CustomsPostBalancesScreen(
+          code: code,
+          name: _text(post['name']),
+        ),
+      ),
+    );
+  }
 
   Future<void> _showEditDialog(Map<String, dynamic> post) =>
       _showPostDialog(post: post);
@@ -515,6 +529,7 @@ class _CustomsPostsScreenState extends State<CustomsPostsScreen> {
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      onTap: () => _openBalances(post),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -597,4 +597,12 @@ class ApiService {
     await _sendApi('DELETE', Uri.parse('$baseUrl/api/customs-posts/$code'));
   }
 
+  Future<Map<String, dynamic>> getCustomsPostBalances(String code) async {
+    final res = await _sendApi(
+      'GET',
+      Uri.parse('$baseUrl/api/customs-posts/$code/balances'),
+    );
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
 }

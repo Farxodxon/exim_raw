@@ -478,6 +478,19 @@
       "error": "Error: {0}"
     }
   },
+  "customs_balances": {
+    "load_error": "Error: {0}",
+    "retry": "Retry",
+    "empty": "No balances for this post",
+    "kirim": "In: {0}",
+    "sarf": "Spent: {0}",
+    "qoldiq": "Remaining: {0}",
+    "doc": "Doc: {0}",
+    "date": "Date: {0}",
+    "permit": "Permit: {0}",
+    "show": "Expand",
+    "hide": "Collapse"
+  },
   "company": {
     "action": {
       "add": "+ Company",

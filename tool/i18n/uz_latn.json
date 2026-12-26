@@ -478,6 +478,19 @@
       "error": "Xato: {0}"
     }
   },
+  "customs_balances": {
+    "load_error": "Xatolik: {0}",
+    "retry": "Qayta urinish",
+    "empty": "Bu postda kirim qoldiqlari yo'q",
+    "kirim": "Kirim: {0}",
+    "sarf": "Sarf: {0}",
+    "qoldiq": "Qoldiq: {0}",
+    "doc": "Raqam: {0}",
+    "date": "Sana: {0}",
+    "permit": "Ruxsatnoma: {0}",
+    "show": "Batafsil",
+    "hide": "Yig'ish"
+  },
   "company": {
     "action": {
       "add": "+ Kompaniya",
