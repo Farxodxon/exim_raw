@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:exim_raw/core/api_error_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -204,6 +207,37 @@ void main() {
       result,
       "Bu kirim rasxod taqsimotida ishlatilgan, shuning uchun o'chirib bo'lmaydi.",
     );
+  });
+
+  test("SocketException tarmoq xatosi beradi", () {
+    final result = ApiErrorMessage.exceptionFromError(SocketException('Failed host lookup'));
+    expect(result.message, 'Tarmoq bilan bog\'lanib bo\'lmadi. Internet aloqangizni tekshiring');
+  });
+
+  test("TimeoutException vaqt tugagan xabari beradi", () {
+    final result = ApiErrorMessage.exceptionFromError(TimeoutException('timeout'));
+    expect(result.message, 'So\'rov vaqti tugadi. Keyinroq urinib ko\'ring');
+  });
+
+  test("Xom exception matni UI ga chiqmasin", () {
+    final result = ApiErrorMessage.exceptionFromError(Exception('Xato: 500'));
+    expect(result.message, isNot('Xato: 500'));
+    expect(result.message, 'So\'rovni bajarib bo\'lmadi');
+  });
+
+  test("ApiException exceptionFromError orqali o'tganda xabar saqlanadi", () {
+    final first = ApiErrorMessage.exceptionFromResponse(
+      '{"code":"PERMIT_EXHAUSTED","error":"limit"}', 409,
+    );
+    expect(first.message, 'Ruxsatnoma limiti tugagan');
+
+    final second = ApiErrorMessage.exceptionFromError(first);
+    expect(second.message, 'Ruxsatnoma limiti tugagan');
+    expect(second.statusCode, 409);
+    expect(second.code, 'PERMIT_EXHAUSTED');
+
+    final third = ApiErrorMessage.exceptionFromError(second);
+    expect(third.message, 'Ruxsatnoma limiti tugagan');
   });
   });
 }

@@ -84,6 +84,7 @@ class ApiErrorMessage {
     'BARCODES_EMPTY': 'api.BARCODES_EMPTY',
     'BARCODES_NOT_IN_CATEGORY': 'api.BARCODES_NOT_IN_CATEGORY',
     'GRAMS_PER_UNIT_INVALID': 'api.GRAMS_PER_UNIT_INVALID',
+  'SESSION_EXPIRED': 'api.SESSION_EXPIRED',
   };
 
   /// Ma'lum xato kodlari (testlar uchun).
@@ -166,11 +167,7 @@ class ApiErrorMessage {
       return error;
     }
     if (error is Exception) {
-      final text = error.toString();
-      const prefix = 'Exception: ';
-      if (text.startsWith(prefix) && text.length > prefix.length) {
-        return ApiException(text.substring(prefix.length));
-      }
+      return ApiException(tr('api.request_failed'));
     }
     debugPrint('ApiErrorMessage: $error');
     return ApiException(tr('api.request_failed'));

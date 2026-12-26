@@ -20,7 +20,7 @@ void main() {
 
   test('har bir xato kodi 4 tilda bo\'sh bo\'lmagan matn qaytaradi', () async {
     final codes = ApiErrorMessage.knownCodes.toList();
-    expect(codes.length, 64);
+    expect(codes.length, 65);
     for (final lang in AppLang.values) {
       await LangController.instance.saveLang(lang);
       for (final code in codes) {
@@ -86,7 +86,7 @@ void main() {
   test('api kalitlari 4 tilda mavjud', () {
     final keys =
         kAppStrings.keys.where((key) => key.startsWith('api.')).toList();
-    expect(keys.length, 70);
+    expect(keys.length, 71);
     for (final key in keys) {
       for (final lang in AppLang.values) {
         expect(kAppStrings[key]![lang], isNotEmpty,

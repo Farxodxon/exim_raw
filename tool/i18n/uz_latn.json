@@ -69,10 +69,12 @@
     "timeout": "So'rov vaqti tugadi. Keyinroq urinib ko'ring",
     "network": "Tarmoq bilan bog'lanib bo'lmadi. Internet aloqangizni tekshiring",
     "connection": "Server bilan bog'lanishda xato yuz berdi",
-    "file_error": "faylni o'qib/saqlab bo'lmadi ({0}), fayl boshqa dasturda ochiq emasligini tekshiring"
+    "file_error": "faylni o'qib/saqlab bo'lmadi ({0}), fayl boshqa dasturda ochiq emasligini tekshiring",
+    "SESSION_EXPIRED": "Sessiya tugadi, qaytadan kiring"
   },
   "common": {
-    "error": "Xato: {0}"
+    "error": "Xato: {0}",
+    "retry": "Qayta urinish"
   },
   "nav": {
     "order": "Buyurtma",

@@ -34,6 +34,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   List<Product> _allProducts = [];
   List<ProductCategory> _categoryTree = [];
   bool _isLoading = false;
+  String? _error;
   int? _selectedMainCategoryId;
   int? _selectedSeriesId;
   final _searchCtrl = TextEditingController();
@@ -96,7 +97,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Future<void> _loadProducts() async {
-    setState(() => _isLoading = true);
+    setState(() { _isLoading = true; _error = null; });
     try {
       final list = await _api.getProducts();
       if (mounted) {
@@ -110,10 +111,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
-        _showMsg(
-            _fill(context.t('materials.msg.error'), [ApiErrorMessage.exceptionFromError(e).message]),
-            isError: true);
+        setState(() {
+          _isLoading = false;
+          _error = ApiErrorMessage.exceptionFromError(e).message;
+        });
       }
     }
   }
@@ -255,10 +256,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           ),
         Expanded(
-          child: _isLoading
-              ? const SkeletonList()
-              : _products.isEmpty
-                  ? Center(
+          child: _error != null
+              ? _buildError()
+              : _isLoading
+                  ? const SkeletonList()
+                  : _products.isEmpty
+                      ? Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -301,6 +304,23 @@ class _ProductsScreenState extends State<ProductsScreen> {
         ),
       ]);
   }
+
+  Widget _buildError() => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.error_outline, size: 60, color: context.palette.danger),
+        const SizedBox(height: 12),
+        Text(_error ?? '',
+            style: TextStyle(color: context.palette.danger, fontSize: 16)),
+        const SizedBox(height: 16),
+        FilledButton.tonal(
+          onPressed: _loadProducts,
+          child: Text(context.t('common.retry')),
+        ),
+      ],
+    ),
+  );
 
   Widget _mainChip(String label, int? value) {
     final selected = _selectedMainCategoryId == value;

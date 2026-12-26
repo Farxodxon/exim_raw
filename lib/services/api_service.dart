@@ -63,7 +63,11 @@ class ApiService {
     if (res.statusCode == 401) {
       await AuthStorage.clear();
       onUnauthorized?.call();
-      throw Exception('Sessiya tugadi, qayta kiring');
+      throw ApiErrorMessage.exceptionFromResponse('{"code":"SESSION_EXPIRED"}', 401);
+    }
+
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
     }
 
     return res;
@@ -89,10 +93,7 @@ class ApiService {
 
   Future<List<RawMaterial>> getRawMaterialsList() async {
     final res = await _send('GET', Uri.parse('$baseUrl/api/raw-materials'));
-    if (res.statusCode == 200) {
-      return (jsonDecode(res.body) as List).map((e) => RawMaterial.fromJson(e)).toList();
-    }
-    throw Exception('Xato: ${res.statusCode}');
+    return (jsonDecode(res.body) as List).map((e) => RawMaterial.fromJson(e)).toList();
   }
 
   // ─── PRODUCTS ────────────────────────────────────────────────────────────────
@@ -104,10 +105,7 @@ class ApiService {
       if (mainCategoryId != null) 'main_category_id': mainCategoryId.toString(),
     });
     final res = await _send('GET', uri);
-    if (res.statusCode == 200) {
-      return (jsonDecode(res.body) as List).map((e) => Product.fromJson(e)).toList();
-    }
-    throw Exception('Xato: ${res.statusCode}');
+    return (jsonDecode(res.body) as List).map((e) => Product.fromJson(e)).toList();
   }
 
   Future<List<ProductCategory>> getCategoryTree() async {
@@ -115,12 +113,9 @@ class ApiService {
       'GET',
       Uri.parse('$baseUrl/api/products/categories'),
     );
-    if (res.statusCode == 200) {
-      return (jsonDecode(res.body) as List)
-          .map((e) => ProductCategory.fromJson(e as Map<String, dynamic>))
-          .toList();
-    }
-    throw Exception('Xato: ${res.statusCode}');
+    return (jsonDecode(res.body) as List)
+        .map((e) => ProductCategory.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   Future<Product> createProduct(Map<String, dynamic> data) async {
@@ -129,9 +124,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/products'),
       body: data,
     );
-    if (res.statusCode == 200) return Product.fromJson(jsonDecode(res.body));
-    final err = jsonDecode(res.body)['error'] ?? 'Xato';
-    throw Exception(err);
+    return Product.fromJson(jsonDecode(res.body));
   }
 
   Future<Product> updateProduct(int id, Map<String, dynamic> data) async {
@@ -140,9 +133,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/products/$id'),
       body: data,
     );
-    if (res.statusCode == 200) return Product.fromJson(jsonDecode(res.body));
-    final err = jsonDecode(res.body)['error'] ?? 'Xato';
-    throw Exception(err);
+    return Product.fromJson(jsonDecode(res.body));
   }
 
   Future<void> deleteProduct(int id) async {
@@ -151,8 +142,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/products/$id'),
     );
     if (res.statusCode != 200) {
-      final err = jsonDecode(res.body)['error'] ?? 'Xato';
-      throw Exception(err);
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
     }
   }
 
@@ -164,18 +154,14 @@ class ApiService {
       Uri.parse('$baseUrl/api/orders/check'),
       body: {'barcodes': barcodes},
     );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception('Xato: ${res.statusCode}');
+    return jsonDecode(res.body);
   }
 
   // ─── ORDERS ──────────────────────────────────────────────────────────────────
 
   Future<List<OrderModel>> getOrders() async {
     final res = await _send('GET', Uri.parse('$baseUrl/api/orders'));
-    if (res.statusCode == 200) {
-      return (jsonDecode(res.body) as List).map((e) => OrderModel.fromJson(e)).toList();
-    }
-    throw Exception('Xato: ${res.statusCode}');
+    return (jsonDecode(res.body) as List).map((e) => OrderModel.fromJson(e)).toList();
   }
 
   Future<OrderModel> createOrder(Map<String, dynamic> data) async {
@@ -184,8 +170,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/orders'),
       body: data,
     );
-    if (res.statusCode == 200) return OrderModel.fromJson(jsonDecode(res.body));
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    return OrderModel.fromJson(jsonDecode(res.body));
   }
 
   Future<void> saveOrderItems(int orderId, List<Map<String, dynamic>> items) async {
@@ -195,20 +180,21 @@ class ApiService {
       body: {'items': items},
     );
     if (res.statusCode != 200) {
-      throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
     }
   }
 
   Future<void> deleteOrder(int id) async {
     final res = await _send('DELETE', Uri.parse('$baseUrl/api/orders/$id'));
-    if (res.statusCode != 200) throw Exception('Xato');
+    if (res.statusCode != 200) {
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    }
   }
 
 
   Future<Map<String, dynamic>> getOrderDetail(int id) async {
     final res = await _send('GET', Uri.parse('$baseUrl/api/orders/$id'));
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception('Xato: ${res.statusCode}');
+    return jsonDecode(res.body);
   }
 
   Future<DalolatnomaData> getDalolatnomaData(int orderId) async {
@@ -216,8 +202,7 @@ class ApiService {
       'GET',
       Uri.parse('$baseUrl/api/orders/$orderId/dalolatnoma-data'),
     );
-    if (res.statusCode == 200) return DalolatnomaData.fromJson(jsonDecode(res.body));
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato: ${res.statusCode}');
+    return DalolatnomaData.fromJson(jsonDecode(res.body));
   }
 
   Future<TirData> getTirData(int orderId) async {
@@ -225,10 +210,7 @@ class ApiService {
       'GET',
       Uri.parse('$baseUrl/api/orders/$orderId/tir-data'),
     );
-    if (res.statusCode == 200) {
-      return TirData.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
-    }
-    throw Exception('Xato: ${res.statusCode}');
+    return TirData.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
   Future<InvoiceData> getInvoiceData(int orderId) async {
@@ -236,20 +218,14 @@ class ApiService {
       'GET',
       Uri.parse('$baseUrl/api/orders/$orderId/invoice-data'),
     );
-    if (res.statusCode == 200) {
-      return InvoiceData.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
-    }
-    throw Exception('Xato: ${res.statusCode}');
+    return InvoiceData.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
   }
 
   // ─── PARTNERS ─────────────────────────────────────────────────────────────
 
   Future<List<PartnerModel>> getPartners() async {
     final res = await _send('GET', Uri.parse('$baseUrl/api/partners'));
-    if (res.statusCode == 200) {
-      return (jsonDecode(res.body) as List).map((e) => PartnerModel.fromJson(e)).toList();
-    }
-    throw Exception('Xato: ${res.statusCode}');
+    return (jsonDecode(res.body) as List).map((e) => PartnerModel.fromJson(e)).toList();
   }
 
   Future<PartnerModel> createPartner(Map<String, dynamic> data) async {
@@ -258,8 +234,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/partners'),
       body: data,
     );
-    if (res.statusCode == 200) return PartnerModel.fromJson(jsonDecode(res.body));
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    return PartnerModel.fromJson(jsonDecode(res.body));
   }
 
   Future<PartnerModel> updatePartner(int id, Map<String, dynamic> data) async {
@@ -268,13 +243,14 @@ class ApiService {
       Uri.parse('$baseUrl/api/partners/$id'),
       body: data,
     );
-    if (res.statusCode == 200) return PartnerModel.fromJson(jsonDecode(res.body));
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    return PartnerModel.fromJson(jsonDecode(res.body));
   }
 
   Future<void> deletePartner(int id) async {
     final res = await _send('DELETE', Uri.parse('$baseUrl/api/partners/$id'));
-    if (res.statusCode != 200) throw Exception('Xato');
+    if (res.statusCode != 200) {
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    }
   }
 
 
@@ -282,8 +258,7 @@ class ApiService {
 
   Future<List<Map<String, dynamic>>> getRawMaterialsCatalog() async {
     final res = await _send('GET', Uri.parse('$baseUrl/api/raw-materials-catalog'));
-    if (res.statusCode == 200) return List<Map<String, dynamic>>.from(jsonDecode(res.body));
-    throw Exception('Xato: ${res.statusCode}');
+    return List<Map<String, dynamic>>.from(jsonDecode(res.body));
   }
 
   Future<Map<String, dynamic>> createRawMaterial(Map<String, dynamic> data) async {
@@ -292,8 +267,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/raw-materials-catalog'),
       body: data,
     );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    return jsonDecode(res.body);
   }
 
   // ─── MATERIAL INCOMES ────────────────────────────────────────────────────────
@@ -302,8 +276,7 @@ class ApiService {
     final uri = Uri.parse('$baseUrl/api/material-incomes').replace(
         queryParameters: materialId != null ? {'material_id': materialId.toString()} : {});
     final res = await _send('GET', uri);
-    if (res.statusCode == 200) return List<Map<String, dynamic>>.from(jsonDecode(res.body));
-    throw Exception('Xato: ${res.statusCode}');
+    return List<Map<String, dynamic>>.from(jsonDecode(res.body));
   }
 
   Future<Map<String, dynamic>> createMaterialIncome(Map<String, dynamic> data) async {
@@ -349,8 +322,7 @@ class ApiService {
 
   Future<List<Map<String, dynamic>>> getProductMaterials(String barcode) async {
     final res = await _send('GET', Uri.parse('$baseUrl/api/product-materials/$barcode'));
-    if (res.statusCode == 200) return List<Map<String, dynamic>>.from(jsonDecode(res.body));
-    throw Exception('Xato: ${res.statusCode}');
+    return List<Map<String, dynamic>>.from(jsonDecode(res.body));
   }
 
   Future<List<Map<String, dynamic>>> getProductMaterialsByMaterial(int materialId) async {
@@ -358,8 +330,7 @@ class ApiService {
       'GET',
       Uri.parse('$baseUrl/api/product-materials-by-material/$materialId'),
     );
-    if (res.statusCode == 200) return List<Map<String, dynamic>>.from(jsonDecode(res.body));
-    throw Exception('Xato: ${res.statusCode}');
+    return List<Map<String, dynamic>>.from(jsonDecode(res.body));
   }
 
   Future<Map<String, dynamic>> getOrderExpenseReport(int orderId) async {
@@ -367,8 +338,7 @@ class ApiService {
       'GET',
       Uri.parse('$baseUrl/api/orders/$orderId/expense-report'),
     );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception('Xato: ${res.statusCode}');
+    return jsonDecode(res.body);
   }
 
   Future<Map<String, dynamic>> calculateOrderExpensesWithDate(int orderId, {String? expenseDate}) async {
@@ -391,8 +361,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/product-materials'),
       body: data,
     );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    return jsonDecode(res.body);
   }
 
   Future<Map<String, dynamic>> bulkAttachProducts(
@@ -413,8 +382,7 @@ class ApiService {
       Uri.parse('$baseUrl/api/product-materials/$id'),
       body: {'grams_per_unit': grams},
     );
-    if (res.statusCode == 200) return jsonDecode(res.body);
-    throw Exception(jsonDecode(res.body)['error'] ?? 'Xato');
+    return jsonDecode(res.body);
   }
 
   Future<void> deleteProductMaterial(int id) async {
@@ -422,7 +390,9 @@ class ApiService {
       'DELETE',
       Uri.parse('$baseUrl/api/product-materials/$id'),
     );
-    if (res.statusCode != 200) throw Exception('Xato');
+    if (res.statusCode != 200) {
+      throw ApiErrorMessage.exceptionFromResponse(res.body, res.statusCode);
+    }
   }
 
   // ─── EXPENSES ────────────────────────────────────────────────────────────────
@@ -444,8 +414,7 @@ class ApiService {
     final uri = Uri.parse('$baseUrl/api/material-expenses').replace(
         queryParameters: materialId != null ? {'material_id': materialId.toString()} : {});
     final res = await _send('GET', uri);
-    if (res.statusCode == 200) return List<Map<String, dynamic>>.from(jsonDecode(res.body));
-    throw Exception('Xato: ${res.statusCode}');
+    return List<Map<String, dynamic>>.from(jsonDecode(res.body));
   }
 
   // --- PERMITS / OWN COMPANY -------------------------------------------------

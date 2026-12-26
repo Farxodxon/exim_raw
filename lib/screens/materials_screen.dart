@@ -125,6 +125,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   List<Map<String, dynamic>> _materials = [];
   List<Map<String, dynamic>> _incomes = [];
   bool _loading = true;
+  String? _error;
   bool _materialsLoaded = false;
   bool _stockOnly = false;
   AppShellController? _shellController;
@@ -193,7 +194,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
   }
 
   Future<void> _loadAll() async {
-    setState(() => _loading = true);
+    setState(() { _loading = true; _error = null; });
     try {
       final m = await _api.getRawMaterialsCatalog();
       final i = await _api.getMaterialIncomes();
@@ -208,9 +209,10 @@ class _MaterialsScreenState extends State<MaterialsScreen>
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _loading = false);
-        _msgKey('materials.msg.error',
-            args: [ApiErrorMessage.exceptionFromError(e).message], err: true);
+        setState(() {
+          _loading = false;
+          _error = ApiErrorMessage.exceptionFromError(e).message;
+        });
       }
     }
   }
@@ -698,16 +700,35 @@ class _MaterialsScreenState extends State<MaterialsScreen>
           ),
         ),
         Expanded(
-          child: _loading
-              ? const SkeletonList()
-              : TabBarView(controller: _tabs, children: [
-                  _buildCatalog(),
-                  _buildIncomes(),
-                ]),
+          child: _error != null
+              ? _buildError()
+              : _loading
+                  ? const SkeletonList()
+                  : TabBarView(controller: _tabs, children: [
+                      _buildCatalog(),
+                      _buildIncomes(),
+                    ]),
         ),
       ],
     );
   }
+
+  Widget _buildError() => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.error_outline, size: 60, color: context.palette.danger),
+        const SizedBox(height: 12),
+        Text(_error ?? '',
+            style: TextStyle(color: context.palette.danger, fontSize: 16)),
+        const SizedBox(height: 16),
+        FilledButton.tonal(
+          onPressed: _loadAll,
+          child: Text(context.t('common.retry')),
+        ),
+      ],
+    ),
+  );
 
   Widget _buildCatalog() {
     final visible = _stockOnly
@@ -793,7 +814,9 @@ class _MaterialsScreenState extends State<MaterialsScreen>
               blurRadius: 6)],
         ),
         child: Stack(children: [
-          ListTile(
+          Material(
+            type: MaterialType.transparency,
+            child: ListTile(
             onTap: () => Navigator.push(context, MaterialPageRoute(
               builder: (_) => MaterialDetailScreen(material: m))),
             leading: CircleAvatar(
@@ -834,6 +857,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
               ]),
             ]),
             isThreeLine: true,
+            ),
           ),
           if (inStock)
             Positioned(
@@ -871,7 +895,9 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                   // keep: shaffof qora soya
                   color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 6)]),
-            child: ListTile(
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListTile(
               leading: CircleAvatar(
                 backgroundColor: context.palette.success.withValues(alpha: 0.12),
                 child: Icon(Icons.arrow_downward, color: context.palette.success)),
@@ -916,6 +942,7 @@ class _MaterialsScreenState extends State<MaterialsScreen>
                 ),
               ]),
             ),
+          ),
           ));
         },
       ),
@@ -1621,7 +1648,9 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 6),
                           decoration: BoxDecoration(color: context.palette.surface, borderRadius: BorderRadius.circular(10)),
-                          child: ListTile(
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: ListTile(
                             dense: true,
                             leading: Icon(Icons.arrow_upward, color: context.palette.warning, size: 20),
                             title: Text(_fill(context.t('materials.detail.order'), ['${e['order_number'] ?? '-'}']),
@@ -1630,6 +1659,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
                                 style: const TextStyle(fontSize: 11)),
                             trailing: Text("${(e['total_kg'] as double).toStringAsFixed(3)} kg",
                                 style: TextStyle(fontWeight: FontWeight.bold, color: context.palette.warning)),
+                            ),
                           ),
                         );
                       },

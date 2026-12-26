@@ -22,6 +22,9 @@ void main() {
   testWidgets('Siryolar ekrani til almashganda darhol yangilanadi',
       (tester) async {
     _setDesktopSize(tester);
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = _MaterialsHttpOverrides(empty: true);
+    addTearDown(() => HttpOverrides.global = previous);
     final controller = AppShellController();
     await tester.pumpWidget(_MaterialsHost(controller: controller));
     await tester.pumpAndSettle();
@@ -32,6 +35,7 @@ void main() {
     expect(find.text('Hammasi'), findsOneWidget);
     expect(find.text('Qoldiqda bor'), findsOneWidget);
     expect(find.text("Siryo yo'q"), findsOneWidget);
+    expect(find.text('Qayta urinish'), findsNothing);
 
     await LangController.instance.saveLang(AppLang.ru);
     await tester.pumpAndSettle();
@@ -112,7 +116,7 @@ void main() {
     await tester.tap(find.text('\u041f\u0440\u0438\u0445\u043e\u0434\u044b'));
     await tester.pumpAndSettle();
     // Mavjud karta tuzilishi ListTile debug ogohlantirishini beradi - uni olib tashlaymiz.
-    expect(tester.takeException().toString(), contains('ListTile'));
+    expect(tester.takeException(), isNull);
 
     expect(
         find.text(
@@ -468,6 +472,33 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
   });
+
+  testWidgets("Xatodan keyin qayta urinish ma'lumotni qayta yuklaydi",
+      (tester) async {
+    _setDesktopSize(tester);
+    var failCatalog = true;
+    final previous = HttpOverrides.current;
+    HttpOverrides.global = _RetryMaterialsHttpOverrides(
+      shouldFail: () => failCatalog,
+    );
+    addTearDown(() => HttpOverrides.global = previous);
+    final controller = AppShellController();
+    await tester.pumpWidget(_MaterialsHost(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Qayta urinish'), findsOneWidget);
+    expect(find.text('Paxta'), findsNothing);
+
+    failCatalog = false;
+    await tester.tap(find.text('Qayta urinish'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Paxta'), findsOneWidget);
+    expect(find.text('Qayta urinish'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
 }
 
 void _setDesktopSize(WidgetTester tester) {
@@ -479,11 +510,7 @@ void _setDesktopSize(WidgetTester tester) {
 
 /// Mavjud ListTile debug ogohlantirishlarini olib tashlaydi.
 void _takeListTileExceptions(WidgetTester tester) {
-  for (var error = tester.takeException();
-      error != null;
-      error = tester.takeException()) {
-    expect(error.toString(), contains('ListTile'));
-  }
+  expect(tester.takeException(), isNull);
 }
 
 /// Pump qilib, ListTile debug ogohlantirishlarini darhol olib tashlaydi.
@@ -522,12 +549,18 @@ class _MaterialsHost extends StatelessWidget {
 // ─── Soxta HTTP mijozi (jonli API'siz) ───────────────────────────────────────
 
 class _MaterialsHttpOverrides extends HttpOverrides {
+  final bool empty;
+  _MaterialsHttpOverrides({this.empty = false});
+
   @override
   HttpClient createHttpClient(SecurityContext? context) =>
-      _FakeHttpClient();
+      _FakeHttpClient(empty: empty);
 }
 
 class _FakeHttpClient implements HttpClient {
+  final bool empty;
+  _FakeHttpClient({this.empty = false});
+
   @override
   bool autoUncompress = true;
 
@@ -536,7 +569,7 @@ class _FakeHttpClient implements HttpClient {
 
   @override
   Future<HttpClientRequest> openUrl(String method, Uri url) async =>
-      _FakeHttpRequest(url);
+      _FakeHttpRequest(url, empty: empty);
 
   @override
   Future<HttpClientRequest> getUrl(Uri url) => openUrl('GET', url);
@@ -565,7 +598,9 @@ class _FakeHttpHeaders implements HttpHeaders {
 }
 
 class _FakeHttpRequest implements HttpClientRequest {
-  _FakeHttpRequest(this.uri);
+  _FakeHttpRequest(this.uri, {this.empty = false});
+
+  final bool empty;
 
   @override
   final Uri uri;
@@ -604,6 +639,9 @@ class _FakeHttpRequest implements HttpClientRequest {
 
   @override
   Future<HttpClientResponse> close() async {
+    if (empty) {
+      return _FakeHttpResponse('[]');
+    }
     final path = uri.path;
     if (path == '/api/raw-materials-catalog') {
       return _FakeHttpResponse(jsonEncode([
@@ -729,6 +767,193 @@ class _FakeHttpResponse extends Stream<List<int>>
 
   @override
   List<Cookie> get cookies => const [];
+
+  @override
+  Future<Socket> detachSocket() => throw UnimplementedError();
+
+  @override
+  Future<HttpClientResponse> redirect(
+          [String? method, Uri? url, bool? followLoops]) =>
+      throw UnimplementedError();
+
+  @override
+  StreamSubscription<List<int>> listen(
+    void Function(List<int> event)? onData, {
+    Function? onError,
+    void Function()? onDone,
+    bool? cancelOnError,
+  }) {
+    return Stream<List<int>>.fromIterable([utf8.encode(body)]).listen(
+      onData,
+      onError: onError,
+      onDone: onDone,
+      cancelOnError: cancelOnError,
+    );
+  }
+}
+
+/// Xatadan keyin "Qayta urinish" bosilganda ma'lumotni qayta yuklashni sinov
+/// qiladigan holatli soxta HTTP backend.
+class _RetryMaterialsHttpOverrides extends HttpOverrides {
+  final bool Function() shouldFail;
+  _RetryMaterialsHttpOverrides({required this.shouldFail});
+
+  @override
+  HttpClient createHttpClient(SecurityContext? context) =>
+      _RetryHttpClient(shouldFail: shouldFail);
+}
+
+class _RetryHttpClient implements HttpClient {
+  final bool Function() shouldFail;
+  _RetryHttpClient({required this.shouldFail});
+
+  @override
+  bool autoUncompress = true;
+
+  @override
+  Duration idleTimeout = const Duration(seconds: 15);
+
+  @override
+  Future<HttpClientRequest> openUrl(String method, Uri url) async =>
+      _RetryHttpRequest(url, shouldFail: shouldFail);
+
+  @override
+  Future<HttpClientRequest> getUrl(Uri url) => openUrl('GET', url);
+
+  @override
+  void close({bool force = false}) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RetryHttpHeaders implements HttpHeaders {
+  @override
+  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
+
+  @override
+  void add(String name, Object value, {bool preserveHeaderCase = false}) {}
+
+  @override
+  void forEach(void Function(String name, List<String> values) action) {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RetryHttpRequest implements HttpClientRequest {
+  _RetryHttpRequest(this.uri, {required this.shouldFail});
+
+  @override
+  final Uri uri;
+
+  @override
+  final HttpHeaders headers = _RetryHttpHeaders();
+
+  final bool Function() shouldFail;
+
+  @override
+  bool followRedirects = true;
+
+  @override
+  int maxRedirects = 5;
+
+  @override
+  int contentLength = -1;
+
+  @override
+  bool persistentConnection = true;
+
+  @override
+  bool bufferOutput = true;
+
+  @override
+  Encoding encoding = utf8;
+
+  @override
+  String get method => 'GET';
+
+  @override
+  Future<void> addStream(Stream<List<int>> stream) async {
+    await stream.drain<void>();
+  }
+
+  @override
+  void add(List<int> data) {}
+
+  @override
+  Future<HttpClientResponse> close() async {
+    final path = uri.path;
+    final fail = shouldFail();
+    if (path == '/api/raw-materials-catalog') {
+      if (fail) {
+        return _RetryHttpResponse('', statusCode: 500);
+      }
+      return _RetryHttpResponse(jsonEncode([
+        {'id': 1, 'name': 'Paxta', 'code': 'P-1', 'unit': 'kg',
+         'total_income': 10, 'total_expense': 2},
+      ]));
+    }
+    if (path == '/api/material-incomes') {
+      return _RetryHttpResponse(jsonEncode([
+        {
+          'id': 7,
+          'material_name': 'Paxta',
+          'netto_kg': 5,
+          'brutto_kg': 6,
+          'doc_number': '26003/22.06.2026/0051840',
+          'permit_number': 'R-1',
+          'income_date': '2026-06-22',
+          'source': 'import',
+        },
+      ]));
+    }
+    return _RetryHttpResponse('[]');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _RetryHttpResponse extends Stream<List<int>>
+    implements HttpClientResponse {
+  _RetryHttpResponse(this.body, {this.statusCode = 200});
+
+  final String body;
+
+  @override
+  final int statusCode;
+
+  @override
+  String get reasonPhrase => 'OK';
+
+  @override
+  int get contentLength => utf8.encode(body).length;
+
+  @override
+  HttpClientResponseCompressionState get compressionState =>
+      HttpClientResponseCompressionState.notCompressed;
+
+  @override
+  HttpHeaders get headers => _RetryHttpHeaders();
+
+  @override
+  bool get isRedirect => false;
+
+  @override
+  List<RedirectInfo> get redirects => const [];
+
+  @override
+  bool get persistentConnection => false;
+
+  @override
+  HttpConnectionInfo? get connectionInfo => null;
+
+  @override
+  List<Cookie> get cookies => const [];
+
+  @override
+  X509Certificate? get certificate => null;
 
   @override
   Future<Socket> detachSocket() => throw UnimplementedError();

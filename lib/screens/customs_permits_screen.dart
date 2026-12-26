@@ -35,6 +35,7 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   List<Map<String, dynamic>> _permits = [];
   bool _isLoading = true;
+  String? _error;
   String _query = '';
   AppShellController? _shellController;
 
@@ -86,7 +87,7 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
   }
 
   Future<void> _loadPermits() async {
-    setState(() => _isLoading = true);
+    setState(() { _isLoading = true; _error = null; });
     try {
       final permits = await _api.getPermits();
       if (!mounted) return;
@@ -96,8 +97,10 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
-      _showError(e);
+      setState(() {
+        _isLoading = false;
+        _error = ApiErrorMessage.exceptionFromError(e).message;
+      });
     }
     _updatePageChrome();
   }
@@ -157,11 +160,13 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
           ),
         ),
         Expanded(
-          child: _isLoading
-              ? const SkeletonList()
-              : permits.isEmpty
-                  ? _emptyState()
-                  : RefreshIndicator(
+          child: _error != null
+              ? _buildError()
+              : _isLoading
+                  ? const SkeletonList()
+                  : permits.isEmpty
+                      ? _emptyState()
+                      : RefreshIndicator(
                       onRefresh: _loadPermits,
                       child: ListView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
@@ -180,6 +185,23 @@ class _CustomsPermitsScreenState extends State<CustomsPermitsScreen> {
       ],
     );
   }
+
+  Widget _buildError() => Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(Icons.error_outline, size: 60, color: context.palette.danger),
+        const SizedBox(height: 12),
+        Text(_error ?? '',
+            style: TextStyle(color: context.palette.danger, fontSize: 16)),
+        const SizedBox(height: 16),
+        FilledButton.tonal(
+          onPressed: _loadPermits,
+          child: Text(context.t('common.retry')),
+        ),
+      ],
+    ),
+  );
 
   Widget _emptyState() {
     final hasQuery = _query.trim().isNotEmpty;

@@ -426,11 +426,23 @@ const Map<String, Map<AppLang, String>> kAppStrings = {
     AppLang.ru: "\u043d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u0440\u043e\u0447\u0438\u0442\u0430\u0442\u044c/\u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0444\u0430\u0439\u043b ({0}), \u043f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435, \u043d\u0435 \u043e\u0442\u043a\u0440\u044b\u0442 \u043b\u0438 \u0444\u0430\u0439\u043b \u0432 \u0434\u0440\u0443\u0433\u043e\u0439 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0435",
     AppLang.en: "could not read/save the file ({0}), check that the file is not open in another program",
   },
+  "api.SESSION_EXPIRED": {
+    AppLang.uzLatn: "Sessiya tugadi, qaytadan kiring",
+    AppLang.uzCyrl: "\u0421\u0435\u0441\u0441\u0438\u044f \u0442\u0443\u0433\u0430\u0434\u0438, \u049b\u0430\u0439\u0442\u0430\u0434\u0430\u043d \u043a\u0438\u0440\u0438\u043d\u0433",
+    AppLang.ru: "\u0421\u0435\u0441\u0441\u0438\u044f \u0438\u0441\u0442\u0435\u043a\u043b\u0430, \u043f\u043e\u0436\u0430\u043b\u0443\u0439\u0441\u0442\u0430, \u0432\u043e\u0439\u0434\u0438\u0442\u0435 \u0441\u043d\u043e\u0432\u0430",
+    AppLang.en: "Session expired, please sign in again",
+  },
   "common.error": {
     AppLang.uzLatn: "Xato: {0}",
     AppLang.uzCyrl: "\u0425\u0430\u0442\u043e: {0}",
     AppLang.ru: "\u041e\u0448\u0438\u0431\u043a\u0430: {0}",
     AppLang.en: "Error: {0}",
+  },
+  "common.retry": {
+    AppLang.uzLatn: "Qayta urinish",
+    AppLang.uzCyrl: "\u049a\u0430\u0439\u0442\u0430 \u0443\u0440\u0438\u043d\u0438\u0448",
+    AppLang.ru: "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c",
+    AppLang.en: "Retry",
   },
   "nav.order": {
     AppLang.uzLatn: "Buyurtma",

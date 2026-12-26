@@ -301,21 +301,14 @@ void main() {
     await tester.pumpWidget(_PermitsHost(controller: controller));
     await tester.pumpAndSettle();
 
-    expect(find.text('Xatolik: boom'), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pumpAndSettle();
+    expect(find.text('boom'), findsOneWidget);
+    expect(find.text('Qayta urinish'), findsOneWidget);
 
     await LangController.instance.saveLang(AppLang.ru);
     await tester.pumpAndSettle();
 
-    await tester.tap(
-        find.byTooltip('\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('\u041e\u0448\u0438\u0431\u043a\u0430: boom'),
-        findsOneWidget);
-    expect(find.text('Xatolik: boom'), findsNothing);
+    expect(find.text('boom'), findsOneWidget);
+    expect(find.text('\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();
